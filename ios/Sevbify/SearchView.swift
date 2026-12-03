@@ -241,6 +241,7 @@ struct GenrePage: View {
     @EnvironmentObject var nav: Nav
     @State private var tracks: [Track] = []
     @State private var albums: [[String: Any]] = []
+    @State private var playlists: [(String, [[String: Any]])] = []     // more playlists, like Spotify's long genre pages
     @State private var loading = true
 
     var body: some View {
@@ -273,15 +274,36 @@ struct GenrePage: View {
                     SectionTitle("Popular songs")
                     ForEach(tracks) { t in TrackRow(track: t) { player.play(t, in: tracks, source: name) } }
                 }
+                ForEach(playlists, id: \.0) { title, items in
+                    SectionTitle(title)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 14) {
+                            ForEach(Array(items.enumerated()), id: \.offset) { _, p in
+                                let t = p["title"] as? String ?? ""
+                                Card(title: t, subtitle: "\(p["nb_tracks"] as? Int ?? 0) songs", art: p["picture_xl"] as? String ?? "") {
+                                    Task {
+                                        let songs = (try? await Bridge.tracks("playlist_tracks", [p["id"] as? Int ?? 0])) ?? []
+                                        if !songs.isEmpty { nav.go(.songs(t, songs)) }
+                                    }
+                                }
+                            }
+                        }.padding(.horizontal, 16)
+                    }
+                }
                 Spacer(minLength: 24)
             }
         }
         .background(C.bg.ignoresSafeArea())
         .task {
             guard tracks.isEmpty else { return }
-            if let o = try? await Bridge.object("genre_overview", [id]) {
+            if let o = try? await Bridge.object("genre_overview", [id, name]) {
                 tracks = (o["tracks"] as? [[String: Any]] ?? []).map(Track.init(dict:))
                 albums = (o["releases"] as? [[String: Any]] ?? []) + (o["albums"] as? [[String: Any]] ?? [])
+                let more = o["more"] as? [String: Any] ?? [:]
+                let own = o["playlists"] as? [[String: Any]] ?? []
+                playlists = [("\(name) playlists", own + (more["featured"] as? [[String: Any]] ?? [])),
+                             ("Popular \(name) playlists", more["popular"] as? [[String: Any]] ?? []),
+                             ("\(name) for every mood", more["moods"] as? [[String: Any]] ?? [])].filter { !$0.1.isEmpty }
             }
             loading = false
         }

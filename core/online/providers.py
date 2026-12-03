@@ -69,8 +69,14 @@ class Deezer:
         Sevbify keeps it 6 hours): {"tracks", "albums", "artists", "playlists"}. "releases" comes from the
         genre's editorial new-release list when Deezer has one."""
         data = self._get(f"/chart/{genre_id}", {"limit": 25}, ttl=6 * 3600)
-        out = {"tracks": [self.track_from(d) for d in (data.get("tracks") or {}).get("data", [])
-                          if d.get("readable", True)],
+        tracks = (data.get("tracks") or {}).get("data", [])
+        try:                                   # the genre's top 100 songs (the chart above only has 25)
+            more = self._get(f"/chart/{genre_id}/tracks", {"limit": 100}, ttl=6 * 3600).get("data", [])
+            if len(more) > len(tracks):
+                tracks = more
+        except Exception:
+            pass
+        out = {"tracks": [self.track_from(d) for d in tracks if d.get("readable", True)],
                "albums": [a for a in (data.get("albums") or {}).get("data", []) if a.get("title")],
                "artists": [a for a in (data.get("artists") or {}).get("data", []) if a.get("name")],
                "playlists": [p for p in (data.get("playlists") or {}).get("data", []) if p.get("title")]}

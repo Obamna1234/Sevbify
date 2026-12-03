@@ -96,7 +96,9 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
         selection = tracks.indices.filter { tracks[it] in pending }.toSet(); selecting = true
     }, onDismiss = { askDownload = false })
     androidx.activity.compose.BackHandler(enabled = selecting) { selecting = false; selection = emptySet() }
-    LazyColumn {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    FastScrollBox(listState) {
+    LazyColumn(state = listState) {
         if (selecting) {
             stickyHeader {
                 SelectionBar(selection.size, tracks.size,
@@ -204,6 +206,7 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
         }
         bottom()
         item { Gap(24.dp) }
+    }
     }
 }
 
@@ -418,7 +421,7 @@ fun GenreScreen(g: Screen.Genre) {
     var data by remember { mutableStateOf<JSONObject?>(null) }
     var error by remember { mutableStateOf("") }
     LaunchedEffect(g.id) {
-        try { data = Bridge.obj("genre_overview", g.id) } catch (e: Exception) { error = e.message ?: "" }
+        try { data = Bridge.obj("genre_overview", g.id, g.name) } catch (e: Exception) { error = e.message ?: "" }
     }
     LaunchedEffect(data) {
         data?.optJSONArray("tracks")?.let { a -> Player.warmUp((0 until a.length()).map { Track.fromJson(a.getJSONObject(it)) }) }
@@ -457,6 +460,14 @@ fun GenreScreen(g: Screen.Genre) {
                 TrackRow(t, onClick = { Player.play(t, songs, "${g.name}: popular songs") },
                          onMore = { Nav.songMenu = SongMenu(t, queue = songs, source = g.name) })
             }
+            if (songs.size > 10) item {
+                androidx.compose.material3.TextButton(onClick = {
+                    Nav.go(Screen.Collection("${g.name}: popular songs", "${g.name} · ${songs.size} popular songs", songs,
+                                             songs.first().art))
+                }, modifier = Modifier.padding(start = 8.dp)) {
+                    Text("See all ${songs.size} songs", color = C.Sub, fontWeight = FontWeight.Bold)
+                }
+            }
         }
         fun shelf(title: String, key: String, image: (JSONObject) -> String, sub: (JSONObject) -> String,
                   open: (JSONObject) -> Unit, round: Boolean = false) {
@@ -471,6 +482,22 @@ fun GenreScreen(g: Screen.Genre) {
             }
         }
         shelf("${g.name} playlists", "playlists", { it.optString("picture_xl") }, { "${it.optInt("nb_tracks")} songs" }, { p -> openWebPlaylist(p) })
+        // More playlists, like Spotify's long genre pages (the same as the computer's page)
+        val more = d.optJSONObject("more")
+        fun moreShelf(title: String, key: String) {
+            val arr = more?.optJSONArray(key) ?: return
+            if (arr.length() == 0) return
+            val list = (0 until arr.length()).map { arr.getJSONObject(it) }
+            item { SectionTitle(title) }
+            item {
+                LazyRow(Modifier.padding(start = 16.dp)) {
+                    items(list) { o -> ShelfCard(o.optString("title"), "${o.optInt("nb_tracks")} songs", o.optString("picture_xl"), false) { openWebPlaylist(o) } }
+                }
+            }
+        }
+        moreShelf("Featured ${g.name}", "featured")
+        moreShelf("Popular ${g.name} playlists", "popular")
+        moreShelf("${g.name} for every mood", "moods")
         shelf("New releases", "releases", { it.optString("cover_xl") }, { it.optJSONObject("artist")?.optString("name") ?: "" }, { a -> openWebAlbum(a) })
         shelf("Popular albums", "albums", { it.optString("cover_xl") }, { it.optJSONObject("artist")?.optString("name") ?: "" }, { a -> openWebAlbum(a) })
         shelf("Popular artists", "artists", { it.optString("picture_xl") }, { "Artist" }, { a -> Nav.go(Screen.Artist(a.optString("name"))) }, round = true)

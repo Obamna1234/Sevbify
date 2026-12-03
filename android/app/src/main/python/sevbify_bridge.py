@@ -292,9 +292,18 @@ def genres():
 
 
 @_call
-def genre_overview(genre_id):
-    o = _state["music"].deezer.genre_overview(int(genre_id))
+def genre_overview(genre_id, name=""):
+    """A Browse genre page: Deezer's top songs for it (up to 100), albums, artists, playlists, and (with the genre's
+    name) many more playlists like the computer's page ("more": featured / popular / moods)."""
+    d = _state["music"].deezer
+    o = d.genre_overview(int(genre_id))
     o["tracks"] = _tracks(o["tracks"])
+    o["more"] = {}
+    if name:
+        try:
+            o["more"] = d.genre_playlists(str(name)[:60])          # no country: nothing about where you are is used
+        except Exception:
+            pass
     return o
 
 
