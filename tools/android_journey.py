@@ -137,22 +137,24 @@ def playback_log():
 def search(text):
     back_to_home()
     ui.tap("Search")
-    clear = next((n for n in ui.nodes() if "Clear" in (n[0], n[1])), None)
     ui.tap("Clear", tries=1)
-    if not ui.tap("What do you want to listen to?", tries=3):
-        # Android may not report the empty box's hint text (after "Clear", and on Android 8 once there are recent
-        # searches): tap the box itself - left of the ✕ if there is one, else where it sits at the top of Search.
-        if clear is not None:
-            ui.sh(f"input tap 540 {clear[3]}")
-        else:
+    typed = text.replace(" ", "%s")
+    for attempt in range(3):
+        if attempt or not ui.tap("What do you want to listen to?", tries=3):
+            # Android may not report the empty box's hint text (after "Clear", and on Android 8 once there are
+            # recent searches): tap where the box sits at the top of Search.
             w, h = ui.screen_size()
             ui.sh(f"input tap {int(w * 0.6)} {int(h * 0.062)}")
-        time.sleep(1)
-        if "mInputShown=true" not in ui.sh("dumpsys input_method | grep mInputShown"):
-            return False
-    ui.sh("input text " + text.replace(" ", "%s"))
-    time.sleep(8)
-    return True
+        time.sleep(1.5)
+        ui.sh("input text " + typed)
+        time.sleep(2)
+        # Typed into the box? (Android 8's emulator doesn't always say the keyboard is up, so look for the words.)
+        top = ui.screen_size()[1] * 0.12                    # the box, not a matching line in Recent searches
+        if any(text.lower() in (n[0] + " " + n[1]).lower() and n[3] < top for n in ui.nodes()):
+            time.sleep(6)
+            return True
+        ui.tap("Clear", tries=1)
+    return False
 
 
 def stream(query, must_contain):

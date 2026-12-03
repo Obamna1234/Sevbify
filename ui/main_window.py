@@ -332,10 +332,14 @@ class MainWindow(ShowsMixin, QMainWindow):
                 "libVLC could not be initialised. Make sure the 64-bit VLC media "
                 "player is installed (https://www.videolan.org/vlc/)."
             )
-        self.player = self.vlc_instance.media_player_new()
+        # SafePlayer: stop() can't freeze the window when a web stream has stalled (it switches to a fresh player).
+        from ui.safe_player import SafePlayer
+        self.player = SafePlayer(self.vlc_instance.media_player_new, self._prepare_player,
+                                 lambda text: alog("player", text))
         # A second player for crossfading: the next song starts on it while the current one fades out
         # (Settings → Fade between songs). self.player is always the song you hear "now".
-        self._spare_player = self.vlc_instance.media_player_new()
+        self._spare_player = SafePlayer(self.vlc_instance.media_player_new, self._prepare_player,
+                                        lambda text: alog("player", text))
         if getattr(self.user_data, "audio_device", ""):        # Connect: the output you picked last time
             for _p in (self.player, self._spare_player):
                 try:
@@ -7886,6 +7890,19 @@ class MainWindow(ShowsMixin, QMainWindow):
         except Exception as e:
             print(f"Equalizer error: {e}")
 
+    def _prepare_player(self, p):
+        """Set up a fresh VLC player like the old one (used when a stuck player is replaced)."""
+        if getattr(self.user_data, "audio_device", ""):
+            try:
+                p.audio_output_device_set(None, self.user_data.audio_device)
+            except Exception:
+                pass
+        if getattr(self, "_eq", None) is not None:
+            try:
+                p.set_equalizer(self._eq)
+            except Exception:
+                pass
+
     def _apply_equalizer(self):
         from core.audio_settings import make_equalizer
         try:
@@ -8007,10 +8024,13 @@ class MainWindow(ShowsMixin, QMainWindow):
             for t in (getattr(self, "_volume_timer", None), self._xf_timer):
                 if t is not None:
                     t.stop()
+            stuck = False
             for p in self._all_players():
                 p.stop()
                 p.release()
-            self.vlc_instance.release()
+                stuck = stuck or bool(getattr(p, "stuck", False))
+            if not stuck:                            # a player still stopping in the background still needs VLC
+                self.vlc_instance.release()
         except Exception as e:
             print(f"Shutdown error: {e}")
         super().closeEvent(event)

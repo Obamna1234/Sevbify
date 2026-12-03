@@ -28,6 +28,9 @@ Everything below is on Windows, macOS, Linux, Android and iPhone unless it says 
 - **Android:** this version is signed with a new security key as well as the original one. Update as usual: your
   phone accepts it, and your music, playlists and settings are kept (Android 8 included).
 
+**Computer**
+- Fixed: Sevbify could freeze when you started something new while an online song had stalled loading.
+
 Before release, every version is now tested automatically end to end on Windows, macOS, Ubuntu, an Android 14
 emulator, the oldest supported Android (8.0), and updating from the last release with your library kept.
 
