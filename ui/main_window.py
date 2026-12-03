@@ -2842,6 +2842,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         if obj is getattr(self, "home_scroll", None) and event.type() == QEvent.Type.Resize:
             # The inner viewport is resized just after this event; measure it then.
             QTimer.singleShot(0, self._relayout_home)
+        elif obj is getattr(self, "playlist_page", None) and event.type() == QEvent.Type.Resize:
+            QTimer.singleShot(0, self._fit_recommendations)
         return super().eventFilter(obj, event)
 
     # --- Search -----------------------------------------------------------
@@ -4987,7 +4989,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.pl_recs_table = TrackTable(sortable=False)
         self.pl_recs_table.set_two_line_titles(True)
         self.pl_recs_table.mark_pending = True
-        self.pl_recs_table.setMinimumHeight(330)
+        self.pl_recs_table.setFixedHeight(330)                # _fit_recommendations makes it smaller on short windows
         self.pl_recs_table.play_requested.connect(
             lambda s, view: self.play_song(s, queue=self.pl_recs_table.songs_in_view(), source="Recommended"))
         self.pl_recs_table.context_requested.connect(
@@ -4996,6 +4998,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         rv.addWidget(self.pl_recs_table)
         self.pl_recs.hide()
         layout.addWidget(self.pl_recs)
+        self.playlist_page.installEventFilter(self)
 
     def show_playlist(self, playlist):
         self.open_playlist = playlist
@@ -5059,7 +5062,7 @@ class MainWindow(ShowsMixin, QMainWindow):
     def _load_recommendations(self, pl, fresh=False):
         """Songs like this playlist's (song radio from a few of its songs), not already in it, not hidden."""
         if pl is None or not pl.songs or not self.online_enabled:
-            self.pl_recs.hide()
+            self._hide_recommendations()
             return
         cache = self.__dict__.setdefault("_recs", {})
         key = (id(pl), len(pl.songs))
@@ -5070,7 +5073,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         seeds = [s for s in pl.songs if s.artist and s.artist != "Unknown Artist"]
         seeds = _r.sample(seeds, min(3, len(seeds)))
         if not seeds:
-            self.pl_recs.hide()
+            self._hide_recommendations()
             return
         have = {(s.artist.casefold(), s.title.casefold()) for s in pl.songs}
 
@@ -5090,16 +5093,46 @@ class MainWindow(ShowsMixin, QMainWindow):
             cache[k] = tracks
             if self.open_playlist is playlist:
                 self._show_recommendations(playlist, tracks)
-        self.online_call(work, on_done=done, on_error=lambda _e: self.pl_recs.hide())
+        self.online_call(work, on_done=done, on_error=lambda _e: self._hide_recommendations())
 
     def _show_recommendations(self, pl, tracks):
         if not tracks:
-            self.pl_recs.hide()
+            self._hide_recommendations()
             return
         items = self.radio_items(tracks)
         self.pl_recs_table.set_songs(items)
         self.fetch_covers([s for s in items if getattr(s, "is_remote", False)])
+        self._recs_ready = True
         self.pl_recs.show()
+        QTimer.singleShot(0, self._fit_recommendations)
+
+    def _hide_recommendations(self):
+        self._recs_ready = False
+        self.pl_recs.hide()
+
+    def _fit_recommendations(self):
+        """Recommended sits under the playlist's songs and gets the room left after about five of them, so on a
+        short window (a laptop) the playlist isn't squeezed down to a row or two: Recommended shrinks, and waits
+        out of sight until there's room for it."""
+        if not getattr(self, "_recs_ready", False) or self.open_playlist is None:
+            return
+        wrap = self.pl_table.parentWidget()
+        page_h = self.playlist_page.height()
+        if wrap is None or page_h <= 0:
+            return
+        fixed = page_h - wrap.height() - (self.pl_recs.height() if self.pl_recs.isVisible() else 0)
+        row = max(1, self.pl_table.verticalHeader().defaultSectionSize())
+        rows = min(5, max(1, len(self.open_playlist.songs)))
+        table_need = self.pl_table.horizontalHeader().height() + rows * row + 16
+        recs_top = 70                                   # "Recommended", its line and the margins
+        left = page_h - fixed - table_need - recs_top
+        if left < int(row * 2.5):
+            self.pl_recs.hide()
+            return
+        self.pl_recs_table.setMinimumHeight(0)
+        self.pl_recs_table.setFixedHeight(min(330, left))
+        self.pl_recs.show()
+
 
     def _rename_playlist_dialog(self, pl):
         self.edit_playlist_details(pl)
