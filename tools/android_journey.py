@@ -137,14 +137,18 @@ def playback_log():
 def search(text):
     back_to_home()
     ui.tap("Search")
+    w, h = ui.screen_size()
+    # Where the box sits: the row of its ✕ if there is one, else near the top of Search (the status bar is
+    # taller on newer Androids, so try both heights).
+    rows = [n[3] for n in ui.nodes() if "Clear" in (n[0], n[1]) and n[3] < h * 0.15][:1]
+    rows += [int(h * 0.092), int(h * 0.062)]
     ui.tap("Clear", tries=1)
     typed = text.replace(" ", "%s")
-    for attempt in range(3):
+    for attempt in range(4):
         if attempt or not ui.tap("What do you want to listen to?", tries=3):
             # Android may not report the empty box's hint text (after "Clear", and on Android 8 once there are
-            # recent searches): tap where the box sits at the top of Search.
-            w, h = ui.screen_size()
-            ui.sh(f"input tap {int(w * 0.6)} {int(h * 0.062)}")
+            # recent searches): tap the box where it sits.
+            ui.sh(f"input tap {int(w * 0.6)} {rows[attempt % len(rows)]}")
         time.sleep(1.5)
         ui.sh("input text " + typed)
         time.sleep(2)
