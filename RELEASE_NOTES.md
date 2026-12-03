@@ -6,6 +6,7 @@
 - Sort by energy listens to each song for a truer order (it asks first), and keeps going in the background
 - Cover picture: go back to any of your last 3 covers, or use an album cover from the playlist
 - Genre pages show up to 100 songs and many more playlists
+- Import SoundCloud playlists and albums (orange border; Jamendo is now pink)
 - Phones: a quick-scroll handle, instant tab switching, and the playlist you're playing from turns green
 
 **Download:** [Windows installer](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Windows-Setup.exe) · [Windows zip](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Windows.zip) · [Mac](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Mac.dmg) · [Linux](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Linux.tar.gz) · [Android](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Android.apk) · [iPhone](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-iOS.ipa)

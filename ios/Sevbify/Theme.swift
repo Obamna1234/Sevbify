@@ -81,7 +81,8 @@ func originColour(_ origin: String) -> Color {
     case "spotify", "link": return C.green                                 // Spotify link: green
     case "apple": return .white                                            // Apple Music link: white
     case "deezer": return Color(red: 0.64, green: 0.22, blue: 1.0)         // Deezer link: purple
-    case "jamendo": return Color(red: 1.0, green: 0.54, blue: 0.12)        // Jamendo link: orange
+    case "soundcloud": return Color(red: 1.0, green: 0.333, blue: 0.0)    // SoundCloud link: orange
+    case "jamendo": return Color(red: 1.0, green: 0.31, blue: 0.64)        // Jamendo link: pink
     default: return Color(white: 0.54)                                     // made in Sevbify: grey
     }
 }

@@ -92,7 +92,7 @@ class StoredPlaylist:
     created: float = 0.0
     last_played: float = 0.0
     cover: str = ""              # custom cover picture
-    origin: str = ""             # where it came from: "" made in Sevbify | "spotify" | "apple" | "deezer" | "jamendo" | "file"
+    origin: str = ""             # where it came from: "" made in Sevbify | "spotify" | "apple" | "deezer" | "jamendo" | "soundcloud" | "file"
     description: str = ""        # Edit details → Description (up to 300 characters, shown under the name)
     pinned: bool = False         # Pin playlist: kept at the top of Your Library
     cover_history: List[str] = field(default_factory=list)   # the last 3 covers before this one ("" = song covers)
@@ -563,7 +563,7 @@ class Storage:
             playlists.append(StoredPlaylist(name, tracks, folder if folder in data.folders else "",
                                             num("created"), num("last_played"),
                                             from_stored_path(str(cover)) if cover else "",
-                                            origin if (origin in ("spotify", "apple", "deezer", "jamendo", "youtube", "file", "link", "liked")
+                                            origin if (origin in ("spotify", "apple", "deezer", "jamendo", "soundcloud", "youtube", "file", "link", "liked")
                                                       or re.fullmatch(r"server:[0-9a-f]{12}", origin)) else "",
                                             str(item.get("description") or "")[:300] if isinstance(item.get("description"), str) else "",
                                             item.get("pinned") is True,

@@ -226,7 +226,7 @@ class SettingsPage(QWidget):
         self._toggle("library_compact", "Use compact library layout", "", u.library_view == "compact")
         imp_row = QHBoxLayout()
         imp_row.addLayout(self._name_desc("Import music from other apps",
-                                          "Spotify, Apple Music, Deezer or Jamendo playlist links, or files from Exportify (.csv), "
+                                          "Spotify, Apple Music, Deezer, SoundCloud or Jamendo playlist links, or files from Exportify (.csv), "
                                           ".txt and .m3u.", into=imp_row), 1)
         imp = QPushButton("Import playlist")
         imp.clicked.connect(self.import_requested.emit)
@@ -313,7 +313,7 @@ class SettingsPage(QWidget):
         self._toggle("show_playlist_origin", "Show where playlists came from",
                      "A coloured border around playlist pictures in Your Library: grey = made in Sevbify, blue = "
                      "imported from a file (.txt / .csv / .m3u), green = Spotify link, white = Apple Music link, "
-                     "purple = Deezer link, orange = Jamendo link.",
+                     "purple = Deezer link, orange = SoundCloud link, pink = Jamendo link.",
                      getattr(u, "show_playlist_origin", False))
 
         self._section("Playback")

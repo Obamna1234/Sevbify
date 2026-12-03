@@ -474,7 +474,8 @@ fun originColour(origin: String): Color = when (origin) {
     "spotify", "link" -> Color(0xFF1ED760)     // Spotify link: green
     "apple" -> Color(0xFFFFFFFF)               // Apple Music link: white
     "deezer" -> Color(0xFFA238FF)              // Deezer link: purple
-    "jamendo" -> Color(0xFFFF8A1F)             // Jamendo link: orange
+    "soundcloud" -> Color(0xFFFF5500)          // SoundCloud link: orange
+    "jamendo" -> Color(0xFFFF4FA3)             // Jamendo link: pink
     else -> Color(0xFF8A8A8A)                  // made in Sevbify: grey
 }
 

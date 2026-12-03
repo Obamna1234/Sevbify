@@ -102,7 +102,7 @@ def test_origin_colours_follow_the_users_scheme():
     from ui.library_panel import origin_colour
     assert origin_colour("") == "#8a8a8a" and origin_colour("spotify") == "#1ed760"
     assert origin_colour("apple") == "#ffffff" and origin_colour("file") == "#509bf5"
-    assert origin_colour("deezer") == "#a238ff" and origin_colour("jamendo") == "#ff8a1f"
+    assert origin_colour("deezer") == "#a238ff" and origin_colour("jamendo") == "#ff4fa3" and origin_colour("soundcloud") == "#ff5500"
 
 
 def test_sponsorblock_uses_a_hash_prefix_and_picks_the_right_video():

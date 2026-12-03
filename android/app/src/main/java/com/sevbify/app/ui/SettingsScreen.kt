@@ -138,7 +138,7 @@ private fun QuickTile(name: String, desc: String, on: Boolean, modifier: Modifie
 @Composable
 private fun OriginKey(on: Boolean) {
     val rows = listOf("sevbify" to "Made in Sevbify", "spotify" to "From a Spotify link", "apple" to "From an Apple Music link",
-                      "deezer" to "From a Deezer link", "jamendo" to "From a Jamendo link", "file" to "Imported from a file")
+                      "deezer" to "From a Deezer link", "soundcloud" to "From a SoundCloud link", "jamendo" to "From a Jamendo link", "file" to "Imported from a file")
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
         rows.forEach { (origin, label) ->
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {

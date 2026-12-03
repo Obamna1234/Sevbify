@@ -78,7 +78,7 @@ data class Playlist(
     var created: Long = System.currentTimeMillis(),
     var lastPlayed: Long = 0,
     var pinned: Boolean = false,
-    var origin: String = "",          // "" made in Sevbify, or imported: "spotify" | "apple" | "deezer" | "jamendo" | "file"
+    var origin: String = "",          // "" made in Sevbify, or imported: "spotify" | "apple" | "deezer" | "jamendo" | "soundcloud" | "file"
     var description: String = "",     // Edit details → Description
     val coverHistory: MutableList<String> = mutableListOf(),   // the last 3 covers before this one ("" = automatic)
 ) {
@@ -109,7 +109,7 @@ data class Playlist(
             tracks = (o.optJSONArray("tracks") ?: JSONArray()).tracks().toMutableList(),
             folder = o.optString("folder"), coverUrl = o.optString("cover_url"), created = o.optLong("created"),
             lastPlayed = o.optLong("last_played"), pinned = o.optBoolean("pinned"),
-            origin = o.optString("origin").takeIf { it in listOf("spotify", "apple", "deezer", "jamendo", "youtube", "link", "file", "liked") ||
+            origin = o.optString("origin").takeIf { it in listOf("spotify", "apple", "deezer", "jamendo", "soundcloud", "youtube", "link", "file", "liked") ||
                                                    Regex("server:[0-9a-f]{12}").matches(it) } ?: "",
             description = o.optString("description").take(300),
             coverHistory = (o.optJSONArray("cover_history") ?: JSONArray()).let { a ->

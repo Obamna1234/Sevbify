@@ -20,6 +20,7 @@ from core.online.models import OnlineTrack
 SPOTIFY_RE = re.compile(r"(?:open\.spotify\.com/(?:intl-[a-z]{2}/)?(?:embed/)?|spotify:)(playlist|album)[/:]([A-Za-z0-9]{10,})")
 APPLE_RE = re.compile(r"https?://music\.apple\.com/\S+")
 DEEZER_RE = re.compile(r"(?:www\.)?deezer\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?(playlist|album)/(\d+)", re.I)
+SOUNDCLOUD_RE = re.compile(r"(?:https?://)?(?:www\.|m\.)?soundcloud\.com/([\w-]+)/sets/([\w-]+)", re.I)
 JAMENDO_RE = re.compile(r"(?:www\.)?jamendo\.com/(?:[a-z]{2}/)?(playlist|album)/(?:[a-z]\d*/)?(\d+)", re.I)
 NEXT_DATA_RE = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.S)
 DASHES = (" - ", " – ", " — ", " － ", "－", " —", " –")
@@ -30,7 +31,8 @@ class ImportError_(Exception):
 
 
 def parse_link(text):
-    """("spotify", kind, id) / ("apple", url, None) / ("deezer", kind, id) / ("jamendo", kind, id) / None."""
+    """("spotify", kind, id) / ("apple", url, None) / ("deezer", kind, id) / ("jamendo", kind, id) /
+    ("soundcloud", url, None) / None."""
     text = (text or "").strip()
     m = SPOTIFY_RE.search(text)
     if m:
@@ -41,6 +43,9 @@ def parse_link(text):
     m = JAMENDO_RE.search(text)
     if m:
         return ("jamendo", m.group(1).lower(), m.group(2))
+    m = SOUNDCLOUD_RE.search(text)
+    if m:
+        return ("soundcloud", f"https://soundcloud.com/{m.group(1)}/sets/{m.group(2)}", None)
     m = APPLE_RE.search(text)
     if m:
         return ("apple", m.group(0), None)
@@ -49,7 +54,7 @@ def parse_link(text):
 
 def origin_of(text):
     """Where an imported playlist came from, for the optional coloured border:
-    "spotify", "apple", "deezer" or "jamendo" (pasted Spotify song links count as Spotify)."""
+    "spotify", "apple", "deezer", "jamendo" or "soundcloud" (pasted Spotify song links count as Spotify)."""
     found = parse_link(text)
     if found:
         return found[0]
@@ -163,7 +168,7 @@ def parse_spotify_embed(html):
             "_token": token}
 
 
-LINK_HELP = "Paste a Spotify, Apple Music, Deezer or Jamendo playlist or album link"
+LINK_HELP = "Paste a Spotify, Apple Music, Deezer, SoundCloud or Jamendo playlist or album link"
 DEEZER_API = "https://api.deezer.com"
 JAMENDO_API = "https://api.jamendo.com/v3.0"
 MAX_IMPORT = 2000
@@ -361,7 +366,7 @@ def fetch_spotify_full(playlist_id, token, have, opener=None):
 
 
 def fetch_from_link(net, text, jamendo_client_id="", spotify_full=False):
-    """Read a playlist from a Spotify / Apple Music / Deezer / Jamendo link (network). Returns the same dict as
+    """Read a playlist from a Spotify / Apple Music / Deezer / Jamendo / SoundCloud link (network). Returns the same dict as
     parse_spotify_embed."""
     link = parse_link(text)
     if link is None:
@@ -389,6 +394,8 @@ def fetch_from_link(net, text, jamendo_client_id="", spotify_full=False):
         return fetch_deezer(net, link[1], link[2])
     if link[0] == "jamendo":
         return fetch_jamendo(net, link[1], link[2], jamendo_client_id)
+    if link[0] == "soundcloud":
+        return fetch_soundcloud(link[1])
     from core import downloader
     try:
         name, lines = downloader.engine().fetch_apple_playlist(link[1])
@@ -397,6 +404,19 @@ def fetch_from_link(net, text, jamendo_client_id="", spotify_full=False):
     tracks = [track_from_line(line) for line in lines]
     return {"name": name or "Apple Music playlist", "cover_url": "", "tracks": [t for t in tracks if t],
             "owner": "", "truncated": False}
+
+
+def fetch_soundcloud(url):
+    """A public SoundCloud playlist or album (through yt-dlp's SoundCloud reader, nobody signed in)."""
+    from core import streamer
+    try:
+        got = streamer.soundcloud_set(url, MAX_IMPORT)
+    except Exception:
+        raise ImportError_("Couldn't read that SoundCloud playlist. Check it's public and you're online.")
+    if not got["tracks"]:
+        raise ImportError_("That SoundCloud link has no songs Sevbify can read (is the playlist public?).")
+    return {"name": got["name"] or "SoundCloud playlist", "cover_url": got["cover_url"], "tracks": got["tracks"],
+            "owner": got["owner"], "truncated": len(got["tracks"]) >= MAX_IMPORT}
 
 
 # --- files ------------------------------------------------------------------------------------------------

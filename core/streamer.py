@@ -512,23 +512,59 @@ def soundcloud_albums(artist, limit=12):
     return out
 
 
-def soundcloud_album_tracks(album):
-    """The songs of a SoundCloud album (from soundcloud_albums), in order, as OnlineTracks credited to the artist."""
-    from core.online.models import OnlineTrack
-    if not is_soundcloud_set(album.get("url")):
-        return []
-    # The album as SoundCloud's API gives it ("resolve"); after the first few, songs come only as ids, which are
-    # then asked for together. (yt-dlp's quick listing gives api links without the songs' pages.)
-    data = _sc_api("resolve", {"url": album["url"]}) or {}
-    items = [t for t in (data.get("tracks") or []) if isinstance(t, dict)]
+def _sc_set(url, most=1000):
+    """A SoundCloud playlist or album as SoundCloud's API gives it ("resolve"), with all its songs in order: after
+    the first few, songs come only as ids, which are then asked for together. (yt-dlp's quick listing gives api
+    links without the songs' pages.)"""
+    data = _sc_api("resolve", {"url": url}) or {}
+    if not isinstance(data, dict):
+        return {}, []
+    items = [t for t in (data.get("tracks") or []) if isinstance(t, dict)][:most]
     missing = [str(t.get("id")) for t in items if not t.get("permalink_url") and t.get("id")]
     if missing:
         full = {}
         for k in range(0, len(missing), 50):
             got = _sc_api("tracks", {"ids": ",".join(missing[k:k + 50])}) or []
             for t in got if isinstance(got, list) else []:
-                full[str(t.get("id"))] = t
+                if isinstance(t, dict):
+                    full[str(t.get("id"))] = t
         items = [full.get(str(t.get("id")), t) if not t.get("permalink_url") else t for t in items]
+    return data, items
+
+
+def soundcloud_set(url, most=1000):
+    """A public SoundCloud playlist or album (soundcloud.com/<user>/sets/<name>) for importing: {"name", "cover_url",
+    "owner", "tracks": [OnlineTrack]} in SoundCloud's order. Each song is credited to its artist (the label's
+    artist name, an "Artist - Title" upload, or else the uploader). Nobody is signed in to."""
+    from core.online.models import OnlineTrack
+    if not is_soundcloud_set(url):
+        return {"name": "", "cover_url": "", "owner": "", "tracks": []}
+    data, items = _sc_set(url, most)
+    owner = ((data.get("user") or {}).get("username") or "") if isinstance(data.get("user"), dict) else ""
+    out = []
+    for t in items:
+        page, title = t.get("permalink_url") or "", (t.get("title") or "").strip()
+        if not title or not is_soundcloud_track(page):
+            continue
+        pub = t.get("publisher_metadata") if isinstance(t.get("publisher_metadata"), dict) else {}
+        user = (t.get("user") or {}).get("username") if isinstance(t.get("user"), dict) else ""
+        artist = (pub.get("artist") or "").strip()
+        m = re.match(r"^\s*(.{1,60}?)\s+[-–—:|]\s+(.+)$", title)
+        if m and (not artist or re.findall(r"\w+", m.group(1).casefold()) == re.findall(r"\w+", artist.casefold())):
+            artist, title = m.group(1).strip(), m.group(2).strip()
+        out.append(OnlineTrack(title=title, artist=artist or user or owner or "SoundCloud",
+                               album=(pub.get("album_title") or "").strip(), duration_ms=int(t.get("duration") or 0),
+                               cover_url=_artwork(t.get("artwork_url")), source="soundcloud", page_url=page))
+    return {"name": (data.get("title") or "").strip(), "cover_url": _artwork(data.get("artwork_url"), "t500x500"),
+            "owner": owner, "tracks": out}
+
+
+def soundcloud_album_tracks(album):
+    """The songs of a SoundCloud album (from soundcloud_albums), in order, as OnlineTracks credited to the artist."""
+    from core.online.models import OnlineTrack
+    if not is_soundcloud_set(album.get("url")):
+        return []
+    _data, items = _sc_set(album["url"])
     out = []
     for t in items:
         url = t.get("permalink_url") or ""

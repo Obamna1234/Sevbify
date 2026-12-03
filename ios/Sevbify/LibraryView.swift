@@ -319,7 +319,7 @@ struct DownloadsPage: View {
     }
 }
 
-/// Import a playlist from a Spotify, Apple Music, Deezer or Jamendo link (no sign-in anywhere).
+/// Import a playlist from a Spotify, Apple Music, Deezer, SoundCloud or Jamendo link (no sign-in anywhere).
 struct ImportView: View {
     @EnvironmentObject var lib: Library
     @EnvironmentObject var nav: Nav
@@ -369,7 +369,7 @@ struct ImportView: View {
                         .textInputAutocapitalization(.never)
                 }
             } header: { Text("Playlist or album link") } footer: {
-                Text("A public Spotify, Apple Music, Deezer or Jamendo link. Same order and cover; songs you have play from your iPhone, the rest stream while online. Your accounts are never signed in to.")
+                Text("A public Spotify, Apple Music, Deezer, SoundCloud or Jamendo link. Same order and cover; songs you have play from your iPhone, the rest stream while online. Your accounts are never signed in to.")
             }
             Section {
                 TextEditor(text: $songs).frame(minHeight: 100)

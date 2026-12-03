@@ -104,7 +104,7 @@ struct Playlist: Codable, Identifiable, Hashable {
     var created = Date().timeIntervalSince1970
     var lastPlayed: Double = 0
     var pinned = false
-    /// "" made in Sevbify, or imported: "spotify" | "apple" | "deezer" | "jamendo" | "file"
+    /// "" made in Sevbify, or imported: "spotify" | "apple" | "deezer" | "jamendo" | "soundcloud" | "file"
     var origin = ""
     var folder = ""                 // kept from a profile made on another device (Your Library folders)
     var description = ""            // Edit description (shown under the name)

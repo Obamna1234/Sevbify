@@ -3833,7 +3833,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         h = QLabel("Import a playlist")
         h.setStyleSheet("font-size: 20px; font-weight: 800;")
         v.addWidget(h)
-        sub = QLabel("Paste a link to a public Spotify, Apple Music, Deezer or Jamendo playlist or album. The songs are added in the "
+        sub = QLabel("Paste a link to a public Spotify, Apple Music, Deezer, SoundCloud or Jamendo playlist or album. The songs are added in the "
                      "same order with the playlist's cover; songs you already have in your music folders play from "
                      "your files, the rest stream while online and are listed under To download. Your Spotify account "
                      "isn't signed in to or changed.")

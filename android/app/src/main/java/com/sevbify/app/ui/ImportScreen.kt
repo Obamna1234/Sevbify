@@ -63,7 +63,7 @@ fun ImportScreen(start: String) {
             IconButton(onClick = { Nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             Text(tr("Import a playlist"), style = MaterialTheme.typography.headlineMedium)
         }
-        Muted(tr("Paste a public Spotify, Apple Music, Deezer or Jamendo playlist or album link (or Share it from Spotify to Sevbify). Same ") +
+        Muted(tr("Paste a public Spotify, Apple Music, Deezer, SoundCloud or Jamendo playlist or album link (or Share it from Spotify to Sevbify). Same ") +
               "order and cover; songs already on your phone play from your files, the rest stream while online and wait " +
               "under To download. Your Spotify account is never signed in to.")
         OutlinedTextField(link, { link = it }, singleLine = true, placeholder = { Text(tr("https://open.spotify.com/playlist/…")) },

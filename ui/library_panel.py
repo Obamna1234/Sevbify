@@ -90,7 +90,8 @@ ORIGIN_COLOURS = {
     "link": "#1ed760",      # pasted Spotify song links: green
     "apple": "#ffffff",     # Apple Music link: white
     "deezer": "#a238ff",    # Deezer link: purple
-    "jamendo": "#ff8a1f",   # Jamendo link: orange
+    "soundcloud": "#ff5500",  # SoundCloud link: orange
+    "jamendo": "#ff4fa3",   # Jamendo link: pink
 }
 
 
