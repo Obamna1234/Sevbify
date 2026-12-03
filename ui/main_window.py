@@ -720,6 +720,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             pl.origin = getattr(stored, "origin", "")
             pl.description = getattr(stored, "description", "")
             pl.pinned = bool(getattr(stored, "pinned", False))
+            pl.cover_history = list(getattr(stored, "cover_history", []) or [])[:3]
             for entry in stored.tracks:
                 if isinstance(entry, dict):
                     # A song added from Radio/Search that isn't downloaded yet.
@@ -777,7 +778,7 @@ class MainWindow(ShowsMixin, QMainWindow):
                 StoredPlaylist(p.name, [{"pending": s.track.to_dict()} if getattr(s, "is_remote", False)
                                         else s.file_path for s in p.songs], p.folder, p.created, p.last_played,
                                p.custom_cover, getattr(p, "origin", ""), getattr(p, "description", ""),
-                               bool(getattr(p, "pinned", False)))
+                               bool(getattr(p, "pinned", False)), list(getattr(p, "cover_history", []))[:3])
                 for p in self.playlists
             ]
             self.user_data.recent = [s.file_path for s in self.pq.recent if s.file_path]
@@ -3735,18 +3736,25 @@ class MainWindow(ShowsMixin, QMainWindow):
 
     # --- Playlist covers ----------------------------------------------------------------------------------
     def choose_playlist_cover(self, playlist):
+        """Playlist ••• → Cover picture…: previous covers, a picture file, a song's cover, or song covers (ui/cover_dialog)."""
+        from .cover_dialog import CoverDialog
+        CoverDialog(self, playlist).exec()
+
+    def choose_playlist_cover_file(self, playlist):
         path, _ = QFileDialog.getOpenFileName(self, "Choose a cover picture", os.path.expanduser("~"),
                                               "Pictures (*.jpg *.jpeg *.png *.webp *.bmp)")
         if path:
-            self.set_playlist_cover(playlist, path)
+            return self.set_playlist_cover(playlist, path)
+        return False
 
     def set_playlist_cover(self, playlist, source):
-        """Use a picture as the playlist's cover (copied into Sevbify's data folder), or "" for song covers."""
+        """Use a picture as the playlist's cover (copied into Sevbify's data folder), or "" for song covers. The cover it
+        had is remembered (the last 3, no time limit) so Cover picture… can put it back."""
         import shutil
         import uuid
+        folder = os.path.join(self.storage.data_dir, "covers")
         old = playlist.custom_cover
-        if source:
-            folder = os.path.join(self.storage.data_dir, "covers")
+        if source and os.path.dirname(os.path.abspath(source)) != os.path.abspath(folder):
             os.makedirs(folder, exist_ok=True)
             ext = os.path.splitext(source)[1].lower() or ".jpg"
             dest = os.path.join(folder, uuid.uuid4().hex + (ext if ext in (".jpg", ".jpeg", ".png", ".webp", ".bmp") else ".jpg"))
@@ -3755,14 +3763,20 @@ class MainWindow(ShowsMixin, QMainWindow):
             except OSError as e:
                 self.show_status(f"⚠ Couldn't use that picture: {e}")
                 return False
-            playlist.custom_cover = dest
-        else:
-            playlist.custom_cover = ""
-        if old and old != playlist.custom_cover and os.path.dirname(old) == os.path.join(self.storage.data_dir, "covers"):
-            try:
-                os.remove(old)
-            except OSError:
-                pass
+            source = dest
+        if source == old:
+            return True
+        history = [c for c in getattr(playlist, "cover_history", []) if c not in (old, source)]
+        history.insert(0, old)
+        dropped = history[3:]
+        playlist.cover_history = history[:3]
+        playlist.custom_cover = source or ""
+        for c in dropped:                      # a picture no longer the cover or one of the last 3: its copy can go
+            if c and os.path.dirname(os.path.abspath(c)) == os.path.abspath(folder):
+                try:
+                    os.remove(c)
+                except OSError:
+                    pass
         playlist.generate_cover()
         self._playlists_changed(playlist)
         return True
@@ -4384,9 +4398,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         for p in others:
             other.addAction(p.name).triggered.connect(lambda _=False, t=p: self.add_to_playlist(t, list(playlist.songs)))
         other.setEnabled(bool(others) and bool(playlist.songs))
-        menu.addAction("🖼  Change cover…").triggered.connect(lambda: self.choose_playlist_cover(playlist))
-        if playlist.custom_cover:
-            menu.addAction("Use song covers").triggered.connect(lambda: self.set_playlist_cover(playlist, ""))
+        menu.addAction("🖼  Cover picture…").triggered.connect(lambda: self.choose_playlist_cover(playlist))
         share = menu.addMenu("⇪  Share and export")
         share.setStyleSheet(MENU_STYLE)
         share.addAction("Share with a friend (link or file)…").triggered.connect(lambda: self.share_playlist(playlist))

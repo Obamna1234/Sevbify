@@ -196,6 +196,7 @@ class Playlist:
         self.origin = ""                        # "" made in Sevbify, or imported: spotify / apple / youtube / file
         self.description = ""                   # Edit details → Description (shown under the name)
         self.pinned = False                     # Pin playlist: kept at the top of Your Library
+        self.cover_history = []                 # the last 3 covers before this one ("" = song covers), to go back to
 
     def add_song(self, song: Song):
         self.songs.append(song)

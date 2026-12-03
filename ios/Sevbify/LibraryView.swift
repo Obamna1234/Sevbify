@@ -224,8 +224,7 @@ struct PlaylistPage: View {
     @State private var newName = ""
     @State private var describing = false
     @State private var newDescription = ""
-    @State private var picking = false
-    @State private var picked: PhotosPickerItem?
+    @State private var coverSheet = false
     @State private var foldering = false
     @State private var folderName = ""
     @State private var flowing = false
@@ -243,7 +242,7 @@ struct PlaylistPage: View {
                             Button { newDescription = pl.description; describing = true } label: {
                                 Label(pl.description.isEmpty ? "Add description" : "Edit description", systemImage: "text.alignleft")
                             }
-                            Button { picking = true } label: { Label("Choose cover picture", systemImage: "photo") }
+                            Button { coverSheet = true } label: { Label("Cover picture…", systemImage: "photo") }
                             Menu {
                                 ForEach(Array(Set(lib.playlists.map(\.folder).filter { !$0.isEmpty })).sorted(), id: \.self) { f in
                                     Button(f) { lib.update(id) { $0.folder = f } }.disabled(f == pl.folder)
@@ -251,9 +250,6 @@ struct PlaylistPage: View {
                                 Button { folderName = ""; foldering = true } label: { Label("New folder…", systemImage: "folder.badge.plus") }
                                 if !pl.folder.isEmpty { Button("Remove from folder") { lib.update(id) { $0.folder = "" } } }
                             } label: { Label("Move to folder", systemImage: "folder") }
-                            if pl.coverUrl.hasPrefix("cover:") {
-                                Button { removeCover(pl) } label: { Label("Remove cover picture", systemImage: "photo.badge.minus") }
-                            }
                             Button { lib.update(id) { $0.pinned.toggle() } } label: {
                                 Label(pl.pinned ? "Unpin" : "Pin", systemImage: "pin")
                             }
@@ -267,6 +263,7 @@ struct PlaylistPage: View {
                     }
                     .onAppear { lib.update(id) { $0.lastPlayed = Date().timeIntervalSince1970 } }
                     .sheet(isPresented: $flowing) { FlowView(playlist: pl).environmentObject(lib).environmentObject(nav) }
+                    .sheet(isPresented: $coverSheet) { CoverSheetView(id: id).environmentObject(lib) }
             } else {
                 Text("This playlist was deleted.").foregroundColor(C.dim)
             }
@@ -289,40 +286,6 @@ struct PlaylistPage: View {
             Button("Save") { let d = String(newDescription.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300)); lib.update(id) { $0.description = d } }
             Button("Cancel", role: .cancel) {}
         }
-        // Apple's photo picker: only the photo you pick is given to Sevbify (no access to your library).
-        .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
-        .onChange(of: picked) { item in
-            guard let item else { return }
-            Task {
-                defer { picked = nil }
-                guard let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) else {
-                    Player.shared.status = "Couldn't use that picture"; return
-                }
-                let side = min(img.size.width, img.size.height)
-                let r = UIGraphicsImageRenderer(size: CGSize(width: 640, height: 640))
-                let square = r.jpegData(withCompressionQuality: 0.88) { _ in
-                    let scale = 640 / side
-                    img.draw(in: CGRect(x: -(img.size.width - side) / 2 * scale, y: -(img.size.height - side) / 2 * scale,
-                                        width: img.size.width * scale, height: img.size.height * scale))
-                }
-                let dir = Library.support.appendingPathComponent("covers")
-                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                if let old = lib.playlist(id)?.coverUrl, old.hasPrefix("cover:") {
-                    try? FileManager.default.removeItem(at: dir.appendingPathComponent(String(old.dropFirst(6)).replacingOccurrences(of: "/", with: "")))
-                }
-                let name = "\(id)-\(Int(Date().timeIntervalSince1970)).jpg"
-                do {
-                    try square.write(to: dir.appendingPathComponent(name))
-                    lib.update(id) { $0.coverUrl = "cover:" + name }
-                } catch { Player.shared.status = "Couldn't save that picture" }
-            }
-        }
-    }
-
-    private func removeCover(_ pl: Playlist) {
-        let name = String(pl.coverUrl.dropFirst(6)).replacingOccurrences(of: "/", with: "")
-        try? FileManager.default.removeItem(at: Library.support.appendingPathComponent("covers").appendingPathComponent(name))
-        lib.update(id) { $0.coverUrl = "" }
     }
 }
 

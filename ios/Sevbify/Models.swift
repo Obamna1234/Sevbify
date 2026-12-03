@@ -108,10 +108,11 @@ struct Playlist: Codable, Identifiable, Hashable {
     var origin = ""
     var folder = ""                 // kept from a profile made on another device (Your Library folders)
     var description = ""            // Edit description (shown under the name)
+    var coverHistory: [String] = [] // the last 3 covers before this one ("" = automatic), to go back to
 
     init(name: String, tracks: [Track] = []) { self.name = name; self.tracks = tracks }
 
-    enum CodingKeys: String, CodingKey { case id, name, tracks, coverUrl, created, lastPlayed, pinned, origin, folder, description }
+    enum CodingKeys: String, CodingKey { case id, name, tracks, coverUrl, created, lastPlayed, pinned, origin, folder, description, coverHistory }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
@@ -124,6 +125,23 @@ struct Playlist: Codable, Identifiable, Hashable {
         origin = (try? c.decode(String.self, forKey: .origin)) ?? ""
         folder = (try? c.decode(String.self, forKey: .folder)) ?? ""
         description = String(((try? c.decode(String.self, forKey: .description)) ?? "").prefix(300))
+        coverHistory = Array(((try? c.decode([String].self, forKey: .coverHistory)) ?? [])
+            .filter { $0.isEmpty || $0.hasPrefix("https://") || $0.hasPrefix("cover:") || $0.hasPrefix("file:") }.prefix(3))
+    }
+
+    /// Change the cover, remembering the one it had (up to 3 back, no time limit). Returns a picture you chose that
+    /// is no longer needed (dropped off the last 3), so its file can be deleted.
+    mutating func setCover(_ url: String) -> String? {
+        guard url != coverUrl else { return nil }
+        coverHistory.removeAll { $0 == coverUrl || $0 == url }
+        coverHistory.insert(coverUrl, at: 0)
+        var dropped: String?
+        while coverHistory.count > 3 {
+            let d = coverHistory.removeLast()
+            if d.hasPrefix("cover:") { dropped = d }
+        }
+        coverUrl = url
+        return dropped
     }
 
     static func == (a: Playlist, b: Playlist) -> Bool { a.id == b.id }

@@ -95,6 +95,7 @@ class StoredPlaylist:
     origin: str = ""             # where it came from: "" made in Sevbify | "spotify" | "apple" | "deezer" | "jamendo" | "file"
     description: str = ""        # Edit details → Description (up to 300 characters, shown under the name)
     pinned: bool = False         # Pin playlist: kept at the top of Your Library
+    cover_history: List[str] = field(default_factory=list)   # the last 3 covers before this one ("" = song covers)
 
 
 @dataclass
@@ -334,7 +335,9 @@ class Storage:
                  **({"cover": to_stored_path(p.cover)} if p.cover else {}),
                  **({"origin": p.origin} if getattr(p, "origin", "") else {}),
                  **({"description": p.description[:300]} if getattr(p, "description", "") else {}),
-                 **({"pinned": True} if getattr(p, "pinned", False) else {})}
+                 **({"pinned": True} if getattr(p, "pinned", False) else {}),
+                 **({"cover_history": [to_stored_path(c) if c else "" for c in p.cover_history[:3]]}
+                    if getattr(p, "cover_history", None) else {})}
                 for p in data.playlists
             ],
             "recent": [to_stored_path(t) for t in data.recent],
@@ -563,7 +566,9 @@ class Storage:
                                             origin if (origin in ("spotify", "apple", "deezer", "jamendo", "youtube", "file", "link", "liked")
                                                       or re.fullmatch(r"server:[0-9a-f]{12}", origin)) else "",
                                             str(item.get("description") or "")[:300] if isinstance(item.get("description"), str) else "",
-                                            item.get("pinned") is True))
+                                            item.get("pinned") is True,
+                                            [from_stored_path(str(c)) if c else "" for c in (item.get("cover_history") or [])[:3]
+                                             if isinstance(c, str)] if isinstance(item.get("cover_history"), list) else []))
         data.playlists = playlists
         return data
 
