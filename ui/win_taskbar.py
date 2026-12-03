@@ -4,10 +4,16 @@ Like / Previous / Play-Pause / Next.
 Uses Windows' own ITaskbarList3 "thumbnail toolbar" through ctypes (no extra library). Everything is guarded:
 on other systems, or if Windows refuses, nothing happens and Sevbify works as before.
 
-How it works: Windows sends a "TaskbarButtonCreated" message to the window once its taskbar button exists; then
-the buttons are added. A click arrives as WM_COMMAND with THBN_CLICKED and the button's id, which the main
-window's nativeEvent passes to `handle()`.
+How it works: once the window is open, the buttons are added (start()). Windows sends "TaskbarButtonCreated" again
+whenever the taskbar button is made anew (Explorer restarted, live zoom), and a click arrives as WM_COMMAND with
+THBN_CLICKED and the button's id. A small app-wide filter only notes those two messages; the work (COM calls,
+drawing the icons, playing music) runs a moment later from Qt's event loop, never inside Windows' window callback.
+In beta.48 and .49 that work ran inside the callback, from the first message the window got while it was still being
+created, and crashed Sevbify on start on some PCs.
+
+SEVBIFY_NO_TASKBAR_BUTTONS=1 turns the buttons off completely (for diagnosing a crash).
 """
+import os
 import sys
 
 IDS = {"like": 1, "previous": 2, "play": 3, "next": 4}
@@ -16,7 +22,7 @@ THBN_CLICKED = 0x1800
 THB_ICON, THB_TOOLTIP, THB_FLAGS = 0x2, 0x4, 0x8
 THBF_ENABLED = 0x0
 
-_ok = sys.platform == "win32"
+_ok = sys.platform == "win32" and os.environ.get("SEVBIFY_NO_TASKBAR_BUTTONS") != "1"
 if _ok:
     import ctypes
     from ctypes import wintypes
@@ -143,3 +149,32 @@ class ThumbBar:
                 self.actions[key]()
                 return "clicked"
         return None
+
+
+def install_filter(app, on_created, on_clicked):
+    """Watch for Windows' taskbar messages; returns the filter (keep a reference) or None.
+    on_created(), on_clicked(button_id) are called from Qt's event loop, after Windows' callback has returned."""
+    if not _ok:
+        return None
+    from PyQt6.QtCore import QAbstractNativeEventFilter, QTimer
+    created = ctypes.windll.user32.RegisterWindowMessageW("TaskbarButtonCreated")
+
+    class _Filter(QAbstractNativeEventFilter):
+        def nativeEventFilter(self, event_type, message):
+            try:
+                msg = wintypes.MSG.from_address(int(message))
+                m = msg.message
+                if created and m == created:
+                    QTimer.singleShot(0, on_created)
+                elif m == WM_COMMAND and (msg.wParam >> 16) & 0xFFFF == THBN_CLICKED:
+                    i = msg.wParam & 0xFFFF
+                    if i in IDS.values():
+                        QTimer.singleShot(0, lambda i=i: on_clicked(i))
+                        return True, 0
+            except Exception:
+                pass
+            return False, 0
+
+    f = _Filter()
+    app.installNativeEventFilter(f)
+    return f

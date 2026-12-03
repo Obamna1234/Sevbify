@@ -942,21 +942,39 @@ class MainWindow(ShowsMixin, QMainWindow):
         if tb is not None:
             tb.update(self.is_liked(self.current_song), bool(getattr(self, "is_playing", False)))
 
-    def nativeEvent(self, event_type, message):
-        if sys.platform == "win32":
-            try:
-                import ctypes
-                from ctypes import wintypes
-                msg = wintypes.MSG.from_address(int(message))
-                tb = self._thumbbar()
-                what = tb.handle(msg.message, msg.wParam) if tb is not None else None
-                if what == "created":
-                    tb.add(self.is_liked(self.current_song), bool(getattr(self, "is_playing", False)))
-                elif what == "clicked":
-                    return True, 0
-            except Exception:
-                pass
-        return super().nativeEvent(event_type, message)
+    def start_taskbar_buttons(self):
+        """Windows: add Like / Previous / Play / Next to the taskbar preview, once the window is open (app.py).
+        Nothing here runs inside Windows' window callback (ui/win_taskbar.py says why)."""
+        if sys.platform != "win32" or getattr(self, "_taskbar_filter", None) is not None:
+            return
+        try:
+            from PyQt6.QtWidgets import QApplication
+            from . import win_taskbar
+            self._taskbar_filter = win_taskbar.install_filter(
+                QApplication.instance(), self._taskbar_button_made, self._taskbar_clicked)
+            if self._taskbar_filter is not None:
+                self._taskbar_button_made()
+        except Exception as e:
+            alog("error", f"Taskbar buttons unavailable ({e})")
+
+    def _taskbar_button_made(self):
+        """Windows made (or remade) the taskbar button: add the buttons to it."""
+        if getattr(self, "_shut_down", False):
+            return
+        try:
+            tb = self._thumbbar()
+            if tb is not None:
+                tb.hwnd = int(self.winId())
+                tb.added = False
+                tb.add(self.is_liked(self.current_song), bool(getattr(self, "is_playing", False)))
+        except Exception:
+            pass
+
+    def _taskbar_clicked(self, button_id):
+        tb = getattr(self, "_thumb_bar", None)
+        if tb is not None and not getattr(self, "_shut_down", False):
+            from . import win_taskbar
+            tb.handle(win_taskbar.WM_COMMAND, (win_taskbar.THBN_CLICKED << 16) | button_id)
 
     def _update_like_button(self):
         self._update_thumbbar()
@@ -7995,6 +8013,12 @@ class MainWindow(ShowsMixin, QMainWindow):
             super().closeEvent(event)
             return
         self._shut_down = True
+        if getattr(self, "_taskbar_filter", None) is not None:
+            try:
+                from PyQt6.QtWidgets import QApplication
+                QApplication.instance().removeNativeEventFilter(self._taskbar_filter)
+            except Exception:
+                pass
         if getattr(self, "phone_link", None) is not None:
             self.phone_link.stop()
         if getattr(self, "_pending_update", None):

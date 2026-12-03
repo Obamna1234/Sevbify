@@ -22,3 +22,17 @@ def test_windows_accepts_the_buttons(window, qapp):
     assert tb is not None and tb._tb is not None
     tb.add(False, False)                         # may already have been added when Windows sent its note
     window._update_thumbbar()
+
+
+def test_clicks_are_handled_after_windows_callback(window, monkeypatch):
+    """The filter only notes a click; the window plays it from Qt's event loop (beta.49 crashed on start when the
+    work ran inside Windows' window callback)."""
+    from ui import win_taskbar
+    clicked = []
+    window._thumb_bar = win_taskbar.ThumbBar(0, {"next": lambda: clicked.append("next")})
+    window._taskbar_clicked(win_taskbar.IDS["next"])
+    assert clicked == ["next"]
+    if sys.platform != "win32":
+        assert win_taskbar.install_filter(None, lambda: None, lambda i: None) is None
+        window.start_taskbar_buttons()                  # quietly nothing off Windows
+        assert getattr(window, "_taskbar_filter", None) is None

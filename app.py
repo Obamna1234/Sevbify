@@ -333,6 +333,25 @@ def set_app_identity(app):
     return icon_path
 
 
+_crash_file = None
+
+
+def _start_crash_log():
+    global _crash_file
+    try:
+        import faulthandler
+        from core.storage import default_data_dir
+        path = os.path.join(default_data_dir(), "crash.log")
+        if os.path.isfile(path) and os.path.getsize(path) > 256 * 1024:
+            os.replace(path, path + ".old")
+        _crash_file = open(path, "a", encoding="utf-8")
+        _crash_file.write(f"=== started {time.strftime('%Y-%m-%d %H:%M:%S')} ===\n")
+        _crash_file.flush()
+        faulthandler.enable(file=_crash_file, all_threads=True)
+    except Exception:
+        pass
+
+
 def main():
     # Windows: never run a program that happens to sit in the current folder (a planted "ffmpeg.exe" in
     # Downloads, say) instead of the real one.
@@ -344,6 +363,9 @@ def main():
         keep_private(default_data_dir())
     except Exception as e:
         _log_stderr(f"Could not lock the data folder: {e}\n")
+    # If Sevbify ever crashes outright (inside Qt, VLC or Windows), write where it was to crash.log in the data
+    # folder, so the cause can be found. Only on this computer; nothing is sent anywhere.
+    _start_crash_log()
     # No black console windows flashing when ffmpeg / yt-dlp run in the background (Windows).
     from core.platform_fixes import hide_console_windows
     hide_console_windows()
@@ -383,6 +405,8 @@ def main():
             QMessageBox.critical(None, "Startup error", f"The app could not start:\n\n{text}")
         sys.exit(1)
 
+    from PyQt6.QtCore import QTimer as _TT
+    _TT.singleShot(1000, window.start_taskbar_buttons)     # Windows: taskbar preview buttons, once the window is up
     if "--minimized" in sys.argv and not SMOKE_TEST:
         window.showMinimized()                 # started at login with "Minimized"
     else:
