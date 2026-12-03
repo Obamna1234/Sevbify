@@ -427,13 +427,13 @@ private fun CoverPicker() {
                     val square = android.graphics.Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
                     val small = android.graphics.Bitmap.createScaledBitmap(square, 640, 640, true)
                     val dir = java.io.File(ctx.filesDir, "covers").apply { mkdirs() }
-                    dir.listFiles { f -> f.name.startsWith(pl.id + "-") }?.forEach { it.delete() }
+                    // (earlier pictures stay while they're one of the last 3 covers; Playlist.setCover tidies up)
                     val f = java.io.File(dir, "${pl.id}-${System.currentTimeMillis()}.jpg")
                     f.outputStream().use { small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
                     android.net.Uri.fromFile(f).toString()
                 }.getOrNull()
             }
-            if (saved != null) { pl.coverUrl = saved; Library.changed(); Nav.say("Cover picture changed") }
+            if (saved != null) { pl.setCover(saved); Library.changed(); Nav.say("Cover picture changed. Cover picture… has the previous one.") }
             else Nav.say("⚠ Couldn't use that picture")
         }
     }

@@ -83,6 +83,7 @@ fun Sheets() {
     Nav.addTo?.let { AddToSheet(it) }
     Nav.savedIn?.let { SavedInSheet(it) }
     Nav.flowFor?.let { FlowSheet(it) }
+    Nav.coverSheetFor?.let { CoverSheet(it) }
     Nav.previewFor?.let { PreviewDialog(it) }
 }
 
@@ -261,12 +262,7 @@ private fun PlaylistMenuSheet(pl: com.sevbify.app.Playlist) {
             SheetItem(Icons.Filled.Edit, if (pl.description.isEmpty()) "Add description" else "Edit description") {
                 close(); askName(pl.description, "Description") { pl.description = it.trim().take(300); Library.changed() }
             }
-            SheetItem(Icons.Filled.Image, "Choose cover picture") { close(); Nav.coverFor = pl }
-            if (pl.coverUrl.startsWith("file:")) SheetItem(Icons.Filled.Image, "Remove cover picture") {
-                close()
-                runCatching { java.io.File(android.net.Uri.parse(pl.coverUrl).path ?: "").delete() }
-                pl.coverUrl = ""; Library.changed()
-            }
+            SheetItem(Icons.Filled.Image, tr("Cover picture…")) { close(); Nav.coverSheetFor = pl }
             SheetItem(Icons.Filled.Delete, tr("Delete playlist")) {
                 close()
                 confirmDelete(pl.name) {

@@ -80,12 +80,27 @@ data class Playlist(
     var pinned: Boolean = false,
     var origin: String = "",          // "" made in Sevbify, or imported: "spotify" | "apple" | "deezer" | "jamendo" | "file"
     var description: String = "",     // Edit details → Description
+    val coverHistory: MutableList<String> = mutableListOf(),   // the last 3 covers before this one ("" = automatic)
 ) {
+    /** Change the cover, remembering the one it had (up to 3 back, no time limit) so it can be put back. */
+    fun setCover(url: String) {
+        if (url == coverUrl) return
+        coverHistory.remove(coverUrl); coverHistory.remove(url)
+        coverHistory.add(0, coverUrl)
+        while (coverHistory.size > 3) {
+            val dropped = coverHistory.removeAt(coverHistory.size - 1)
+            // a photo you picked that's no longer the cover or one of the last 3: its copy can go
+            if (dropped.startsWith("file:")) runCatching { java.io.File(android.net.Uri.parse(dropped).path ?: "").delete() }
+        }
+        coverUrl = url
+    }
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id); put("name", name); put("tracks", tracks.toJsonArray()); put("folder", folder)
         put("cover_url", coverUrl); put("created", created); put("last_played", lastPlayed); put("pinned", pinned)
         put("origin", origin)
         if (description.isNotEmpty()) put("description", description.take(300))
+        if (coverHistory.isNotEmpty()) put("cover_history", JSONArray(coverHistory.take(3)))
     }
 
     companion object {
@@ -97,6 +112,10 @@ data class Playlist(
             origin = o.optString("origin").takeIf { it in listOf("spotify", "apple", "deezer", "jamendo", "youtube", "link", "file", "liked") ||
                                                    Regex("server:[0-9a-f]{12}").matches(it) } ?: "",
             description = o.optString("description").take(300),
+            coverHistory = (o.optJSONArray("cover_history") ?: JSONArray()).let { a ->
+                (0 until minOf(a.length(), 3)).map { a.optString(it) }
+                    .filter { it.isEmpty() || it.startsWith("https://") || it.startsWith("file:") || it.startsWith("content:") }
+                    .toMutableList() },
         )
     }
 }
