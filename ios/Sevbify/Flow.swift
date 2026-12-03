@@ -9,9 +9,7 @@ struct FlowView: View {
     @EnvironmentObject var nav: Nav
     @Environment(\.dismiss) var dismiss
     @State private var mode = "wind_down"
-    @State private var working = false
-    @State private var progress = 0.0
-    @State private var note = ""
+    @ObservedObject private var sorting = EnergySort.shared
 
     private let cards: [(String, String, String)] = [
         ("wind_down", "Energetic → Easing down → Calm", "The most energetic songs first, settling down to the calmest."),
@@ -57,52 +55,99 @@ struct FlowView: View {
                                     .frame(width: 22, height: 22).background(Circle().fill(C.green)).padding(12)
                             }
                         }
-                    }.buttonStyle(.plain).disabled(working)
+                    }.buttonStyle(.plain)
                 }
-                if working || !note.isEmpty {
-                    if working { ProgressView(value: progress).tint(C.green) }
-                    Text(note).font(.caption).foregroundColor(C.dim)
-                }
-                Button { Task { await go() } } label: {
+                Text(sorting.running ? "Already sorting “\(sorting.name)”. You can start another one when it's done."
+                                     : "You can close this while it sorts; the new playlist appears in Your Library when it's ready.")
+                    .font(.caption).foregroundColor(C.dim)
+                Button { sorting.start(playlist, mode: mode); dismiss() } label: {
                     Text("Create sorted playlist").font(.headline.weight(.heavy)).foregroundColor(.black)
                         .frame(maxWidth: .infinity).padding(.vertical, 14).background(Capsule().fill(C.green))
-                }.buttonStyle(.plain).disabled(working).padding(.top, 4)
+                }.buttonStyle(.plain).disabled(sorting.running).opacity(sorting.running ? 0.5 : 1).padding(.top, 4)
                 Button("Cancel") { dismiss() }.font(.subheadline.bold()).foregroundColor(.white)
-                    .frame(maxWidth: .infinity).disabled(working)
+                    .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 16).padding(.bottom, 20)
         }
         .foregroundColor(.white)
         .background(C.elevated.ignoresSafeArea())
-        .interactiveDismissDisabled(working)
+    }
+}
+
+/// The sort itself, outside the sheet: it carries on when the sheet is closed (shown above the mini player with ✕ to
+/// stop it), and the new playlist is only made once every song is placed, so a half-sorted playlist never exists to
+/// be played or shuffled. One at a time, like the computer and Android.
+@MainActor
+final class EnergySort: ObservableObject {
+    static let shared = EnergySort()
+    @Published private(set) var running = false
+    @Published private(set) var name = ""
+    @Published private(set) var done = 0
+    @Published private(set) var total = 0
+    private var task: Task<Void, Never>?
+    private let short = ["wind_down": "Energetic to calm", "build": "Calm to energetic", "mix": "Mixed energies"]
+
+    func start(_ playlist: Playlist, mode: String) {
+        guard !running else { return }
+        let songs = playlist.tracks
+        running = true; name = playlist.name; done = 0; total = songs.count
+        task = Task { @MainActor in
+            defer { running = false }
+            do {
+                var feats: [Any] = []
+                var start = 0
+                while start < songs.count {
+                    try Task.checkCancellation()
+                    let chunk = Array(songs[start..<min(start + 20, songs.count)])
+                    feats.append(contentsOf: try await Bridge.list("flow_features", [Bridge.json(chunk.map(\.dict))]))
+                    start += chunk.count
+                    done = min(start, songs.count)
+                }
+                try Task.checkCancellation()
+                let res = try await Bridge.object("flow_order", [Bridge.json(songs.map(\.dict)), Bridge.json(feats), mode, true, "calm"])
+                let order = (res["order"] as? [Int]) ?? []
+                guard order.count == songs.count else { throw NSError(domain: "Sort by energy", code: 1) }
+                let lib = Library.shared
+                let pl = lib.newPlaylist("\(playlist.name) · \(short[mode] ?? "Sorted")", tracks: order.map { songs[$0].fresh() })
+                let modeName = res["mode_name"] as? String ?? ""
+                lib.update(pl.id) { $0.description = "“\(playlist.name)” sorted by energy: \(modeName). Drag songs to change it." }
+                Player.shared.status = "Made “\(pl.name)” (in Your Library). Your original playlist wasn't changed."
+            } catch is CancellationError {
+                Player.shared.status = "Stopped sorting “\(playlist.name)” by energy"
+            } catch {
+                Player.shared.status = "Sorting by energy didn't work: \(error.localizedDescription)"
+            }
+        }
     }
 
-    private func go() async {
-        working = true
-        let songs = playlist.tracks
-        var feats: [Any] = []
-        do {
-            var start = 0
-            while start < songs.count {
-                let chunk = Array(songs[start..<min(start + 10, songs.count)])
-                note = "Sorting by energy: \(min(start + 10, songs.count)) of \(songs.count) songs…"
-                feats.append(contentsOf: try await Bridge.list("flow_features", [Bridge.json(chunk.map(\.dict))]))
-                start += 10
-                progress = Double(min(start, songs.count)) / Double(max(songs.count, 1))
+    func cancel() { task?.cancel() }
+}
+
+/// Above the mini player while a sort runs: "Sorting “Road trip” by energy · 120 of 1999", a progress line and ✕.
+struct EnergySortBar: View {
+    @ObservedObject private var sorting = EnergySort.shared
+
+    var body: some View {
+        if sorting.running {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Sorting “\(sorting.name)” by energy · \(sorting.done) of \(sorting.total)")
+                        .font(.caption).lineLimit(1)
+                    Spacer()
+                    Button { sorting.cancel() } label: { Image(systemName: "xmark").font(.caption.bold()).foregroundColor(C.dim) }
+                        .accessibilityLabel("Stop sorting")
+                }
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color(white: 0.24))
+                        Capsule().fill(C.green).frame(width: g.size.width * CGFloat(sorting.total > 0 ? Double(sorting.done) / Double(sorting.total) : 0))
+                    }
+                }.frame(height: 4)
             }
-            let res = try await Bridge.object("flow_order", [Bridge.json(songs.map(\.dict)), Bridge.json(feats), mode, true, "calm"])
-            let order = (res["order"] as? [Int]) ?? []
-            guard order.count == songs.count else { throw NSError(domain: "Sort by energy", code: 1) }
-            let pl = lib.newPlaylist("\(playlist.name) · \(short[mode] ?? "Sorted")", tracks: order.map { songs[$0].fresh() })
-            let modeName = res["mode_name"] as? String ?? ""
-            lib.update(pl.id) { $0.description = "“\(playlist.name)” sorted by energy: \(modeName). Drag songs to change it." }
-            working = false
-            dismiss()
-            nav.go(.playlist(pl.id))
-            Player.shared.status = "Made “\(pl.name)”. Your original playlist wasn't changed."
-        } catch {
-            working = false
-            note = "Sorting by energy didn't work: \(error.localizedDescription)"
+            .foregroundColor(.white)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color(white: 0.165)))
+            .padding(.horizontal, 8).padding(.bottom, 4)
         }
     }
 }

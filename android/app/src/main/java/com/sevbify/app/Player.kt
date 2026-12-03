@@ -734,7 +734,9 @@ object Player {
         loadJob = SevbifyApp.instance.scope.launch {
             try {
                 val (uri, headers, note) = locate(t)?.let { vetted(t, it) } ?: run { loading = false; return@launch }
-                status = note
+                // Once playing, the line under the slider only says something worth knowing (a 30-second clip in
+                // preview mode); "Full song · YouTube · not downloaded" was left over from before previews had their own player.
+                status = if (note.startsWith("Full song")) "" else note
                 PlaybackService.headers.clear()             // only the playing song's link needs them
                 headers?.let { PlaybackService.headers[uri] = it }
                 val meta = MediaMetadata.Builder().setTitle(t.title).setArtist(t.artist).setAlbumTitle(t.album)

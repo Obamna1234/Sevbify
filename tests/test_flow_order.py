@@ -167,3 +167,13 @@ def test_two_thousand_songs_sort_quickly():
     for mode in ("wind_down", "build", "mix"):
         assert len(fo.order(many, feats, mode)) == len(many)
     assert time.time() - t < 20
+
+
+def test_features_many_keeps_the_order_and_can_stop():
+    from core import flow_order
+    tracks = [{"artist": f"A{i}", "title": f"Song {i}", "genre": "metal" if i % 2 else "ambient"} for i in range(30)]
+    seen = []
+    feats = flow_order.features_many(tracks, None, None, online=False, progress=seen.append)
+    assert [f["family"] for f in feats] == ["metal" if i % 2 else "ambient" for i in range(30)]
+    assert sorted(seen) == list(range(1, 31))
+    assert flow_order.features_many(tracks, None, None, online=False, stop=lambda: True) is None

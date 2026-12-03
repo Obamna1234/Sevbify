@@ -158,7 +158,7 @@ fun AppRoot() {
 }
 
 /** The open page, with Spotify's moves: a new page slides in from the right over the old one (which drifts a
- *  little left), Back slides it away again, and switching tabs cross-fades. Each page keeps its scroll position. */
+ *  little left), Back slides it away again, and switching tabs is instant. Each page keeps its scroll position. */
 @Composable
 private fun Pages() {
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
@@ -174,8 +174,8 @@ private fun Pages() {
                 "pop" -> ((androidx.compose.animation.slideInHorizontally(t) { -it / 4 } + androidx.compose.animation.fadeIn(f, 0.6f)) togetherWith
                           androidx.compose.animation.slideOutHorizontally(t) { it })
                     .apply { targetContentZIndex = -1f }
-                else -> androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) togetherWith
-                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))
+                // Switching tabs: straight away, like Spotify (a cross-fade showed both pages see-through at once)
+                else -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
             }
         }, label = "pages") { (tab, stack) ->
         val screen = stack.last()
@@ -214,6 +214,7 @@ private fun BottomArea() {
     Column(Modifier.fillMaxWidth()
                .background(Brush.verticalGradient(listOf(C.Bg, C.Black)))
                .navigationBarsPadding()) {
+        EnergySortBar()                                     // Sort by energy carries on here
         if (Player.current != null) MiniPlayer()
         Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem(tr("Home"), Icons.Filled.Home, Icons.Outlined.Home, Nav.tab == Tab.HOME) { Nav.switch(Tab.HOME) }

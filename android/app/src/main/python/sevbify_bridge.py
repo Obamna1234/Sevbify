@@ -816,9 +816,7 @@ def flow_features(tracks_json):
     online = bool(_state["online_on"]) and _state["music"] is not None
     deezer = _state["music"].deezer if online else None
     store = _flow_store()
-    out = [flow_order.features(t, deezer, store, online) for t in tracks]
-    store.save()
-    return out
+    return flow_order.features_many(tracks, deezer, store, online)     # a few songs at a time
 
 
 @_call

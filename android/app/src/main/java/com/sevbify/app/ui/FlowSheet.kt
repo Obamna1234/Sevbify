@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
@@ -25,14 +26,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -81,47 +80,85 @@ private fun EnergyLine(mode: String, on: Boolean) {
     }
 }
 
-/** Playlist ••• → Sort by energy…: three big cards; a new playlist "<name> · Energetic to calm" (etc.) is made in that
- *  order. The original playlist isn't touched, and songs in the new one can be moved or removed as usual. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A thin progress line without Material's end dot (Material 3 draws a "stop" dot at the right, which looked like a
+ *  stray green dot). Used for Sort by energy and the app update. */
 @Composable
-fun FlowSheet(pl: Playlist) {
-    var mode by remember { mutableStateOf("wind_down") }
-    var working by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    var note by remember { mutableStateOf("") }
-    val close = { if (!working) Nav.flowFor = null }
+fun ProgressLine(progress: Float, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF3E3E3E))) {
+        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(4.dp).clip(RoundedCornerShape(2.dp)).background(C.Green))
+    }
+}
 
-    fun go() {
-        working = true
+/** The sort itself, outside the sheet: it carries on when the sheet is closed (shown above the mini player, with ✕
+ *  to stop it), and the new playlist is only made once every song is placed, so a half-sorted playlist never
+ *  exists to be played or shuffled. One at a time, like the computer. */
+object EnergySort {
+    var running by mutableStateOf(false); private set
+    var name by mutableStateOf(""); private set          // the playlist being sorted
+    var done by mutableStateOf(0); private set
+    var total by mutableStateOf(0); private set
+    private var job: kotlinx.coroutines.Job? = null
+
+    fun start(pl: Playlist, mode: String) {
+        if (running) return
         val songs = pl.tracks.toList()
-        SevbifyApp.instance.scope.launch {
+        running = true; name = pl.name; done = 0; total = songs.size
+        job = SevbifyApp.instance.scope.launch {
             try {
                 val feats = JSONArray()
-                songs.chunked(10).forEachIndexed { k, chunk ->
-                    note = "Sorting by energy: ${minOf((k + 1) * 10, songs.size)} of ${songs.size} songs…"
+                for (chunk in songs.chunked(20)) {
                     val part = Bridge.arr("flow_features", JSONArray().also { a -> chunk.forEach { a.put(it.toJson()) } }.toString())
                     for (i in 0 until part.length()) feats.put(part.get(i))
-                    progress = minOf(1f, (k + 1) * 10f / songs.size)
+                    done = minOf(done + chunk.size, total)
                 }
                 val all = JSONArray().also { a -> songs.forEach { a.put(it.toJson()) } }
                 val res = Bridge.obj("flow_order", all.toString(), feats.toString(), mode, true, "calm")
                 val order = res.getJSONArray("order")
+                if (order.length() != songs.size) throw IllegalStateException("not every song was placed")
                 val ordered = (0 until order.length()).map { songs[order.getInt(it)] }
                 val newPl = Library.newPlaylist("${pl.name} · ${SHORT[mode] ?: "Sorted"}", ordered)
                 newPl.description = "“${pl.name}” sorted by energy: ${res.optString("mode_name")}. Drag songs to change it."
                 Library.changed()
-                working = false
-                Nav.flowFor = null
-                Nav.go(Screen.PlaylistPage(newPl.id))
-                Nav.say("Made “${newPl.name}”. Your original playlist wasn't changed.")
+                Nav.say("Made “${newPl.name}” (in Your Library). Your original playlist wasn't changed.")
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                working = false
-                note = "Sorting by energy didn't work: ${e.message}"
+                if (e is kotlinx.coroutines.CancellationException) { Nav.say("Stopped sorting “$name” by energy"); throw e }
+                Nav.say("⚠ Sorting by energy didn't work: ${e.message}")
+            } finally {
+                running = false
             }
         }
     }
+
+    fun cancel() { job?.cancel() }
+}
+
+/** Above the mini player while a sort runs: "Sorting “Road trip” by energy · 120 of 1999", a progress line and ✕. */
+@Composable
+fun EnergySortBar() {
+    if (!EnergySort.running) return
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(RoundedCornerShape(8.dp))
+               .background(Color(0xFF2A2A2A)).padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Sorting “${EnergySort.name}” by energy · ${EnergySort.done} of ${EnergySort.total}",
+                 style = MaterialTheme.typography.bodySmall, color = C.Text, maxLines = 1,
+                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            androidx.compose.material3.IconButton(onClick = { EnergySort.cancel() }, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Filled.Close, tr("Stop sorting"), tint = C.Sub, modifier = Modifier.size(18.dp))
+            }
+        }
+        ProgressLine(if (EnergySort.total > 0) EnergySort.done.toFloat() / EnergySort.total else 0f)
+    }
+}
+
+/** Playlist ••• → Sort by energy…: three big cards; a new playlist "<name> · Energetic to calm" (etc.) is made in that
+ *  order. The original playlist isn't touched, and songs in the new one can be moved or removed as usual. The sheet
+ *  closes as soon as you start; the sort carries on (EnergySort). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FlowSheet(pl: Playlist) {
+    var mode by remember { mutableStateOf("wind_down") }
+    val close = { Nav.flowFor = null }
+    val busy = EnergySort.running
 
     ModalBottomSheet(onDismissRequest = close, containerColor = C.Elevated,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -144,7 +181,7 @@ fun FlowSheet(pl: Playlist) {
                         .background(if (on) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF1F3A29), Color(0xFF232323)))
                                     else androidx.compose.ui.graphics.SolidColor(Color(0xFF2A2A2A)))
                         .border(2.dp, if (on) C.Green else Color.Transparent, RoundedCornerShape(12.dp))
-                        .clickable(enabled = !working) { mode = key }.padding(16.dp)) {
+                        .clickable { mode = key }.padding(16.dp)) {
                     Column {
                         EnergyLine(key, on)
                         Row { Text(tr("Start"), fontSize = 10.sp, color = Color(0xFF888888)); Spacer(Modifier.weight(1f))
@@ -159,16 +196,15 @@ fun FlowSheet(pl: Playlist) {
                     }
                 }
             }
-            if (working || note.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                if (working) LinearProgressIndicator(progress = { progress }, color = C.Green, modifier = Modifier.fillMaxWidth())
-                Text(note, style = MaterialTheme.typography.bodySmall, color = C.Sub, modifier = Modifier.padding(top = 4.dp))
-            }
-            Button(onClick = { go() }, enabled = !working, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(50.dp),
+            Text(if (busy) "Already sorting “${EnergySort.name}”. You can start another one when it's done."
+                 else tr("You can close this while it sorts; the new playlist appears in Your Library when it's ready."),
+                 style = MaterialTheme.typography.bodySmall, color = C.Sub, modifier = Modifier.padding(top = 12.dp))
+            Button(onClick = { EnergySort.start(pl, mode); close() }, enabled = !busy,
+                   modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(50.dp),
                    colors = ButtonDefaults.buttonColors(containerColor = C.Green, contentColor = Color.Black)) {
                 Text(tr("Create sorted playlist"), fontWeight = FontWeight.ExtraBold)
             }
-            TextButton(onClick = close, enabled = !working, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)) {
+            TextButton(onClick = close, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)) {
                 Text(tr("Cancel"), color = C.Text, fontWeight = FontWeight.Bold)
             }
         }

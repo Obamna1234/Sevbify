@@ -41,6 +41,16 @@ fun PairSection() {
         val code = PairLink.parse(text)
         if (code == null) Nav.say("That isn't a Sevbify pairing code") else PairLink.pendingCode = code
     }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun openScanner() = scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
+        .setOrientationLocked(false).setPrompt("Scan the code on your computer"))
+    // Ask for the camera first and open the scanner only once it's allowed. (Opening it straight away showed
+    // "the Android camera encountered a problem" while Android was still asking, and the question kept coming back.)
+    val askCamera = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) openScanner()
+        else Nav.say("Sevbify needs the camera to scan the code. You can also scan it with your phone's camera app.")
+    }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text("Pair this phone with Sevbify on your computer to send songs and folders either way. It only works on " +
              "your own Wi-Fi: nothing goes through the internet, everything is encrypted, and you say yes to every " +
@@ -65,8 +75,9 @@ fun PairSection() {
             Text(PairLink.status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
         }
         OutlinedButton(onClick = {
-            scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
-                .setOrientationLocked(false).setPrompt("Scan the code on your computer"))
+            val allowed = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.CAMERA) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (allowed) openScanner() else askCamera.launch(android.Manifest.permission.CAMERA)
         }, modifier = Modifier.padding(top = 12.dp)) {
             Text(if (c == null) "Pair with a computer" else "Pair with another computer", color = C.Text)
         }

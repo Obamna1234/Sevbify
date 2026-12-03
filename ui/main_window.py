@@ -1034,11 +1034,9 @@ class MainWindow(ShowsMixin, QMainWindow):
         done = [0]
 
         def work():
-            feats = []
-            for t in tracks:
-                feats.append(flow_order.features(t, deezer, store, online))
-                done[0] += 1
-            store.save()
+            def progress(n):
+                done[0] = n
+            feats = flow_order.features_many(tracks, deezer, store, online, progress)
             return feats, flow_order.order(tracks, feats, mode, apart, start)
 
         timer = QTimer(self)

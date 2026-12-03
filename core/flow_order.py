@@ -211,6 +211,40 @@ def features(t, deezer=None, store=None, online=True):
     return out
 
 
+LOOKUPS_AT_ONCE = 4        # songs looked up together (Deezer allows about 50 requests per 5 s; each song is 1-4)
+
+
+def features_many(tracks, deezer=None, store=None, online=True, progress=None, stop=None):
+    """features() for many songs, a few at a time, in the same order. progress(done) after each song; stop() True
+    ends it early (returns None). Songs already known are answered straight from the store."""
+    from concurrent.futures import ThreadPoolExecutor
+    out = [None] * len(tracks)
+    done = [0]
+    lock = threading.Lock()
+
+    def one(i):
+        if stop is not None and stop():
+            return
+        out[i] = features(tracks[i], deezer, store, online)
+        with lock:
+            done[0] += 1
+            n = done[0]
+        if progress is not None:
+            try:
+                progress(n)
+            except Exception:
+                pass
+
+    workers = LOOKUPS_AT_ONCE if online and deezer is not None else 1
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(one, range(len(tracks))))
+    if store is not None:
+        store.save()
+    if stop is not None and stop():
+        return None
+    return out
+
+
 # --- ordering ------------------------------------------------------------------------------------------------
 def _family_gap(a, b):
     if a == b:
