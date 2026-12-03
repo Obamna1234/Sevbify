@@ -114,9 +114,10 @@ fun CoverSheet(pl: Playlist) {
                         Column(Modifier.clickable { use(t.art, "Cover changed to “${t.album.ifEmpty { t.title }}”") }) {
                             val on = pl.coverUrl == t.art
                             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                Box(Modifier.size(maxWidth).clip(RoundedCornerShape(6.dp))
+                                val side = maxWidth
+                                Box(Modifier.size(side).clip(RoundedCornerShape(6.dp))
                                         .then(if (on) Modifier.border(3.dp, C.Green, RoundedCornerShape(6.dp)) else Modifier)) {
-                                    Cover(t.art, maxWidth, RoundedCornerShape(6.dp))
+                                    Cover(t.art, side, RoundedCornerShape(6.dp))
                                 }
                             }
                             Text(t.album.ifEmpty { t.title }, style = MaterialTheme.typography.labelSmall, maxLines = 1,
