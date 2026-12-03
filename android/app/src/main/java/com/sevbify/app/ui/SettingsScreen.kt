@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -116,13 +119,34 @@ private fun setDataSaver(on: Boolean) {
 
 @Composable
 private fun QuickTile(name: String, desc: String, on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(8.dp)).background(if (on) C.Green.copy(alpha = 0.18f) else C.Elevated)
-               .clickable { onChange(!on) }.padding(12.dp)) {
+    // The name gets its own line; the switch sits beside the description with room around it (it used to share the
+    // name's line and crowd it in these half-width tiles).
+    Column(modifier.clip(RoundedCornerShape(10.dp)).background(if (on) C.Green.copy(alpha = 0.18f) else C.Elevated)
+               .clickable { onChange(!on) }.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(tr(desc), style = MaterialTheme.typography.bodySmall, color = C.Sub, maxLines = 3, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
             Switch(on, onChange, colors = SwitchDefaults.colors(checkedThumbColor = C.Text, checkedTrackColor = C.Green))
         }
-        Text(tr(desc), style = MaterialTheme.typography.bodySmall, maxLines = 2)
+    }
+}
+
+/** The colour key under "Show where playlists came from": one line per colour, easy to read at a glance. */
+@Composable
+private fun OriginKey(on: Boolean) {
+    val rows = listOf("sevbify" to "Made in Sevbify", "spotify" to "From a Spotify link", "apple" to "From an Apple Music link",
+                      "deezer" to "From a Deezer link", "jamendo" to "From a Jamendo link", "file" to "Imported from a file")
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        rows.forEach { (origin, label) ->
+            Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(14.dp).border(2.dp, originColour(origin).copy(alpha = if (on) 1f else 0.4f), RoundedCornerShape(3.dp)))
+                Spacer(Modifier.width(10.dp))
+                Text(tr(label), style = MaterialTheme.typography.bodySmall, color = if (on) C.Text else C.Sub)
+            }
+        }
     }
 }
 
@@ -165,10 +189,9 @@ fun SettingsPageScreen(key: String) {
         item { Toggle(tr("Allow explicit content"), "When off, songs marked explicit are left out of search and radios.", s.explicitOk) {
             s.explicitOk = it; Library.changed() } }
         item {
-            Toggle(tr("Show where playlists came from"), "A coloured border around playlist pictures: grey = made in Sevbify, " +
-                   "green = Spotify link, white = Apple Music link, purple = Deezer link, orange = Jamendo link, " +
-                   "blue = imported from a file.",
+            Toggle(tr("Show where playlists came from"), tr("A coloured border around each playlist picture shows where it came from."),
                    s.showPlaylistOrigin) { s.showPlaylistOrigin = it; Library.changed() }
+            OriginKey(s.showPlaylistOrigin)
         }
         item {
             Column(Modifier.fillMaxWidth().clickable { openAppLanguage(context) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
