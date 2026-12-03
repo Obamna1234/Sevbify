@@ -1,53 +1,35 @@
-## What's new in beta.48
-
-> **Windows and Linux: please download this update by hand once** (from this page). Beta.47's updater can't install
-> it by itself; from beta.48 on, updates install automatically again. macOS, Android and iPhone update as usual.
+## What's new in beta.49
 
 Everything below is on Windows, macOS, Linux, Android and iPhone unless it says otherwise.
 
 **Listening**
-- **Canvas:** when a song has an official music video, a silent 8-second loop of it plays behind Now Playing (and
-  wide in full screen on the computer). Kept with downloaded songs so it works offline; storage limit in Settings.
-- **Expanded Now Playing** on the computer, like Spotify's: tilting cover, Canvas, artist picture, lyrics, About the
-  artist, Credits and Next in queue, with the full ••• menu.
-- **Full-screen lyrics** on phones (now on iPhone too), following the song; tap a line to jump there.
-- **Smart Shuffle**, **daylist** and **mood mixes**, **Discover Weekly**, **Release Radar** and **Daily Mixes** on
-  every device, worked out on your device from what you play.
-- **Recommended songs** under your playlists, and a **What's new** bell for new episodes and new releases.
-- **Sleep timer** everywhere, including "end of this episode"; **playback speed** for podcasts and audiobooks.
-- **Crossfade / gapless** on phones, **equaliser** with presets on phones, **volume levelling** (now really works on
-  the computer) and **mono audio**.
-- **Hide song / Don't play this artist**, with a list in Settings to bring them back.
-- **Your Wrapped:** your listening stats, worked out on your device.
+- **Full songs from the start:** no more "play full songs?" question when you first play something.
+- **Preview (30 s):** right-click a song on the computer (or use the song's ••• menu on phones) and choose
+  **Preview (30 s)**. Your song pauses and a small player opens with a clear "Preview" badge, a slider you can drag,
+  Restart, Add to queue, Save, **Play full song** and **Close**. Close picks your song up where it was.
+- **Canvas on phones** fills the screen properly (no more stretched video), and you can switch between Canvas and
+  the album cover.
+- **Saved in:** the green ✓ next to a liked song now lets you add it to, or remove it from, any of your playlists,
+  like Spotify.
+- **Ad-free podcasts:** if the ad-free copy of an episode stalls, Sevbify carries on with the podcast's own
+  recording (computer and Android).
 
-**Your library**
-- **Liked Songs** on phones (⊕ in the mini player), **Your Episodes** (save episodes for later), **mark as played**.
-- **Pin playlists**, **Downloaded** filter, **playlist folders**, **custom cover pictures and descriptions**.
-- **Smart downloads** (off until you turn it on): songs you keep playing are downloaded for you; Wi-Fi only on phones.
-- **Whole Spotify playlists** (optional, Settings): reads all of a public playlist, not just the first 100 songs.
-  No Spotify account is used.
-- **Podcasts on iPhone:** top shows, search, show pages, follow, continue where you stopped.
-- **SoundCloud** results in phone search, like the computer.
+**Sort by energy** (a playlist's ••• menu → Sort by energy…)
+- Choose **Energetic → Easing down → Calm**, **Calm → Ramping up → Energetic** or **Mixed energies throughout**.
+- Sevbify makes a sorted copy (for example "Road trip · Energetic to calm"). Your original playlist stays exactly
+  as it is, and you can still move songs around in the copy.
 
-**Together, without any server**
-- **Share a playlist** as a link or a small file you send however you like; your friend can add it or merge it
-  into theirs (collaborative playlists). **Blend:** swap "taste" links to make a playlist for both of you. Nothing
-  is uploaded anywhere: the link is the playlist.
-- **Remote control and Jam:** a paired phone shows what the computer is playing, controls it, and adds songs to its
-  queue (your own Wi-Fi only, encrypted; switch it off in Settings).
+**When YouTube or SoundCloud stop working**
+- Sevbify checks straight away for a newer download engine (yt-dlp), tells you what it found, and offers to
+  install it. Your own music files and downloaded songs keep playing as normal, and so do songs from Bandcamp.
 
-**Everything else**
-- **Windows installer** (Sevbify-Windows-Setup.exe) with an uninstaller, and a **macOS disk image**.
-- **Going back:** if an update won't start, the computer goes back to the version before by itself (and Settings
-  has "Go back to the previous version").
-- **Feature tour** on first start (Help → Feature tour any time), an **Android home-screen widget**, Like and ±15 s
-  on the iPhone lock screen.
-- **Debug log** you can save as a text file (links shortened, no email addresses; nothing is sent), and a plain note
-  when YouTube or another source stops working for a while (an update usually fixes it).
-- Pair your phone with your computer, Support the artist, instant zoom, smooth scrolling, Help → FAQ, and many
-  smaller fixes.
+**Phones**
+- A shorter first-start guide, smoother swipes, and a debug log you can save from Settings.
+- **Android:** this version is signed with a new security key as well as the original one. Update as usual: your
+  phone accepts it, and your music, playlists and settings are kept (Android 8 included).
 
-Tested automatically on Windows, macOS, Ubuntu, an Android emulator and an iPhone simulator.
+Before release, every version is now tested automatically end to end on Windows, macOS, Ubuntu, an Android 14
+emulator, the oldest supported Android (8.0), and updating from the last release with your library kept.
 
 ## Install
 

@@ -4,7 +4,12 @@ Short notes for each version. The newest release's page has the install steps.
 
 ## 5.0 (beta)
 
-**Next (beta.48, not released yet)**
+**beta.49** Full songs from the start; Preview (30 s) in a small player; Sort by energy (a sorted copy of a
+playlist: energetic to calm, calm to energetic, or mixed); full-screen Canvas on phones with a Cover switch;
+"Saved in" to add a liked song to any playlist; a quick fix check when YouTube or SoundCloud stop working; new
+Android signing key (updates install as usual).
+
+**beta.48**
 - Pair your phone with your computer by scanning a QR code and send songs and folders either way, over your own
   Wi-Fi only, encrypted, with your OK for each transfer.
 - Support the artist: where to buy a song straight from the artist (its Bandcamp page, the artist's own links).
