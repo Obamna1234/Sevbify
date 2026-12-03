@@ -27,6 +27,9 @@ class SafePlayer:
     def __setattr__(self, name, value):
         setattr(object.__getattribute__(self, "_p"), name, value)
 
+    def __delattr__(self, name):
+        delattr(object.__getattribute__(self, "_p"), name)
+
     @property
     def stuck(self):
         """True while a replaced player is still stopping in the background."""
