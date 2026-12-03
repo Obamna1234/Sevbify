@@ -60,6 +60,18 @@ def nodes():
 def clear_anr(found=None):
     """The emulator is slow on GitHub's machines; Android may show "System UI isn't responding". Wait it out."""
     found = found if found is not None else nodes()
+    # Sevbify's own "YouTube isn't working" question (core/engine_fix.py): YouTube refuses GitHub's computers, so it
+    # can pop up over any step. It's answered the way a person who doesn't want to download anything would.
+    titles = [nd[0] for nd in found if nd[0].startswith(("A fix for ", "The fix for "))
+              or nd[0].endswith(" isn't working right now")]
+    if titles:
+        for button in ("Not now", "Later", "OK"):
+            hit = next((nd for nd in found if nd[0] == button), None)
+            if hit:
+                sh(f"input tap {hit[2]} {hit[3]}")
+                note(f"answered '{button}' to: {titles[0]}")
+                time.sleep(2)
+                return True
     box = next((nd[0] for nd in found if "isn't responding" in nd[0]), None)
     if box:
         # Another app (on GitHub's emulator, usually Pixel Launcher in the background) keeps freezing: close it,
@@ -167,6 +179,7 @@ def long_press(x, y, ms=900):
 
 def texts():
     """Every text and description on screen, as one lower-case string (for "is X showing?")."""
+    clear_anr()
     return " | ".join(f"{n[0]} {n[1]}" for n in nodes()).lower()
 
 
