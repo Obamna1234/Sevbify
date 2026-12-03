@@ -112,7 +112,8 @@ def test_change_and_reset_playlist_cover(window, tmp_path):
     assert pl.cover_path == pl.custom_cover and os.path.exists(pl.custom_cover)
     stored = pl.custom_cover
     window.set_playlist_cover(pl, "")
-    assert not pl.custom_cover and not os.path.exists(stored)            # our copy is tidied up
+    assert not pl.custom_cover and os.path.exists(stored)                # kept: it's one of the previous covers
+    assert pl.cover_history[0] == stored
 
 
 def track_page(name, artists, tid, cover="https://i.scdn.co/image/t"):

@@ -84,7 +84,17 @@ final class EnergySort: ObservableObject {
     @Published private(set) var name = ""
     @Published private(set) var done = 0
     @Published private(set) var total = 0
+    @Published private(set) var measuring = false          // listening to the songs (after "Measure now")
+    /// Asking whether to measure: (songs, MB). Answered with answer(_:).
+    @Published private(set) var question: (Int, Int)?
+    private var reply: CheckedContinuation<Bool, Never>?
     private var task: Task<Void, Never>?
+
+    func answer(_ measure: Bool) {
+        question = nil
+        let r = reply; reply = nil
+        r?.resume(returning: measure)
+    }
     private let short = ["wind_down": "Energetic to calm", "build": "Calm to energetic", "mix": "Mixed energies"]
 
     func start(_ playlist: Playlist, mode: String) {
@@ -92,7 +102,7 @@ final class EnergySort: ObservableObject {
         let songs = playlist.tracks
         running = true; name = playlist.name; done = 0; total = songs.count
         task = Task { @MainActor in
-            defer { running = false }
+            defer { running = false; measuring = false; question = nil }
             do {
                 var feats: [Any] = []
                 var start = 0
@@ -102,6 +112,32 @@ final class EnergySort: ObservableObject {
                     feats.append(contentsOf: try await Bridge.list("flow_features", [Bridge.json(chunk.map(\.dict))]))
                     start += chunk.count
                     done = min(start, songs.count)
+                }
+                // For an accurate order: listen to a 15-second piece of each song not measured yet (asked each
+                // time; what's measured is remembered, so the same songs are never fetched twice).
+                let todo = feats.indices.filter { i in
+                    let f = feats[i] as? [String: Any] ?? [:]
+                    return !((f["deezer_id"] as? String) ?? "").isEmpty && !((f["measured"] as? Bool) ?? false)
+                }
+                if !todo.isEmpty {
+                    let go = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+                        reply = c
+                        question = (todo.count, max(1, todo.count * 250_000 / 1_000_000))
+                    }
+                    if go {
+                        measuring = true; done = 0; total = todo.count
+                        for i in todo {
+                            try Task.checkCancellation()
+                            let f = feats[i] as? [String: Any] ?? [:]
+                            let url = (try? await Bridge.call("flow_preview", [f["deezer_id"] as? String ?? ""])) as? String ?? ""
+                            let pcm = url.isEmpty ? nil : await PreviewSample.fetch(url)
+                            if let m = try? await Bridge.object("flow_measure", [Bridge.json(songs[i].dict), Bridge.json(f), pcm?.path ?? ""]),
+                               !m.isEmpty { feats[i] = m }
+                            if let pcm { try? FileManager.default.removeItem(at: pcm) }
+                            done += 1
+                        }
+                        measuring = false
+                    }
                 }
                 try Task.checkCancellation()
                 let res = try await Bridge.object("flow_order", [Bridge.json(songs.map(\.dict)), Bridge.json(feats), mode, true, "calm"])
@@ -120,7 +156,7 @@ final class EnergySort: ObservableObject {
         }
     }
 
-    func cancel() { task?.cancel() }
+    func cancel() { answer(false); task?.cancel() }
 }
 
 /// Above the mini player while a sort runs: "Sorting “Road trip” by energy · 120 of 1999", a progress line and ✕.
@@ -131,7 +167,8 @@ struct EnergySortBar: View {
         if sorting.running {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("Sorting “\(sorting.name)” by energy · \(sorting.done) of \(sorting.total)")
+                    Text(sorting.measuring ? "Listening to “\(sorting.name)” · \(sorting.done) of \(sorting.total) songs"
+                                           : "Sorting “\(sorting.name)” by energy · \(sorting.done) of \(sorting.total)")
                         .font(.caption).lineLimit(1)
                     Spacer()
                     Button { sorting.cancel() } label: { Image(systemName: "xmark").font(.caption.bold()).foregroundColor(C.dim) }
@@ -148,6 +185,13 @@ struct EnergySortBar: View {
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color(white: 0.165)))
             .padding(.horizontal, 8).padding(.bottom, 4)
+            .alert("Measure how the songs sound?", isPresented: Binding(get: { sorting.question != nil }, set: { if !$0 { sorting.answer(false) } })) {
+                Button("Measure now") { sorting.answer(true) }
+                Button("Quick estimate", role: .cancel) { sorting.answer(false) }
+            } message: {
+                let (n, mb) = sorting.question ?? (0, 0)
+                Text("For an accurate order, Sevbify can listen to a 15-second piece of the \(n) song\(n == 1 ? "" : "s") it hasn't measured yet (about \(mb) MB, once; remembered after that). Otherwise it uses a quicker estimate from genre and tempo.")
+            }
         }
     }
 }

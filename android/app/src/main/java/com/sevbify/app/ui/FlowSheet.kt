@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.sevbify.app.Bridge
 import com.sevbify.app.Library
 import com.sevbify.app.Playlist
+import com.sevbify.app.PreviewSample
 import com.sevbify.app.SevbifyApp
 import com.sevbify.app.tr
 import kotlinx.coroutines.launch
@@ -97,12 +98,18 @@ object EnergySort {
     var name by mutableStateOf(""); private set          // the playlist being sorted
     var done by mutableStateOf(0); private set
     var total by mutableStateOf(0); private set
+    var phase by mutableStateOf("Sorting"); private set       // "Sorting" → "Measuring" (listening to the songs)
+    /** Asking whether to measure: (songs, MB). Answered with answer(). */
+    var question by mutableStateOf<Pair<Int, Int>?>(null); private set
+    private var reply: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
     private var job: kotlinx.coroutines.Job? = null
+
+    fun answer(measure: Boolean) { question = null; reply?.complete(measure) }
 
     fun start(pl: Playlist, mode: String) {
         if (running) return
         val songs = pl.tracks.toList()
-        running = true; name = pl.name; done = 0; total = songs.size
+        running = true; name = pl.name; done = 0; total = songs.size; phase = "Sorting"
         job = SevbifyApp.instance.scope.launch {
             try {
                 val feats = JSONArray()
@@ -111,6 +118,33 @@ object EnergySort {
                     for (i in 0 until part.length()) feats.put(part.get(i))
                     done = minOf(done + chunk.size, total)
                 }
+                // For an accurate order: listen to a 15-second piece of each song not measured yet (asked each time;
+                // what's measured is remembered, so the same songs are never fetched twice).
+                val todo = (0 until feats.length()).filter { i ->
+                    val f = feats.optJSONObject(i); f != null && f.optString("deezer_id").isNotEmpty() && !f.optBoolean("measured") }
+                if (todo.isNotEmpty() && Library.settings.online) {
+                    val d = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                    reply = d
+                    question = todo.size to maxOf(1, todo.size * 250_000 / 1_000_000)
+                    if (d.await()) {
+                        phase = "Measuring"; done = 0; total = todo.size
+                        val sem = kotlinx.coroutines.sync.Semaphore(4)
+                        kotlinx.coroutines.coroutineScope {
+                            todo.map { i -> launch(kotlinx.coroutines.Dispatchers.IO) {
+                                sem.acquire()
+                                try {
+                                    val url = runCatching { Bridge.call("flow_preview", feats.getJSONObject(i).optString("deezer_id")) as? String }.getOrNull().orEmpty()
+                                    val pcm = if (url.isNotEmpty()) PreviewSample.fetch(url) else null
+                                    val m = runCatching { Bridge.obj("flow_measure", songs[i].toJson().toString(),
+                                                                     feats.getJSONObject(i).toString(), pcm?.absolutePath ?: "") }.getOrNull()
+                                    pcm?.delete()
+                                    if (m != null) synchronized(feats) { feats.put(i, m) }
+                                } finally { sem.release(); synchronized(this@EnergySort) { done += 1 } }
+                            } }.forEach { it.join() }
+                        }
+                    }
+                }
+                phase = "Sorting"
                 val all = JSONArray().also { a -> songs.forEach { a.put(it.toJson()) } }
                 val res = Bridge.obj("flow_order", all.toString(), feats.toString(), mode, true, "calm")
                 val order = res.getJSONArray("order")
@@ -124,22 +158,35 @@ object EnergySort {
                 if (e is kotlinx.coroutines.CancellationException) { Nav.say("Stopped sorting “$name” by energy"); throw e }
                 Nav.say("⚠ Sorting by energy didn't work: ${e.message}")
             } finally {
-                running = false
+                running = false; question = null; reply = null
             }
         }
     }
 
-    fun cancel() { job?.cancel() }
+    fun cancel() { reply?.complete(false); job?.cancel() }
 }
 
-/** Above the mini player while a sort runs: "Sorting “Road trip” by energy · 120 of 1999", a progress line and ✕. */
+/** Above the mini player while a sort runs: "Sorting “Road trip” by energy · 120 of 1999", a progress line and ✕.
+ *  It also asks, each time, whether to measure the songs' sound (the data it uses is said up front). */
 @Composable
 fun EnergySortBar() {
+    EnergySort.question?.let { (n, mb) ->
+        androidx.compose.material3.AlertDialog(onDismissRequest = { EnergySort.answer(false) },
+            title = { Text(tr("Measure how the songs sound?")) },
+            text = { Text("For an accurate order, Sevbify can listen to a 15-second piece of the $n song" +
+                          (if (n != 1) "s" else "") + " it hasn't measured yet (about $mb MB, once; remembered after that). " +
+                          "Otherwise it uses a quicker estimate from genre and tempo.") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { EnergySort.answer(true) }) {
+                Text(tr("Measure now"), color = C.Green) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { EnergySort.answer(false) }) {
+                Text(tr("Quick estimate"), color = C.Text) } })
+    }
     if (!EnergySort.running) return
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(RoundedCornerShape(8.dp))
                .background(Color(0xFF2A2A2A)).padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Sorting “${EnergySort.name}” by energy · ${EnergySort.done} of ${EnergySort.total}",
+            Text(if (EnergySort.phase == "Measuring") "Listening to “${EnergySort.name}” · ${EnergySort.done} of ${EnergySort.total} songs"
+                 else "Sorting “${EnergySort.name}” by energy · ${EnergySort.done} of ${EnergySort.total}",
                  style = MaterialTheme.typography.bodySmall, color = C.Text, maxLines = 1,
                  overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             androidx.compose.material3.IconButton(onClick = { EnergySort.cancel() }, modifier = Modifier.size(32.dp)) {

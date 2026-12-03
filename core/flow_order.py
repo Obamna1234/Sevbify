@@ -188,9 +188,10 @@ def features(t, deezer=None, store=None, online=True):
     k = key_of(t)
     if store is not None:
         hit = store.get(k)
-        if hit and (hit.get("known") or not online):
+        if hit and (hit.get("known") or hit.get("measured") or not online):
             return hit
     genre, bpm, gain, known = str(t.get("genre", "") or "")[:100], 0.0, None, False
+    d = None
     if online and deezer is not None:
         try:
             d = _deezer_track(deezer, t)
@@ -205,10 +206,58 @@ def features(t, deezer=None, store=None, online=True):
             pass                                               # offline / not found: genre and title only
     family, prior = style_of(genre, t.get("title", ""), t.get("album", ""))
     out = {"energy": energy_of(prior, bpm, gain, clue_shift(t.get("title", ""), t.get("album", ""))),
-           "family": family, "genre": genre, "bpm": round(bpm), "known": known}
+           "family": family, "genre": genre, "bpm": round(bpm), "known": known, "prior": prior}
+    if known and d.get("id") and d.get("preview"):
+        out["deezer_id"] = str(d["id"])                       # its 30-second preview can be measured (measure())
     if store is not None:
         store.put(k, out)
     return out
+
+
+# --- measuring the real sound (core/audio_energy.py) ----------------------------------------------------------
+def unmeasured(feats):
+    """Indexes of songs whose sound can be measured but hasn't been yet (a Deezer preview exists)."""
+    return [i for i, f in enumerate(feats) if isinstance(f, dict) and f.get("deezer_id") and not f.get("measured")]
+
+
+def preview_url(deezer, deezer_id):
+    """The song's 30-second preview link, fresh (the links expire, so this isn't taken from the long-lived cache)."""
+    if not str(deezer_id).isdigit():
+        return ""
+    d = deezer._get(f"/track/{deezer_id}", ttl=600)
+    url = str(d.get("preview") or "")
+    return url if url.startswith("https://") else ""
+
+
+def measured(t, feat, analysis, store=None):
+    """The song's details with its measured sound: the energy is mostly what was heard (see audio_energy.blend)."""
+    from . import audio_energy
+    out = dict(feat)
+    if analysis:
+        out["energy"] = audio_energy.blend(analysis["energy"], float(feat.get("prior", feat.get("energy", 0.5))))
+        out["sound"] = {k: analysis[k] for k in ("loud", "punch", "beats", "bright", "dense") if k in analysis}
+    out["measured"] = True                     # (also when there was nothing to hear: don't fetch it again)
+    if store is not None:
+        store.put(key_of(t), out)
+    return out
+
+
+def measure_with_ffmpeg(t, feat, deezer, store=None, ffmpeg="ffmpeg", timeout=20):
+    """The computer's way: fetch the start of the preview and decode it with ffmpeg, then measured()."""
+    import subprocess
+    import urllib.request
+    from . import audio_energy
+    url = preview_url(deezer, feat.get("deezer_id", ""))
+    analysis = None
+    if url:
+        req = urllib.request.Request(url, headers={"Range": f"bytes=0-{audio_energy.BYTES_PER_SONG}"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = r.read(audio_energy.BYTES_PER_SONG + 1)
+        p = subprocess.run([ffmpeg, "-v", "error", "-i", "pipe:0", "-t", str(audio_energy.SECONDS), "-ac", "1",
+                            "-ar", str(audio_energy.RATE), "-f", "s16le", "pipe:1"],
+                           input=data, capture_output=True, timeout=timeout)
+        analysis = audio_energy.analyse(p.stdout) if p.stdout else None
+    return measured(t, feat, analysis, store)
 
 
 LOOKUPS_AT_ONCE = 4        # songs looked up together (Deezer allows about 50 requests per 5 s; each song is 1-4)

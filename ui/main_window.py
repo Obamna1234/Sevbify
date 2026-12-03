@@ -1034,17 +1034,56 @@ class MainWindow(ShowsMixin, QMainWindow):
         store = flow_order.FeatureStore(os.path.join(self.storage.data_dir, "flow_features.json"))
         done = [0]
 
-        def work():
+        phase = ["Sorting by energy"]
+
+        def look_up():
             def progress(n):
                 done[0] = n
-            feats = flow_order.features_many(tracks, deezer, store, online, progress)
+            return flow_order.features_many(tracks, deezer, store, online, progress)
+
+        def measure_and_order(feats, todo):
+            # Listen to a 15-second piece of each song not measured yet (core/audio_energy.py), four at a time.
+            if todo:
+                from concurrent.futures import ThreadPoolExecutor
+                from core import downloader
+                ffmpeg = downloader.engine().ffmpeg_path() or "ffmpeg"
+                done[0] = 0
+
+                def one(i):
+                    try:
+                        feats[i] = flow_order.measure_with_ffmpeg(tracks[i], feats[i], deezer, store, ffmpeg)
+                    except Exception:
+                        pass                                  # not reachable now: the quick estimate stays
+                    done[0] += 1
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    list(pool.map(one, todo))
+                store.save()
             return feats, flow_order.order(tracks, feats, mode, apart, start)
 
         timer = QTimer(self)
         timer.setInterval(400)
+        total = [len(tracks)]
         timer.timeout.connect(lambda: self.show_status(
-            f"Sorting by energy: {done[0]} of {len(tracks)} songs…", kind="info", timeout_ms=2000))
+            f"{phase[0]}: {done[0]} of {total[0]} songs…", kind="info", timeout_ms=2000))
         timer.start()
+
+        def looked_up(feats):
+            from core import audio_energy
+            todo = flow_order.unmeasured(feats) if online else []
+            if todo:
+                mb = max(1, round(len(todo) * audio_energy.BYTES_PER_SONG / 1_000_000))
+                from . import dialogs
+                ok = dialogs.confirm(
+                    self, "Measure how the songs sound?",
+                    f"For an accurate order, Sevbify can listen to a 15-second piece of the <b>{len(todo)}</b> "
+                    f"song{'s' if len(todo) != 1 else ''} it hasn't measured yet (about <b>{mb} MB</b>, once; "
+                    "remembered after that). Otherwise it uses a quicker estimate from genre and tempo.",
+                    ok_text="Measure now", cancel_text="Quick estimate")
+                if not ok:
+                    todo = []
+            phase[0] = "Measuring how the songs sound"
+            total[0] = len(todo)
+            run_async(self, lambda: measure_and_order(feats, todo), on_done=finished, on_error=failed, lane="default")
 
         def finished(result):
             timer.stop()
@@ -1066,7 +1105,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             timer.stop()
             self.show_status(f"⚠ Sorting by energy didn't work: {err}")
 
-        run_async(self, work, on_done=finished, on_error=failed, lane="default")
+        run_async(self, look_up, on_done=looked_up, on_error=failed, lane="default")
 
     def rename_playlist(self, playlist, new_name: str) -> bool:
         if getattr(playlist, "origin", "") == "liked":

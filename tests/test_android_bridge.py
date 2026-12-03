@@ -152,3 +152,18 @@ def test_bridge_flow(bridge):
     assert sorted(out["order"]) == list(range(6)) and out["mode_name"] == "Calm → Ramping up → Energetic"
     assert songs[out["order"][0]]["genre"] == "Ambient" and songs[out["order"][-1]]["genre"] == "Metal"
     assert os.path.exists(os.path.join(os.environ["SEVBIFY_DATA_DIR"], "flow_features.json"))
+
+
+def test_bridge_measures_a_songs_sound_and_deletes_the_sample(bridge, tmp_path):
+    """Sort by energy on the phones: the app decodes a preview to energy-….pcm; flow_measure reads and deletes it."""
+    from test_audio_energy import busy
+    f = tmp_path / "energy-1.pcm"
+    f.write_bytes(busy())
+    t = {"artist": "A", "title": "B", "genre": "folk"}
+    feat = {"energy": 0.3, "family": "folk", "genre": "folk", "bpm": 0, "known": True, "prior": 0.3, "deezer_id": "1"}
+    out = call(bridge, "flow_measure", json.dumps(t), json.dumps(feat), str(f))
+    assert out["measured"] and out["energy"] > 0.5 and not f.exists()
+    bad = tmp_path / "secret.txt"
+    bad.write_text("x")
+    res = json.loads(bridge.flow_measure(json.dumps(t), json.dumps(feat), str(bad)))
+    assert not res["ok"] and bad.exists()            # only the app's own sample files are read or deleted

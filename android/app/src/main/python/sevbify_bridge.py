@@ -829,6 +829,45 @@ def flow_features(tracks_json):
 
 
 @_call
+def flow_preview(deezer_id):
+    """A song's fresh 30-second preview link (Sort by energy measures its sound), or ""."""
+    from core import flow_order
+    if not (_state["online_on"] and _state["music"] is not None):
+        return ""
+    return flow_order.preview_url(_state["music"].deezer, str(deezer_id)[:20])
+
+
+@_call
+def flow_measure(track_json, feat_json, pcm_path=""):
+    """The song's details with its measured sound. pcm_path: the start of its preview decoded by the phone to
+    16-bit mono samples at 22050 Hz (deleted afterwards); "" when it couldn't be fetched (not asked again)."""
+    from core import audio_energy, flow_order
+    t = json.loads(track_json or "{}")
+    feat = json.loads(feat_json or "{}")
+    if not isinstance(t, dict) or not flow_order.valid(feat):
+        raise ValueError("Sort by energy needs the song's details")
+    analysis = None
+    if pcm_path:
+        path = os.path.realpath(str(pcm_path))
+        name = os.path.basename(path)
+        if not (name.startswith("energy-") and name.endswith(".pcm")):     # only the app's own sample files
+            raise ValueError("not a Sort by energy sample")
+        try:
+            if os.path.getsize(path) <= 4_000_000:
+                with open(path, "rb") as f:
+                    analysis = audio_energy.analyse(f.read())
+        finally:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    store = _flow_store()
+    out = flow_order.measured(t, feat, analysis, store)
+    store.save()
+    return out
+
+
+@_call
 def flow_order(tracks_json, feats_json, mode="smooth", artists_apart=True, start="calm"):
     """The new order (indexes into the songs) plus a short description for the new playlist."""
     from core import flow_order as fo
