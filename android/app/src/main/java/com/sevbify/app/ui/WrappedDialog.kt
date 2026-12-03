@@ -35,7 +35,10 @@ fun WrappedDialog(onClose: () -> Unit) {
         title = { Text("Your Wrapped") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                androidx.compose.foundation.layout.Row(Modifier.padding(bottom = 8.dp)) {
+                // Wraps onto a second line when the four don't fit (a squeezed "All time" showed as a green dot)
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = 8.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     listOf("4 weeks", "6 months", "This year", "All time").forEach { p -> Chip(p, period == p) { period = p } }
                 }
                 val s = st
