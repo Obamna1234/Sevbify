@@ -371,6 +371,8 @@ jobs:
           rm -f "$RUNNER_TEMP/new.jks" "$RUNNER_TEMP/signing.lineage"
       # Every build: the rotation itself, checked with two throwaway keys made in the job (never the real ones).
       - name: Key rotation test (throwaway keys)
+        env:
+          KEEP_DIR: rotation-check
         run: bash android/test-key-rotation.sh android/app/build/outputs/apk/release/app-release.apk
       - name: Name the APK
         run: |
@@ -387,6 +389,12 @@ jobs:
           name: Sevbify-Android
           path: Sevbify-Android*.apk
           retention-days: 30
+      # The throwaway-key APKs from the rotation test, for the install check on the emulator (not a release file).
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rotation-check
+          path: rotation-check/*.apk
+          retention-days: 3
 
   android-playback:
     name: Android playback
@@ -398,6 +406,10 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: Sevbify-Android
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rotation-check
+          path: rotation-check
       - name: Enable KVM (fast emulator)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -413,7 +425,8 @@ jobs:
           profile: pixel_7
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/android_playback_test.sh "$(ls Sevbify-Android*.apk | head -1)"
+          # First: a key-rotated update installs over an app with the original key (throwaway keys). Then playback.
+          script: bash tools/android_rotation_install.sh rotation-check && bash tools/android_playback_test.sh "$(ls Sevbify-Android*.apk | head -1)"
       - name: Result
         if: always()
         run: |
