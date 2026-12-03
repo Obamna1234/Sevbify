@@ -21,7 +21,7 @@ from core.online.providers import OnlineMusic  # noqa: E402
 net = NetClient(tempfile.mkdtemp())
 om = OnlineMusic(net)
 failed, results = [], []
-BOT = ("not a bot", "confirm you", "sign in to confirm", "429", "client challenge", "prove it's a browser")
+BOT = ("not a bot", "confirm you", "sign in to confirm", "429", "client challenge", "prove it's a browser", "content isn't available", "content isn’t available")
 
 
 def check(name, fn, blocked_ok=False, info_only=False):

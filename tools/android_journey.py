@@ -20,7 +20,10 @@ import android_screens as ui   # noqa: E402  (adb helpers: tap by text, screensh
 
 PKG = ui.PKG
 BOT_WORDS = ("not a bot", "confirm you", "sign in to confirm", "http error 429", "too many requests",
-             "client challenge", "prove it's a browser", "blocking this connection")
+             "client challenge", "prove it's a browser", "blocking this connection",
+             # YouTube's newer refusal of cloud computers: "Video unavailable. This content isn't available, try
+             # again later" (curly or straight apostrophe), seen on GitHub's Ubuntu 24.04 machines, 3 Dec 2026.
+             "content isn't available", "content isn’t available")
 steps = []
 
 
@@ -137,10 +140,13 @@ def search(text):
     clear = next((n for n in ui.nodes() if "Clear" in (n[0], n[1])), None)
     ui.tap("Clear", tries=1)
     if not ui.tap("What do you want to listen to?", tries=3):
-        # After "Clear" Android may not report the empty box's hint text: tap the box itself (left of the ✕).
-        if clear is None:
-            return False
-        ui.sh(f"input tap 540 {clear[3]}")
+        # Android may not report the empty box's hint text (after "Clear", and on Android 8 once there are recent
+        # searches): tap the box itself - left of the ✕ if there is one, else where it sits at the top of Search.
+        if clear is not None:
+            ui.sh(f"input tap 540 {clear[3]}")
+        else:
+            w, h = ui.screen_size()
+            ui.sh(f"input tap {int(w * 0.6)} {int(h * 0.062)}")
         time.sleep(1)
         if "mInputShown=true" not in ui.sh("dumpsys input_method | grep mInputShown"):
             return False

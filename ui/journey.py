@@ -25,7 +25,10 @@ import traceback
 from PyQt6.QtWidgets import QApplication
 
 BOT_WORDS = ("not a bot", "confirm you", "sign in to confirm", "http error 429", "too many requests",
-             "client challenge", "prove it's a browser", "blocking this connection")
+             "client challenge", "prove it's a browser", "blocking this connection",
+             # YouTube's newer refusal of cloud computers: "Video unavailable. This content isn't available, try
+             # again later" (curly or straight apostrophe), seen on GitHub's Ubuntu 24.04 machines, 3 Dec 2026.
+             "content isn't available", "content isn’t available")
 
 # Songs picked because they are reliably online: one Bandcamp has (Bandcamp works from cloud computers), and one
 # only on YouTube (tells us whether YouTube refuses this computer).

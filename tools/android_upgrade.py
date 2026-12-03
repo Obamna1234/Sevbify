@@ -32,7 +32,8 @@ def start_app():
     ui.sh(f"am start -W -n {ui.PKG}/com.sevbify.app.MainActivity")
     time.sleep(8)
     for _ in range(3):                                   # first-start screens of any version: say yes / skip
-        for label in ("Got it", "Skip", "Start listening", "Done", "Not now", "Allow"):
+        # "Play full songs": beta.48 and older ask this on first start (beta.49 dropped the question).
+        for label in ("Play full songs", "Got it", "Skip", "Start listening", "Done", "Not now", "Allow"):
             ui.tap(label, tries=1)
         time.sleep(1)
 
@@ -41,6 +42,7 @@ def before():
     start_app()
     ui.tap("Search", tries=3)
     if not ui.tap("What do you want to listen to?", tries=3):
+        ui.shot("upgrade_before_search")                  # what the last release was showing instead
         return save("fail", "the last release: couldn't open Search")
     ui.sh("input text kevin%smacleod")
     time.sleep(10)
