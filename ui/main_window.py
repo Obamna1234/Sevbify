@@ -7902,6 +7902,11 @@ class MainWindow(ShowsMixin, QMainWindow):
                 p.set_equalizer(self._eq)
             except Exception:
                 pass
+        try:                                         # your volume (and mute, which is volume 0) straight away
+            v = getattr(self, "_last_set_volume", None)
+            p.audio_set_volume(int(v if v is not None else self._effective_volume()))
+        except Exception:
+            pass
 
     def _apply_equalizer(self):
         from core.audio_settings import make_equalizer
