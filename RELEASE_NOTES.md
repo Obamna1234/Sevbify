@@ -1,75 +1,15 @@
-## What's new in beta.49
+<p align="center"><img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/banner.jpg" width="100%" alt="Sevbify on a computer, Android and iPhone"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/search.jpg" width="32%" alt="Search"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/nowplaying.jpg" width="32%" alt="Now playing"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/import.jpg" width="32%" alt="Import playlists"><br><img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/energy.jpg" width="32%" alt="Sort by energy"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/offline.jpg" width="32%" alt="Offline"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/profile.jpg" width="32%" alt="Your profile"></p>
 
-Everything below is on Windows, macOS, Linux, Android and iPhone unless it says otherwise.
+**What's new**
+- Windows: fixed Sevbify closing straight after it opened on some PCs
+- Sort by energy listens to each song for a truer order (it asks first), and keeps going in the background
+- Cover picture: go back to any of your last 3 covers, or use an album cover from the playlist
+- Genre pages show up to 100 songs and many more playlists
+- Phones: a quick-scroll handle, instant tab switching, and the playlist you're playing from turns green
 
-**Listening**
-- **Full songs from the start:** no more "play full songs?" question when you first play something.
-- **Preview (30 s):** right-click a song on the computer (or use the song's ••• menu on phones) and choose
-  **Preview (30 s)**. Your song pauses and a small player opens with a clear "Preview" badge, a slider you can drag,
-  Restart, Add to queue, Save, **Play full song** and **Close**. Close picks your song up where it was.
-- **Canvas on phones** fills the screen properly (no more stretched video), and you can switch between Canvas and
-  the album cover.
-- **Saved in:** the green ✓ next to a liked song now lets you add it to, or remove it from, any of your playlists,
-  like Spotify.
-- **Ad-free podcasts:** if the ad-free copy of an episode stalls, Sevbify carries on with the podcast's own
-  recording (computer and Android).
+**Download:** [Windows installer](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Windows-Setup.exe) · [Windows zip](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Windows.zip) · [Mac](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Mac.dmg) · [Linux](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Linux.tar.gz) · [Android](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Android.apk) · [iPhone](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-iOS.ipa)
 
-**Sort by energy** (a playlist's ••• menu → Sort by energy…)
-- Choose **Energetic → Easing down → Calm**, **Calm → Ramping up → Energetic** or **Mixed energies throughout**.
-- Sevbify makes a sorted copy (for example "Road trip · Energetic to calm"). Your original playlist stays exactly
-  as it is, and you can still move songs around in the copy.
+First time? Windows: More info → Run anyway. Mac: right-click Sevbify → Open. Linux: install VLC first. iPhone: install with SideStore or AltStore. Updating keeps your playlists and settings.
 
-**When YouTube or SoundCloud stop working**
-- Sevbify checks straight away for a newer download engine (yt-dlp), tells you what it found, and offers to
-  install it. Your own music files and downloaded songs keep playing as normal, and so do songs from Bandcamp.
-
-**Phones**
-- A shorter first-start guide, smoother swipes, and a debug log you can save from Settings.
-- **Android:** this version is signed with a new security key as well as the original one. Update as usual: your
-  phone accepts it, and your music, playlists and settings are kept (Android 8 included).
-
-**Computer**
-- Fixed: Sevbify could freeze when you started something new while an online song had stalled loading.
-
-Before release, every version is now tested automatically end to end on Windows, macOS, Ubuntu, an Android 14
-emulator, the oldest supported Android (8.0), and updating from the last release with your library kept.
-
-## Install
-
-**Windows**
-1. Under **Assets** below, download **Sevbify-Windows-Setup.exe** and open it. If Windows says "Windows protected
-   your PC", click **More info** → **Run anyway** (the app isn't signed yet). No admin password is needed.
-2. To remove it later: Settings → Apps → Sevbify → Uninstall (it asks whether to keep your playlists and settings).
-   Prefer no installer? **Sevbify-Windows.zip** still works: extract it and double-click **Sevbify.exe**.
-
-**macOS** (Apple Silicon)
-1. Download **Sevbify-Mac.dmg**, open it and drag **Sevbify** onto **Applications** (or use
-   **Sevbify-macOS.zip**). To remove it, drag it from Applications to the Bin.
-2. The first time, right-click Sevbify → **Open** → **Open** (or System Settings → Privacy & Security → Open Anyway).
-
-**Linux** (64-bit, Ubuntu 22.04 or newer, or similar)
-1. Install VLC: `sudo apt install vlc` (Fedora: `sudo dnf install vlc`, Arch: `sudo pacman -S vlc`).
-2. Download **Sevbify-Linux.tar.gz**, extract it, and run `./Sevbify` in the `Sevbify` folder. `./install.sh` adds
-   it to your app menu.
-
-**Android**
-1. On your phone, download **Sevbify-Android.apk** from Assets and open it. Allow your browser to install apps if
-   asked, then tap **Install** (if Play Protect warns about an unknown app, tap **Install anyway**).
-2. Open Sevbify and allow **Music and audio** and **Notifications**.
-
-**iPhone / iPad** (iOS 16 or newer, free with SideStore or AltStore)
-1. Install SideStore (sidestore.io) or AltStore (altstore.io).
-2. On your iPhone, download **Sevbify-iOS.ipa** from Assets in Safari, then in SideStore / AltStore: **My Apps → +**
-   and choose it. Turn on Developer Mode if iOS asks.
-3. For updates: Sevbify's Settings → Sevbify updates → **Add Sevbify to SideStore**.
-4. With a free Apple ID, SideStore / AltStore refreshes the app every 7 days.
-
-After installing, Sevbify offers new versions itself. Your playlists, settings and music are kept.
-
-The first time you pair a phone, your computer may ask whether Sevbify may use the network (Windows firewall,
-macOS), and your iPhone asks about devices on your local network: choose **Allow**.
-
-## Please use it responsibly
-
-Only download music you have the right to download, for example songs you've bought, that the artist offers for
-free, or that are openly licensed. Sevbify isn't affiliated with any music service it works with.
+<sub>Beta. Only download music you have the right to. Not affiliated with any music service.</sub>

@@ -1,0 +1,49 @@
+# Actions → Tidy release notes → Run workflow: replaces each GitHub release's text with its short version from
+# release-notes/<tag>.md. Only you can start it (no other trigger), only from main, and it only edits the text of
+# releases that have a file there: nothing is published, deleted or re-uploaded, and no secrets are used.
+name: Tidy release notes
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Just one release (e.g. v5.0.0-beta.49); leave empty for all"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tidy-release-notes
+  cancel-in-progress: false
+
+jobs:
+  tidy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Replace the release texts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -euo pipefail
+          if [ -n "$ONLY" ] && ! [[ "$ONLY" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
+            echo "::error::Not a release tag: $ONLY"; exit 1
+          fi
+          changed=0
+          for f in release-notes/v*.md; do
+            tag="$(basename "$f" .md)"
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || continue
+            if [ -n "$ONLY" ] && [ "$tag" != "$ONLY" ]; then continue; fi
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes-file "$f" >/dev/null
+              echo "Tidied $tag"; changed=$((changed + 1))
+            fi
+          done
+          echo "### Tidied $changed release notes" >> "$GITHUB_STEP_SUMMARY"

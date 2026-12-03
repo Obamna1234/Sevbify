@@ -12,6 +12,13 @@ sold.
 **Download:** the [latest release](https://github.com/Obamna1234/Sevbify/releases) has every platform, with install
 steps on the release page. Sevbify updates itself after that.
 
+<p align="center"><img src="docs/screens/banner.jpg" width="100%" alt="Sevbify on a computer, Android and iPhone"></p>
+<p align="center">
+<img src="docs/screens/search.jpg" width="32%" alt="Search everything"> <img src="docs/screens/nowplaying.jpg" width="32%" alt="Full songs, free"> <img src="docs/screens/import.jpg" width="32%" alt="Import your playlists"><br>
+<img src="docs/screens/energy.jpg" width="32%" alt="Sort by energy"> <img src="docs/screens/offline.jpg" width="32%" alt="Take it offline"> <img src="docs/screens/profile.jpg" width="32%" alt="Your library, everywhere">
+</p>
+<p align="center"><sub>Album art, artists and podcasts in these pictures are made up.</sub></p>
+
 ## What it does
 
 - **Your music:** folders on your computer or phone, SD cards, cloud folders through the phone's file picker, or your

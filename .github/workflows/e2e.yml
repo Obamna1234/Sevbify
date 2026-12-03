@@ -339,6 +339,9 @@ jobs:
           git fetch -q --depth=1 origin "$SHA"
           git show "$SHA:VERSION" > VERSION
           git show "$SHA:RELEASE_NOTES.md" > RELEASE_NOTES.md
+          # The notes' download links name the release: {TAG} becomes v<VERSION> (checked to be plain just below)
+          V=$(tr -d '[:space:]' < VERSION)
+          if printf '%s' "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$'; then sed -i "s/{TAG}/v$V/g" RELEASE_NOTES.md; fi
       - name: Is this a new version to release?
         id: version
         run: |
