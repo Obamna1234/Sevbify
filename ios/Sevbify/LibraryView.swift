@@ -6,6 +6,7 @@ struct LibraryView: View {
     @EnvironmentObject var lib: Library
     @EnvironmentObject var nav: Nav
     @EnvironmentObject var downloads: Downloads
+    @EnvironmentObject var player: Player          // redraws the green name when the music changes
     @State private var creating = false
     @State private var newName = ""
     @State private var pickingFolder = false
@@ -96,13 +97,18 @@ struct LibraryView: View {
         }
     }
 
+    /// Spotify's green name: the playlist (or Your Songs / To download) the music is playing from.
+    private func playingFrom(_ name: String) -> Bool {
+        player.current != nil && !name.isEmpty && player.sourceName == name
+    }
+
     @ViewBuilder
     private func playlistRow(_ pl: Playlist) -> some View {
         Button { nav.go(.playlist(pl.id)) } label: {
             HStack(spacing: 12) {
                 PlaylistCover(playlist: pl, size: 64)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(pl.name).lineLimit(1)
+                    Text(pl.name).lineLimit(1).foregroundColor(playingFrom(pl.name) ? C.green : .white)
                     HStack(spacing: 4) {
                         if pl.pinned { Image(systemName: "pin.fill").font(.caption2).foregroundColor(C.green) }
                         if !pl.tracks.isEmpty && pl.tracks.allSatisfy({ lib.isDownloaded($0) }) {
@@ -123,7 +129,7 @@ struct LibraryView: View {
             HStack(spacing: 12) {
                 icon.frame(width: 64, height: 64).cornerRadius(4)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
+                    Text(title).foregroundColor(playingFrom(title) ? C.green : .white)
                     Text(subtitle).font(.caption).foregroundColor(C.dim)
                 }
             }

@@ -249,7 +249,8 @@ private fun SpecialTile(title: String, subtitle: String, brush: Brush, glyph: St
             contentAlignment = Alignment.Center) {
             Text(glyph, color = Color.White, style = MaterialTheme.typography.headlineMedium)
         }
-        Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+        Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+             style = MaterialTheme.typography.bodyMedium.copy(color = if (playingFrom(title)) C.Green else C.Text),
              modifier = Modifier.padding(top = 6.dp))
         Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
@@ -274,17 +275,22 @@ private fun PlaylistTile(pl: Playlist, modifier: Modifier) {
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes
     Column(modifier.combinedClickableCompat(onClick = { Nav.go(Screen.PlaylistPage(pl.id)) }, onLongClick = { Nav.playlistMenu = pl })) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) { PlaylistCover(pl, maxWidth) }
-        Text(pl.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+        Text(pl.name, maxLines = 2, overflow = TextOverflow.Ellipsis,
+             style = MaterialTheme.typography.bodyMedium.copy(color = if (playingFrom(pl.name)) C.Green else C.Text),
              modifier = Modifier.padding(top = 6.dp))
         Text("${pl.tracks.size} songs", style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
 }
 
+/** Spotify's green name: the playlist (or Your Songs / To download) the music is playing from. */
+private fun playingFrom(name: String) =
+    com.sevbify.app.Player.current != null && name.isNotEmpty() && com.sevbify.app.Player.sourceName == name
+
 @Composable
 private fun PlaylistRow(pl: Playlist, indent: Boolean = false) {
     // Playlists are edited in place (rename, pin, covers): read the change counter so this row redraws at once.
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes
-    val playing = com.sevbify.app.Player.current != null && com.sevbify.app.Player.sourceName == pl.name
+    val playing = playingFrom(pl.name)
     Row(Modifier.fillMaxWidth().combinedClickableCompat(onClick = { Nav.go(Screen.PlaylistPage(pl.id)) },
                                                          onLongClick = { Nav.playlistMenu = pl })
             .padding(start = if (indent) 32.dp else 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
@@ -316,7 +322,8 @@ private fun LibRow(title: String, subtitle: String, image: String?, brush: Brush
         } else Cover(image, 64.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                 style = MaterialTheme.typography.bodyLarge.copy(color = if (playingFrom(title)) C.Green else C.Text))
             Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
         }
     }
