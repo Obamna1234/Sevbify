@@ -51,7 +51,26 @@ jobs:
             ID=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
           fi
           echo "run_id=$ID" >> "$GITHUB_OUTPUT"
-          gh api "repos/$REPO/actions/runs/$ID" --jq '"sha=\(.head_sha)\nbranch=\(.head_branch)\nbuild_ok=\(.conclusion == "success")"' >> "$GITHUB_OUTPUT"
+          gh api "repos/$REPO/actions/runs/$ID" > /tmp/run.json
+          SHA=$(jq -r .head_sha /tmp/run.json)
+          # A build can only count as main's if it really is: a push (or hand-started) run of this repository's own
+          # build.yml, on a commit that's part of main. A pull request from a fork can name its branch "main" and
+          # its workflow "Build & test", so the branch name alone proves nothing.
+          EVENT=$(jq -r .event /tmp/run.json); FROM=$(jq -r .head_repository.full_name /tmp/run.json)
+          WF=$(jq -r .path /tmp/run.json); BRANCH=$(jq -r .head_branch /tmp/run.json)
+          ON_MAIN=$(gh api "repos/$REPO/compare/$SHA...main" --jq .status 2>/dev/null || echo unknown)
+          if [ "$FROM" != "$REPO" ] || [ "${WF%%@*}" != ".github/workflows/build.yml" ] \
+             || { [ "$EVENT" != "push" ] && [ "$EVENT" != "workflow_dispatch" ] && [ "$EVENT" != "schedule" ]; }; then
+            echo "::error title=Which build::run $ID isn't this repository's own build (event $EVENT, from $FROM, $WF): not checked"
+            exit 1
+          fi
+          if [ "$BRANCH" = "main" ] && [ "$EVENT" = "push" ] && { [ "$ON_MAIN" = "ahead" ] || [ "$ON_MAIN" = "identical" ]; }; then
+            echo "branch=main" >> "$GITHUB_OUTPUT"
+          else
+            echo "branch=not-main" >> "$GITHUB_OUTPUT"
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "build_ok=$(jq -r '.conclusion == "success"' /tmp/run.json)" >> "$GITHUB_OUTPUT"
           A=$(gh api "repos/$REPO/actions/runs/$ID/artifacts?per_page=100" --jq '[.artifacts[]|select(.expired|not)|.name]|join(",")')
           echo "artifacts=$A" >> "$GITHUB_OUTPUT"
           echo "Checking build run $ID (artifacts: $A)"
@@ -197,7 +216,7 @@ jobs:
           # A recent Android, plus updating from the last release over the top (your library must survive).
           - { name: "Android (emulator)", api: 34, report: e2e-android, upgrade: true }
           # The oldest Android Sevbify supports (minSdk 26 = Android 8): older phones are checked too.
-          - { name: "Android 8 (oldest supported)", api: 26, report: e2e-android-8, upgrade: false }
+          - { name: "Android 8 (oldest supported)", api: 26, report: e2e-android-8, upgrade: true }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -252,12 +271,20 @@ jobs:
           path: android-journey
           retention-days: 14
       - name: Pass or fail
+        env:
+          UPGRADE: ${{ matrix.upgrade }}
         run: |
           python3 -c "
           import json, sys
           s = json.load(open('android-journey/journey.json'))['steps']
           bad = [x['step'] for x in s if x['status'] == 'fail']
           print('failed:', bad); sys.exit(1 if bad else 0)"
+          # A release-signed build (main) must install over the last release on this Android version.
+          if [ "$UPGRADE" = "true" ] && ls Sevbify-Android.apk >/dev/null 2>&1; then
+            r=$(cat android-journey/install-over.txt 2>/dev/null || echo "the update check didn't run")
+            if [ "$r" != "ok" ]; then echo "::error title=Update from the last release::$r"; exit 1; fi
+            echo "Installs over the last release: ok"
+          fi
 
   publish:
     # Saves every report and screenshot to the e2e-reports branch (one folder per system), so they can be looked at
@@ -293,7 +320,7 @@ jobs:
     # release...). Anything red, and nothing is published.
     name: Release
     needs: [pick, desktop, android]
-    environment: release              # UPDATE_SIGNING_KEY lives there; only main may use it
+    environment: release              # only main may use it (SEVBIFY_NEWKEY_* live there)
     if: >-
       needs.pick.result == 'success' && needs.desktop.result == 'success' && needs.android.result == 'success' &&
       needs.pick.outputs.build_ok == 'true' && needs.pick.outputs.branch == 'main'
@@ -302,9 +329,16 @@ jobs:
       actions: read
     runs-on: ubuntu-latest
     steps:
+      # The release tools (signing, AltStore source) always come from main as this workflow sees it; the build's own
+      # commit (checked to be part of main in "Which build") only gives VERSION and RELEASE_NOTES.md.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ needs.pick.outputs.sha }}
+      - name: VERSION and release notes of the build being released
+        env:
+          SHA: ${{ needs.pick.outputs.sha }}
+        run: |
+          git fetch -q --depth=1 origin "$SHA"
+          git show "$SHA:VERSION" > VERSION
+          git show "$SHA:RELEASE_NOTES.md" > RELEASE_NOTES.md
       - name: Is this a new version to release?
         id: version
         run: |
@@ -335,6 +369,31 @@ jobs:
             echo "::error title=Release::No release-signed Android app: add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets."
             exit 1
           fi
+      # The Android app must carry both keys (Nov 2026 key rotation): Android 8 sees the same original key as the
+      # last release (so it updates), Android 9+ sees the new key, with a proof from the original key.
+      - name: The Android app is signed with the original key (Android 8) and the new key (Android 9+)
+        if: steps.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          cert() { "$SIGNER" verify --print-certs "$@" | awk '/certificate SHA-256 digest/{print tolower($NF)}' | sort -u; }
+          TAG=$(gh api "repos/$REPO/releases?per_page=10" --jq '[.[]|select(.draft == false)][0].tag_name')
+          gh release download "$TAG" -R "$REPO" -p Sevbify-Android.apk -O /tmp/previous.apk
+          OLD=$(cert --min-sdk-version 26 --max-sdk-version 27 artifacts/Sevbify-Android.apk)
+          NEW=$(cert --min-sdk-version 28 artifacts/Sevbify-Android.apk)
+          # The last release's Android 8 key is the original one (rotated releases keep it for Android 8 too).
+          LAST=$(cert --min-sdk-version 26 --max-sdk-version 27 /tmp/previous.apk)
+          echo "last release ($TAG), Android 8: $LAST"; echo "this build, Android 8: $OLD"; echo "this build, Android 9+: $NEW"
+          [ "$(echo "$LAST" | wc -l)" = 1 ] && [ -n "$LAST" ] && [ "$OLD" = "$LAST" ] \
+            || { echo "::error title=Signing::Android 8 doesn't see exactly the original key"; exit 1; }
+          [ "$(echo "$NEW" | wc -l)" = 1 ] && [ -n "$NEW" ] && [ "$NEW" != "$LAST" ] \
+            || { echo "::error title=Signing::Android 9+ doesn't see exactly the new key"; exit 1; }
+          "$SIGNER" lineage --in artifacts/Sevbify-Android.apk --print-certs -v > /tmp/lineage.txt
+          grep -qi "$LAST" /tmp/lineage.txt && grep -qi "$NEW" /tmp/lineage.txt \
+            || { echo "::error title=Signing::the lineage doesn't list both keys"; exit 1; }
       # Signed updates (core/update_sign.py): the computer app only installs files signed with this key. The key
       # is a GitHub secret (and the owner's offline backup), never in the code. No key, no release.
       - name: Sign the downloads for the in-app updater

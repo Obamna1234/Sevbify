@@ -103,9 +103,9 @@ enum Bridge {
 }
 
 
-/// YouTube or SoundCloud kept failing, so the core is checking for a newer yt-dlp (core/engine_fix.py). When it's
-/// done, an alert says what happened: a fix was downloaded (close and reopen Sevbify to use it; iPhone apps can't
-/// restart themselves), or there's nothing newer yet. Either way your own files and downloads still play.
+/// YouTube or SoundCloud kept failing, so the core looks up whether a newer yt-dlp exists (core/engine_fix.py). An
+/// alert then says what was found: a fix you can download (only if you say yes; then close and reopen Sevbify to use
+/// it, iPhone apps can't restart themselves), or there's nothing newer yet. Your own files and downloads still play.
 @MainActor
 final class EngineFix: ObservableObject {
     static let shared = EngineFix()
@@ -113,6 +113,17 @@ final class EngineFix: ObservableObject {
     var showing: Bool {
         get { result != nil }
         set { if !newValue { result = nil } }
+    }
+
+    /// You said yes to the offered fix: download it (checksum-checked), then say what happened.
+    func download() {
+        let source = result?["source"] as? String ?? ""
+        result = nil
+        Task.detached {
+            if let r = try? await Bridge.object("engine_fix_download", [source]), !r.isEmpty {
+                await MainActor.run { EngineFix.shared.result = r }
+            }
+        }
     }
 
     nonisolated func listen() {

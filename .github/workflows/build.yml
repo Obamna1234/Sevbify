@@ -3,9 +3,8 @@ name: Build & test
 # On every push: runs the automated tests on real Windows, macOS (Apple Silicon) and Linux machines (with VLC
 # installed), builds the app for each, checks the built app actually starts, plays audio and loads a library,
 # and uploads a download for each system.
-# Releases: when the VERSION file holds a version that has no release yet (and the push is to main),
-# a green build publishes it as a GitHub Release tagged v<VERSION>, with RELEASE_NOTES.md as its text.
-# Pushing a tag like v5.0 by hand does the same.
+# Releases: this workflow never publishes. When VERSION on main holds a version that has no release yet, the
+# End-to-end workflow (e2e.yml) publishes it, but only after this build AND every end-to-end test passed.
 # Once a month it also builds and tests main on every system (Windows, macOS, Linux, Android, iPhone) on its own,
 # so a change at YouTube, Apple, Google or in a library shows up as a red build before anyone notices in the app.
 # That monthly run never publishes anything.
@@ -347,7 +346,7 @@ jobs:
           exit $code
       # The original key was exposed (Nov 2026): APK Signature Scheme v3 key rotation. Android 8 keeps seeing the
       # original key; Android 9+ sees the new key plus a proof signed by the original, so updates install normally.
-      # Only switched on once the new-key secrets exist (until then the APK keeps the original key, as before).
+      # A release-signed build (main) fails here if the new-key secrets are missing.
       - name: Key rotation (original key for Android 8, new key for Android 9+)
         env:
           OLD_KEYSTORE_PASSWORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'schedule' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
@@ -355,10 +354,17 @@ jobs:
           NEW_KEYSTORE_PASSWORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'schedule' && secrets.SEVBIFY_NEWKEY_PASSWORD || '' }}
           NEW_KEY_ALIAS: ${{ github.ref == 'refs/heads/main' && github.event_name != 'schedule' && secrets.SEVBIFY_NEWKEY_ALIAS || '' }}
         run: |
-          if [ -f "$RUNNER_TEMP/debug-signed" ] || [ -z "$NEWKEY_B64" ] || [ -z "$NEW_KEYSTORE_PASSWORD" ]; then
-            echo "Key rotation: no new key set (or a debug build) - the APK keeps the key it was built with."
+          if [ -f "$RUNNER_TEMP/debug-signed" ]; then
+            echo "Key rotation: a debug build (not main) - nothing to rotate."
             exit 0
           fi
+          if [ -z "$NEWKEY_B64" ] || [ -z "$NEW_KEYSTORE_PASSWORD" ]; then
+            # A release-signed build without the new key would ship with only the exposed original key: never.
+            rm -f "$RUNNER_TEMP/release.jks"
+            echo "::error title=Key rotation::The new signing key (SEVBIFY_NEWKEY_* in the 'release' environment) is missing."
+            exit 1
+          fi
+          trap 'rm -f "$RUNNER_TEMP/new.jks" "$RUNNER_TEMP/signing.lineage"' EXIT
           echo "$NEWKEY_B64" | base64 -d > "$RUNNER_TEMP/new.jks"
           OLD_KEYSTORE="$RUNNER_TEMP/release.jks" OLD_KEY_ALIAS=sevbify NEW_KEYSTORE="$RUNNER_TEMP/new.jks" \
             NEW_KEY_ALIAS="${NEW_KEY_ALIAS:-sevbify2026}" bash android/sign-rotated.sh android/app/build/outputs/apk/release

@@ -771,10 +771,17 @@ def update_ytdlp():
 
 @_call
 def engine_fix_result():
-    """After a failure that started a check for a newer yt-dlp: {"title", "text", "fixed", "source"} once it's
-    done (waits up to 2 minutes), or None."""
+    """After a failure that started a lookup for a newer yt-dlp: {"title", "text", "offer", "fixed", "source"}
+    once it's done (waits up to 2 minutes), or None. Nothing is downloaded until engine_fix_download()."""
     from core import engine_fix
     return engine_fix.wait(120)
+
+
+@_call
+def engine_fix_download(source):
+    """You said yes to the offered fix: download the newer yt-dlp (checksum-checked) and say what happened."""
+    from core import engine_fix
+    return engine_fix.download(str(source)[:40])
 
 
 @_call

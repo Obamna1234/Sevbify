@@ -136,7 +136,12 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { !lib.settings.noticeAccepted }, set: { _ in })) { FirstRunNotice() }
         // YouTube / SoundCloud stopped working: what Sevbify found when it checked for a fix.
         .alert(engineFix.result?["title"] as? String ?? "", isPresented: $engineFix.showing) {
-            Button("OK", role: .cancel) { engineFix.result = nil }
+            if engineFix.result?["offer"] as? Bool == true {
+                Button("Download fix") { engineFix.download() }
+                Button("Not now", role: .cancel) { engineFix.result = nil }
+            } else {
+                Button("OK", role: .cancel) { engineFix.result = nil }
+            }
         } message: {
             Text(((engineFix.result?["text"] as? String) ?? "")
                  .replacingOccurrences(of: "Restart Sevbify to use it.",

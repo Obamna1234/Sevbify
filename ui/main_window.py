@@ -5392,8 +5392,8 @@ class MainWindow(ShowsMixin, QMainWindow):
                          self.user_data.download_source, on_done=done, on_error=failed, lane="songs", priority=10)
 
     def _check_engine_fix(self, source):
-        """YouTube or SoundCloud keep failing: look for a newer yt-dlp now (core/engine_fix.py) and say what was
-        found: a fix (Restart now) or nothing newer yet. Either way your own files and downloads still play."""
+        """YouTube or SoundCloud keep failing: look up whether a newer yt-dlp exists (core/engine_fix.py) and say
+        what was found. A fix is only downloaded if you say yes. Either way your own files and downloads still play."""
         from core import engine_fix
         if not engine_fix.start_if_due(source):
             return
@@ -5406,7 +5406,13 @@ class MainWindow(ShowsMixin, QMainWindow):
             box.setIcon(QMessageBox.Icon.Information)
             box.setText(r["title"])
             box.setInformativeText(r["text"])
-            if r.get("fixed"):
+            if r.get("offer"):
+                yes = box.addButton("Download fix", QMessageBox.ButtonRole.AcceptRole)
+                box.addButton("Not now", QMessageBox.ButtonRole.RejectRole)
+                box.exec()
+                if box.clickedButton() is yes:
+                    run_async(self, lambda: engine_fix.download(r["source"]), on_done=show, lane="default")
+            elif r.get("fixed"):
                 now = box.addButton("Restart now", QMessageBox.ButtonRole.AcceptRole)
                 box.addButton("Later", QMessageBox.ButtonRole.RejectRole)
                 box.exec()

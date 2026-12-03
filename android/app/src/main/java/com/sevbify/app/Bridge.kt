@@ -69,14 +69,24 @@ object Bridge {
 }
 
 
-/** YouTube or SoundCloud kept failing, so the core is checking for a newer yt-dlp (core/engine_fix.py). When it's
- *  done, a dialog says what happened: a fix was downloaded (Restart now), or there's nothing newer yet. */
+/** YouTube or SoundCloud kept failing, so the core looks up whether a newer yt-dlp exists (core/engine_fix.py).
+ *  A dialog then says what was found: a fix you can download (only if you say yes, then Restart now), or there's
+ *  nothing newer yet. */
 object EngineFix {
     var result by androidx.compose.runtime.mutableStateOf<JSONObject?>(null)
 
     fun await() {
         SevbifyApp.instance.scope.launch {
             try { (Bridge.call("engine_fix_result") as? JSONObject)?.let { result = it } }
+            catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e }
+        }
+    }
+
+    /** You said yes to the offered fix: download it (checksum-checked), then say what happened. */
+    fun download(source: String) {
+        result = null
+        SevbifyApp.instance.scope.launch {
+            try { (Bridge.call("engine_fix_download", source) as? JSONObject)?.let { result = it } }
             catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e }
         }
     }

@@ -304,17 +304,25 @@ private fun Dialogs() {
     com.sevbify.app.EngineFix.result?.let { r ->
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val fixed = r.optBoolean("fixed")
+        val offer = r.optBoolean("offer")
         AlertDialog(
             onDismissRequest = { com.sevbify.app.EngineFix.result = null },
             title = { Text(r.optString("title")) },
             text = { Text(r.optString("text")) },
             confirmButton = {
-                if (fixed) Button(onClick = { com.sevbify.app.EngineFix.restart(ctx) },
+                if (offer) Button(onClick = { com.sevbify.app.EngineFix.download(r.optString("source")) },
+                                  colors = ButtonDefaults.buttonColors(containerColor = C.Green, contentColor = Color.Black)) {
+                    Text(tr("Download fix"))
+                } else if (fixed) Button(onClick = { com.sevbify.app.EngineFix.restart(ctx) },
                                   colors = ButtonDefaults.buttonColors(containerColor = C.Green, contentColor = Color.Black)) {
                     Text(tr("Restart now"))
                 } else TextButton(onClick = { com.sevbify.app.EngineFix.result = null }) { Text(tr("OK"), color = C.Text) }
             },
-            dismissButton = { if (fixed) TextButton(onClick = { com.sevbify.app.EngineFix.result = null }) { Text(tr("Later"), color = C.Text) } },
+            dismissButton = {
+                if (offer || fixed) TextButton(onClick = { com.sevbify.app.EngineFix.result = null }) {
+                    Text(tr(if (offer) "Not now" else "Later"), color = C.Text)
+                }
+            },
             containerColor = C.Elevated,
         )
     }
