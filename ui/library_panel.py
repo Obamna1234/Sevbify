@@ -101,7 +101,7 @@ def origin_colour(origin):
 
 def with_ring(pm: QPixmap, size, colour, radius=4, width=None):
     """The picture with a coloured border (Settings ▸ "Show where playlists came from")."""
-    width = width or (2 if size < 100 else 4)
+    width = width or (3 if size < 100 else 5)          # as easy to spot as on the phones
     out = QPixmap(pm)
     p = QPainter(out)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
