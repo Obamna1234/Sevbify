@@ -479,13 +479,20 @@ fun originColour(origin: String): Color = when (origin) {
     else -> Color(0xFF8A8A8A)                  // made in Sevbify: grey
 }
 
+/** What the colour means, written under the playlist's name (the same words as the Settings key). */
+fun originLabel(origin: String): String = when (origin) {
+    "file" -> "Imported from a file"; "spotify" -> "From a Spotify link"; "link" -> "From Spotify song links"
+    "apple" -> "From an Apple Music link"; "deezer" -> "From a Deezer link"; "soundcloud" -> "From a SoundCloud link"
+    "jamendo" -> "From a Jamendo link"; else -> "Made in Sevbify"
+}
+
 /** A playlist's picture: its own cover, or Spotify's 2x2 of album covers; with the optional origin border. */
 @Composable
 fun PlaylistCover(pl: com.sevbify.app.Playlist, size: Dp, modifier: Modifier = Modifier) {
     @Suppress("UNUSED_VARIABLE") val tick = com.sevbify.app.Library.changes
     val shape = RoundedCornerShape(4.dp)
     val ring = if (com.sevbify.app.Library.settings.showPlaylistOrigin)
-        Modifier.border(if (size >= 100.dp) 4.dp else 2.dp, originColour(pl.origin), shape) else Modifier
+        Modifier.border(if (size >= 100.dp) 5.dp else 3.dp, originColour(pl.origin), shape) else Modifier
     val covers = if (pl.coverUrl.isNotEmpty()) listOf(pl.coverUrl) else playlistCovers(pl)
     Box(modifier.size(size).clip(shape).then(ring)) {
         if (covers.size == 4) {

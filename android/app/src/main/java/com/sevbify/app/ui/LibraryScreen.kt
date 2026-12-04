@@ -299,7 +299,10 @@ private fun PlaylistTile(pl: Playlist, modifier: Modifier) {
         Text(pl.name, maxLines = 2, overflow = TextOverflow.Ellipsis,
              style = MaterialTheme.typography.bodyMedium.copy(color = if (playingFrom(pl.name)) C.Green else C.Text),
              modifier = Modifier.padding(top = 6.dp))
-        Text("${pl.tracks.size} songs", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        val origin = Library.settings.showPlaylistOrigin && pl.origin != "liked"
+        Text(if (origin) tr(originLabel(pl.origin)) else "${pl.tracks.size} songs", style = MaterialTheme.typography.bodySmall,
+             color = if (origin && pl.origin.isNotEmpty()) originColour(pl.origin) else C.Sub, maxLines = 1,
+             overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -326,7 +329,12 @@ private fun PlaylistRow(pl: Playlist, indent: Boolean = false) {
                 if (pl.tracks.isNotEmpty() && pl.tracks.all { Library.localFor(it) != null }) {
                     Icon(Icons.Filled.ArrowCircleDown, "Downloaded", tint = C.Green, modifier = Modifier.size(13.dp)); Spacer(Modifier.width(4.dp))
                 }
-                Text("Playlist • ${pl.tracks.size} songs", style = MaterialTheme.typography.bodySmall)
+                // With "Show where playlists came from" on: "From a Spotify link • 8 songs" in the border's colour
+                val origin = Library.settings.showPlaylistOrigin && pl.origin != "liked"
+                Text((if (origin) tr(originLabel(pl.origin)) else tr("Playlist")) + " • ${pl.tracks.size} songs",
+                     style = MaterialTheme.typography.bodySmall,
+                     color = if (origin && pl.origin.isNotEmpty()) originColour(pl.origin) else C.Sub, maxLines = 1,
+                     overflow = TextOverflow.Ellipsis)
             }
         }
     }

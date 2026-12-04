@@ -99,6 +99,16 @@ def origin_colour(origin):
     return ORIGIN_COLOURS.get(origin or "", ORIGIN_COLOURS[""])
 
 
+ORIGIN_LABELS = {"spotify": "From a Spotify link", "link": "From Spotify song links", "apple": "From an Apple Music link",
+                 "deezer": "From a Deezer link", "soundcloud": "From a SoundCloud link", "jamendo": "From a Jamendo link",
+                 "file": "Imported from a file"}
+
+
+def origin_label(origin):
+    """What the coloured border means, written under the playlist's name (the same words as the Settings key)."""
+    return ORIGIN_LABELS.get(origin or "", "Made in Sevbify")
+
+
 def with_ring(pm: QPixmap, size, colour, radius=4, width=None):
     """The picture with a coloured border (Settings ▸ "Show where playlists came from")."""
     width = width or (3 if size < 100 else 5)          # as easy to spot as on the phones
@@ -131,7 +141,7 @@ class LibraryRow(QFrame):
     accepts_drops = False
 
     def __init__(self, pixmap, title, subtitle, active=False, playing=False, mode="list", indent=0, tile=160,
-                 trailing=""):
+                 trailing="", sub_colour=None):
         super().__init__()
         self.setObjectName("libRow")
         self.mode = mode
@@ -143,7 +153,7 @@ class LibraryRow(QFrame):
         self.setStyleSheet(self._base)
         title_style = (f"color: {theme.GREEN if playing else theme.TEXT}; font-size: {14 if mode == 'compact' else 15}px;"
                        f" font-weight: 500; background: transparent;")
-        sub_style = f"color: {theme.SUBDUED}; font-size: 13px; background: transparent;"
+        sub_style = f"color: {sub_colour or theme.SUBDUED}; font-size: 13px; background: transparent;"
 
         if mode == "collapsed":
             h = QHBoxLayout(self)
@@ -790,9 +800,15 @@ class LibraryPanel(QFrame):
     def _make_row(self, e, mode, tile=160):
         size = 48 if mode != "grid" else tile - 16
         trailing = ("▾" if e.get("open") else "▸") if e["kind"] == "folder" else ""
-        row = LibraryRow(self._pixmap(e, size), e["title"], e["subtitle"], active=self._is_active(e),
+        subtitle, sub_colour = e["subtitle"], None
+        if self.show_origin and e["kind"] == "playlist" and getattr(e["obj"], "origin", "") != "liked":
+            # "From a Spotify link • 8 songs", in the border's colour, so the colours explain themselves
+            origin = getattr(e["obj"], "origin", "")
+            subtitle = origin_label(origin) + " • " + subtitle.split(" • ", 1)[-1]
+            sub_colour = origin_colour(origin) if origin else None
+        row = LibraryRow(self._pixmap(e, size), e["title"], subtitle, active=self._is_active(e),
                          playing=self._is_playing(e), mode=mode, indent=e.get("indent", 0), tile=tile,
-                         trailing=trailing)
+                         trailing=trailing, sub_colour=sub_colour)
         kind, obj = e["kind"], e["obj"]
         if kind == "songs":
             row.clicked.connect(self.open_all_songs.emit)

@@ -115,7 +115,10 @@ struct LibraryView: View {
                         if !pl.tracks.isEmpty && pl.tracks.allSatisfy({ lib.isDownloaded($0) }) {
                             Image(systemName: "arrow.down.circle.fill").font(.caption2).foregroundColor(C.green)
                         }
-                        Text("Playlist • \(pl.tracks.count) songs").font(.caption).foregroundColor(C.dim)
+                        // With "Show where playlists came from" on: "From a Spotify link • 8 songs" in the border's colour
+                        let showOrigin = lib.settings.showPlaylistOrigin && pl.origin != "liked"
+                        Text("\(showOrigin ? originLabel(pl.origin) : "Playlist") • \(pl.tracks.count) songs").font(.caption)
+                            .foregroundColor(showOrigin && !pl.origin.isEmpty ? originColour(pl.origin) : C.dim).lineLimit(1)
                     }
                 }
             }

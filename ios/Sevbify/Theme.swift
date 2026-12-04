@@ -87,6 +87,20 @@ func originColour(_ origin: String) -> Color {
     }
 }
 
+/// What the colour means, written under the playlist's name (the same words as the Settings key).
+func originLabel(_ origin: String) -> String {
+    switch origin {
+    case "file": return "Imported from a file"
+    case "spotify": return "From a Spotify link"
+    case "link": return "From Spotify song links"
+    case "apple": return "From an Apple Music link"
+    case "deezer": return "From a Deezer link"
+    case "soundcloud": return "From a SoundCloud link"
+    case "jamendo": return "From a Jamendo link"
+    default: return "Made in Sevbify"
+    }
+}
+
 struct PlaylistCover: View {
     let playlist: Playlist
     var size: CGFloat
@@ -107,7 +121,7 @@ struct PlaylistCover: View {
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .overlay {
             if lib.settings.showPlaylistOrigin {
-                RoundedRectangle(cornerRadius: 4).stroke(originColour(playlist.origin), lineWidth: size >= 100 ? 4 : 2)
+                RoundedRectangle(cornerRadius: 4).strokeBorder(originColour(playlist.origin), lineWidth: size >= 100 ? 5 : 3)
             }
         }
     }
