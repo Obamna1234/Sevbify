@@ -167,9 +167,9 @@ fun LibraryScreen() {
                     row.forEach { t ->
                         val m = Modifier.weight(1f)
                         when (t) {
-                            "your" -> SpecialTile("Your Songs", "${Library.localSongs.size} songs",
+                            "your" -> SpecialTile("Your Songs", songCount(Library.localSongs.size),
                                 Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFFC4EFD9))), "♥", m) { Nav.go(Screen.YourSongs) }
-                            "todl" -> SpecialTile("To download", "${Library.toDownload().size} songs",
+                            "todl" -> SpecialTile("To download", songCount(Library.toDownload().size),
                                 Brush.linearGradient(listOf(Color(0xFF1ED760), Color(0xFF0E7A36))), "⬇", m) { Nav.go(Screen.ToDownload) }
                             is LibFolder -> FolderTile(t.name, t.count, t.name in open, m,
                                 onClick = { open = if (t.name in open) open - t.name else open + t.name },
@@ -300,7 +300,7 @@ private fun PlaylistTile(pl: Playlist, modifier: Modifier) {
              style = MaterialTheme.typography.bodyMedium.copy(color = if (playingFrom(pl.name)) C.Green else C.Text),
              modifier = Modifier.padding(top = 6.dp))
         val origin = Library.settings.showPlaylistOrigin && pl.origin != "liked"
-        Text(if (origin) tr(originLabel(pl.origin)) else "${pl.tracks.size} songs", style = MaterialTheme.typography.bodySmall,
+        Text(if (origin) tr(originLabel(pl.origin)) else songCount(pl.tracks.size), style = MaterialTheme.typography.bodySmall,
              color = if (origin && pl.origin.isNotEmpty()) originColour(pl.origin) else C.Sub, maxLines = 1,
              overflow = TextOverflow.Ellipsis)
     }
@@ -331,7 +331,7 @@ private fun PlaylistRow(pl: Playlist, indent: Boolean = false) {
                 }
                 // With "Show where playlists came from" on: "From a Spotify link • 8 songs" in the border's colour
                 val origin = Library.settings.showPlaylistOrigin && pl.origin != "liked"
-                Text((if (origin) tr(originLabel(pl.origin)) else tr("Playlist")) + " • ${pl.tracks.size} songs",
+                Text((if (origin) tr(originLabel(pl.origin)) else tr("Playlist")) + " • " + songCount(pl.tracks.size),
                      style = MaterialTheme.typography.bodySmall,
                      color = if (origin && pl.origin.isNotEmpty()) originColour(pl.origin) else C.Sub, maxLines = 1,
                      overflow = TextOverflow.Ellipsis)

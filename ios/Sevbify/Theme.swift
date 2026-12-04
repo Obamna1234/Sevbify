@@ -388,3 +388,6 @@ struct AddToPlaylistSheet: View {
         }
     }
 }
+
+/// "1 song", "8 songs".
+func songCount(_ n: Int) -> String { n == 1 ? "1 song" : "\(n) songs" }

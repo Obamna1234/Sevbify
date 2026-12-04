@@ -323,7 +323,9 @@ private fun SavedInSheet(t: Track) {
     val close = { Nav.savedIn = null }
     val all = Library.playlists.toList()
     val start = remember(t) { all.filter { pl -> pl.tracks.any { it.matchKey == t.matchKey } }.map { it.id }.toSet() }
-    var ticked by remember(t) { mutableStateOf(start + (if (Library.liked == null) setOf("__liked") else emptySet())) }
+    // Liked Songs is only ticked when the song really is in it (with no Liked Songs yet it used to start ticked, and
+    // Done then added the song to it).
+    var ticked by remember(t) { mutableStateOf(start) }
     var find by remember { mutableStateOf("") }
     fun done() {
         val liked = Library.liked
@@ -358,7 +360,7 @@ private fun SavedInSheet(t: Track) {
                 val liked = Library.liked
                 item {
                     val key = liked?.id ?: "__liked"
-                    SavedRow(liked, tr("Liked Songs"), "${liked?.tracks?.size ?: 0} songs", key in ticked) {
+                    SavedRow(liked, tr("Liked Songs"), songCount(liked?.tracks?.size ?: 0), key in ticked) {
                         ticked = if (key in ticked) ticked - key else ticked + key
                     }
                 }
@@ -370,7 +372,7 @@ private fun SavedInSheet(t: Track) {
                 }
                 val q = find.trim().lowercase()
                 items(Library.playlists.filter { it.origin != "liked" && (q.isEmpty() || q in it.name.lowercase()) }, key = { it.id }) { pl ->
-                    SavedRow(pl, pl.name, "${pl.tracks.size} songs", pl.id in ticked) {
+                    SavedRow(pl, pl.name, songCount(pl.tracks.size), pl.id in ticked) {
                         ticked = if (pl.id in ticked) ticked - pl.id else ticked + pl.id
                     }
                 }
@@ -422,7 +424,7 @@ private fun AddToSheet(tracks: List<Track>) {
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(pl.name, style = MaterialTheme.typography.bodyLarge)
-                        Text("${pl.tracks.size} songs", style = MaterialTheme.typography.bodySmall)
+                        Text(songCount(pl.tracks.size), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

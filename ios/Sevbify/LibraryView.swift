@@ -117,7 +117,7 @@ struct LibraryView: View {
                         }
                         // With "Show where playlists came from" on: "From a Spotify link • 8 songs" in the border's colour
                         let showOrigin = lib.settings.showPlaylistOrigin && pl.origin != "liked"
-                        Text("\(showOrigin ? originLabel(pl.origin) : "Playlist") • \(pl.tracks.count) songs").font(.caption)
+                        Text("\(showOrigin ? originLabel(pl.origin) : "Playlist") • " + songCount(pl.tracks.count)).font(.caption)
                             .foregroundColor(showOrigin && !pl.origin.isEmpty ? originColour(pl.origin) : C.dim).lineLimit(1)
                     }
                 }
@@ -169,7 +169,7 @@ struct SongsPage: View {
                 }.padding(.top, 8)
                 Text(title).font(.title.bold()).padding(.horizontal, 16).padding(.top, 16)
                 if !subtitle.isEmpty { Text(subtitle).font(.subheadline.bold()).padding(.horizontal, 16).padding(.top, 2) }
-                Text([kind, "\(tracks.count) songs", formatTotal(tracks.reduce(0) { $0 + ($1.durationMs > 0 ? $1.durationMs : (lib.localFor($1)?.durationMs ?? 0)) })].joined(separator: " • "))
+                Text([kind, songCount(tracks.count), formatTotal(tracks.reduce(0) { $0 + ($1.durationMs > 0 ? $1.durationMs : (lib.localFor($1)?.durationMs ?? 0)) })].joined(separator: " • "))
                     .font(.caption).foregroundColor(C.dim).padding(.horizontal, 16).padding(.top, 4)
                 HStack(spacing: 20) {
                     let pending = tracks.filter { !lib.isDownloaded($0) && !$0.isItem }

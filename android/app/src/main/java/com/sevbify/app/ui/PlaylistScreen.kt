@@ -64,6 +64,9 @@ import com.sevbify.app.toJsonArray
 import org.json.JSONObject
 import kotlinx.coroutines.launch
 
+/** "1 song", "8 songs". */
+fun songCount(n: Int) = if (n == 1) "1 song" else "$n songs"
+
 fun totalTime(tracks: List<Track>): String {
     // A song from a shared link or Blend may have no length of its own: your copy on the phone has one.
     val s = tracks.sumOf { t -> t.durationMs.takeIf { it > 0 } ?: Library.localFor(t)?.durationMs ?: 0L } / 1000
@@ -139,7 +142,7 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
                     }
                 }
                 Gap(6.dp)
-                Text(listOf(kind, "${tracks.size} songs", totalTime(tracks)).filter { it.isNotEmpty() }.joinToString(" • "),
+                Text(listOf(kind, songCount(tracks.size), totalTime(tracks)).filter { it.isNotEmpty() }.joinToString(" • "),
                      style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
                 extraTop()
                 Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {

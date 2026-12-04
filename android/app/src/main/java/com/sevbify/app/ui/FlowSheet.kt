@@ -215,7 +215,7 @@ fun FlowSheet(pl: Playlist) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(tr("Sort by energy"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("${pl.name} · ${pl.tracks.size} songs", style = MaterialTheme.typography.bodySmall, color = C.Sub)
+                    Text("${pl.name} · " + songCount(pl.tracks.size), style = MaterialTheme.typography.bodySmall, color = C.Sub)
                 }
             }
             Spacer(Modifier.height(10.dp))

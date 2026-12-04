@@ -26,7 +26,7 @@ struct FlowView: View {
                     PlaylistCover(playlist: playlist, size: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Sort by energy").font(.title2.bold())
-                        Text("\(playlist.name) · \(playlist.tracks.count) songs").font(.caption).foregroundColor(C.dim)
+                        Text("\(playlist.name) · " + songCount(playlist.tracks.count)).font(.caption).foregroundColor(C.dim)
                     }
                 }
                 Text("Sorting by energy makes a copy of this playlist, with the songs arranged in the energy flow you choose. Your original playlist stays exactly as it is.")

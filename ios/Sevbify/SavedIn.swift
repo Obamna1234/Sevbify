@@ -32,12 +32,12 @@ struct SavedInView: View {
                 Button { likeOn.toggle() } label: {
                     row(cover: AnyView(ZStack { RoundedRectangle(cornerRadius: 4).fill(Color(red: 0.31, green: 0.22, blue: 0.63))
                                                Image(systemName: "heart.fill").foregroundColor(.white) }.frame(width: 48, height: 48)),
-                        name: "Liked Songs", sub: "\(lib.playlists.first { $0.origin == "liked" }?.tracks.count ?? 0) songs", on: likeOn)
+                        name: "Liked Songs", sub: songCount(lib.playlists.first { $0.origin == "liked" }?.tracks.count ?? 0), on: likeOn)
                 }.buttonStyle(.plain).listRowBackground(C.elevated)
                 Section {
                     ForEach(lib.playlists.filter { $0.origin != "liked" && (find.isEmpty || $0.name.localizedCaseInsensitiveContains(find)) }) { pl in
                         Button { if ticked.contains(pl.id) { ticked.remove(pl.id) } else { ticked.insert(pl.id) } } label: {
-                            row(cover: AnyView(PlaylistCover(playlist: pl, size: 48)), name: pl.name, sub: "\(pl.tracks.count) songs",
+                            row(cover: AnyView(PlaylistCover(playlist: pl, size: 48)), name: pl.name, sub: songCount(pl.tracks.count),
                                 on: ticked.contains(pl.id))
                         }.buttonStyle(.plain).listRowBackground(C.elevated)
                     }

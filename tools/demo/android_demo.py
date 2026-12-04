@@ -220,6 +220,9 @@ def discover():
             break
         ui.swipe_up()
         time.sleep(1)
+    if not has("Made for you"):
+        ui.note("!! no Made for you yet (it needs more listening than this run has)")
+        return
     shot("discover_a", 1)
     if ui.tap("Discover Weekly", exact=False, tries=2):
         shot("discover_b", 4)
@@ -286,8 +289,8 @@ def blend():
 
 def podcast():
     ui.tap("Search")
-    ui.tap("Clear", tries=1)
-    ui.tap("What do you want to listen to?", tries=2)
+    ui.tap("Clear", tries=1)                              # the box empties and keeps the keyboard
+    time.sleep(1)
     ui.sh("input text the%squiet%shour")
     time.sleep(5)
     ui.hide_keyboard()

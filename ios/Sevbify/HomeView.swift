@@ -57,7 +57,7 @@ struct HomeView: View {
                                     VStack(alignment: .leading, spacing: 6) {
                                         PlaylistCover(playlist: pl, size: 140)
                                         Text(pl.name).font(.subheadline.bold()).lineLimit(1)
-                                        Text("Playlist • \(pl.tracks.count) songs").font(.caption).foregroundColor(C.dim)
+                                        Text("Playlist • " + songCount(pl.tracks.count)).font(.caption).foregroundColor(C.dim)
                                     }.frame(width: 140, alignment: .leading)
                                 }.buttonStyle(.plain)
                             }

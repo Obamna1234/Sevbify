@@ -68,6 +68,16 @@ final class DemoPictures: XCTestCase {
         if b.exists && b.isHittable { b.tap(); Thread.sleep(forTimeInterval: 1) }
     }
 
+    /// Close Now playing (its ⌄ is at the top: scroll back up first).
+    func closeNowPlaying() {
+        for _ in 0..<4 {
+            let c = app.buttons["Close"]
+            if c.exists && c.isHittable { c.tap(); Thread.sleep(forTimeInterval: 1); return }
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+    }
+
     func step(_ name: String, _ body: () -> Void) {
         note("== \(name)")
         body()
@@ -166,8 +176,7 @@ final class DemoPictures: XCTestCase {
             let mini = app.staticTexts["Golden Hour Drive"].firstMatch
             if mini.waitForExistence(timeout: 5) { mini.tap() }
             snap("nowplaying_b", wait: 4)
-            app.swipeDown()
-            Thread.sleep(forTimeInterval: 1)
+            closeNowPlaying()
         }
 
         step("saved") {
@@ -179,14 +188,14 @@ final class DemoPictures: XCTestCase {
             let mini = app.staticTexts["Golden Hour Drive"].firstMatch
             if mini.waitForExistence(timeout: 3) { mini.tap() }
             for _ in 0..<6 { Thread.sleep(forTimeInterval: 35); tap("Next", timeout: 2) }
-            app.swipeDown()
+            closeNowPlaying()
         }
 
         step("discover") {
             tab("Home")
             snap("home", wait: 2)
             for _ in 0..<3 where find("Made for you", timeout: 1) == nil { app.swipeUp() }
-            snap("discover_a")
+            if find("Made for you", timeout: 1) != nil { snap("discover_a") } else { note("!! no Made for you yet") }
         }
 
         step("import") {

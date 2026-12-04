@@ -160,7 +160,7 @@ fun HomeScreen() {
             item {
                 LazyRow(Modifier.padding(start = 16.dp)) {
                     items(Library.playlists.toList()) { pl ->
-                        ShelfCard(pl.name, "Playlist • ${pl.tracks.size} songs", playlistCover(pl)) { Nav.go(Screen.PlaylistPage(pl.id)) }
+                        ShelfCard(pl.name, "Playlist • " + songCount(pl.tracks.size), playlistCover(pl)) { Nav.go(Screen.PlaylistPage(pl.id)) }
                     }
                 }
             }
