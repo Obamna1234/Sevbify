@@ -129,6 +129,32 @@ class TopBar(QWidget):
         self.set_online_state("unknown")
         self.set_history(False, False)
 
+    # --- Spotify's window on Windows (ui/window_frame.py): this bar is the title bar ---------------------------
+    def add_caption_buttons(self, buttons):
+        """Room for − □ ✕ at the right end (they sit in the window's very top-right corner, flush with its edges,
+        placed by ui/window_frame.py); the bar's empty space moves the window."""
+        self.caption = buttons
+        self.layout().addSpacing(buttons.sizeHint().width() - 4)
+
+    def _over_empty_space(self, pos):
+        child = self.childAt(pos)
+        return child is None or child is self.center
+
+    def mousePressEvent(self, e):
+        if getattr(self, "caption", None) is not None and e.button() == Qt.MouseButton.LeftButton \
+                and self._over_empty_space(e.position().toPoint()):
+            from .window_frame import start_move
+            start_move(self.window())
+            return
+        super().mousePressEvent(e)
+
+    def mouseDoubleClickEvent(self, e):
+        if getattr(self, "caption", None) is not None and self._over_empty_space(e.position().toPoint()):
+            from .window_frame import toggle_maximised
+            toggle_maximised(self.window())
+            return
+        super().mouseDoubleClickEvent(e)
+
     def set_new(self, count):
         """The green dot on the bell when there are new episodes or releases you haven't looked at."""
         self.bell_btn.setIcon(icons.bell(theme.SUBDUED, 20, dot=count > 0))

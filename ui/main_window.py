@@ -430,6 +430,9 @@ class MainWindow(ShowsMixin, QMainWindow):
         smooth_scroll.install()                      # Spotify-like gliding mouse-wheel scrolling everywhere
         self.top_bar.private_toggled.connect(lambda: self.apply_settings({"private_session": not self.private_session}))
         self.main_layout.addWidget(self.top_bar)
+        # Windows: Sevbify's own dark top bar is the title bar, like Spotify (ui/window_frame.py)
+        from . import window_frame
+        window_frame.install(self, self.top_bar)
         self.sidebar = self.top_bar        # older code/tests: .online_label, .set_online_state
         self._history, self._history_pos, self._replaying = [], -1, False
 
@@ -8034,6 +8037,16 @@ class MainWindow(ShowsMixin, QMainWindow):
         """Hook for pages/panels that show online content (refresh or hide it)."""
         for hook in getattr(self, "_online_hooks", []):
             hook()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        from . import window_frame
+        QTimer.singleShot(0, lambda: window_frame.after_show(self))
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.WindowStateChange and getattr(self, "_caption_buttons", None) is not None:
+            self._caption_buttons.sync()
 
     def closeEvent(self, event):
         """Save, stop audio and release VLC cleanly when the window closes (or hide to the tray)."""
