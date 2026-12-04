@@ -1,4 +1,5 @@
 import SwiftUI
+import AVKit
 
 /// "How to use Sevbify": the short guide shown on the first start (and from Settings → About → How to use Sevbify),
 /// the same pages as Android. Swipe or tap Next; each page is one thing most people use and where to find it. The
@@ -48,9 +49,29 @@ struct FeatureTourView: View {
         tour.open = false
     }
 
+    @State private var video = true
+
     var body: some View {
         let pages = tour.pages
         VStack(alignment: .leading, spacing: 12) {
+            // Watch the video, or step through the pages
+            HStack(spacing: 8) {
+                ForEach([true, false], id: \.self) { v in
+                    Button { video = v } label: {
+                        Text(v ? "▶  Watch the video" : "Step through").font(.subheadline.bold()).foregroundColor(video == v ? .black : .white)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(Capsule().fill(video == v ? Color.white : Color.white.opacity(0.13)))
+                    }
+                }
+                Spacer()
+                Button("Close") { close() }.foregroundColor(C.text)
+            }
+            if video {
+                HowToVideo()
+                if !tour.fromSettings {
+                    Toggle("Don't show this again", isOn: $never).tint(C.green).font(.subheadline)
+                }
+            } else {
             TabView(selection: $index) {
                 ForEach(pages.indices, id: \.self) { i in
                     VStack(alignment: .leading, spacing: 14) {
@@ -93,10 +114,48 @@ struct FeatureTourView: View {
                 .padding(.horizontal, 22).padding(.vertical, 10)
                 .background(C.green).foregroundColor(.black).clipShape(Capsule()).font(.body.bold())
             }
+            }
         }
         .padding(20)
         .background(C.bg.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .onDisappear { if tour.open { close() } }
+    }
+}
+
+
+/// The how-to video for iPhone (howto.mp4 in the app): play/pause and seek on the video, its own volume below.
+/// Your music pauses while it plays; leaving the app or closing the guide pauses / ends it.
+struct HowToVideo: View {
+    @State private var player: AVPlayer? = Bundle.main.url(forResource: "howto", withExtension: "mp4").map { AVPlayer(url: $0) }
+    @State private var volume: Float = 0.7
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Spacer(minLength: 0)
+            if let p = player {
+                VideoPlayer(player: p)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                HStack(spacing: 10) {
+                    Image(systemName: "speaker.wave.2.fill").foregroundColor(C.dim)
+                    Slider(value: $volume, in: 0...1).tint(C.green)
+                        .onChange(of: volume) { v in p.volume = v }
+                        .accessibilityLabel("Video volume")
+                }
+                Text("Tap the video for play, pause and seek.").font(.caption).foregroundColor(C.dim)
+            } else {
+                Text("The video isn't in this copy of the app. Choose Step through.").foregroundColor(C.dim)
+            }
+            Spacer(minLength: 0)
+        }
+        .onAppear {
+            Player.shared.pause()                         // your music doesn't play over the video
+            player?.volume = volume
+            player?.play()
+        }
+        .onDisappear { player?.pause(); player?.seek(to: .zero) }
+        .onChange(of: phase) { ph in if ph != .active { player?.pause() } }
     }
 }

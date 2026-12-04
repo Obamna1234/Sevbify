@@ -453,6 +453,17 @@ def main():
                     problems.append("the bundled Deno (YouTube's JavaScript engine) didn't start")
             except Exception:
                 problems, details = ["download engine failed to load:\n" + traceback.format_exc()], ""
+            # "How to use Sevbify": the tour's pictures and this system's video are packed with the app.
+            try:
+                from ui import feature_tour
+                missing = [p for p, _t, _x in feature_tour.PAGES if not os.path.isfile(os.path.join(feature_tour.HERE, p))]
+                if not feature_tour.video_path() or missing:
+                    problems.append("the How to use Sevbify video or pictures are missing from the app"
+                                    + (f" ({', '.join(missing[:3])})" if missing else ""))
+                else:
+                    details += ", how-to video and tour pictures packed"
+            except Exception:
+                problems.append("the feature tour failed to load:\n" + traceback.format_exc())
             # Playback must work with the VLC engine inside the app (no separately installed VLC).
             ok_play, play_details = _smoke_playback()
             ok_eq, eq_details = _smoke_equalizer()

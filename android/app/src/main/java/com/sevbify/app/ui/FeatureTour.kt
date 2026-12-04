@@ -61,7 +61,8 @@ import com.sevbify.app.Library
 import kotlinx.coroutines.launch
 
 /** "How to use Sevbify": the short guide shown on the first start (and from Settings → About → How to use Sevbify).
- *  Swipe or tap Next; each page is one thing most people use, with where to find it. Pictures are drawn icons, so
+ *  Watch the how-to video (its own play/pause, seek and volume; it pauses when you leave the app or close this), or
+ *  step through the pages: swipe or tap Next; each page is one thing most people use, with where to find it. Pictures are drawn icons, so
  *  they look the same on every phone and never show anyone else's music. "Don't show this again" keeps it closed. */
 object Tour {
     var open by mutableStateOf(false)
@@ -110,11 +111,31 @@ fun FeatureTourDialog() {
         if (!Tour.fromSettings && never) { Library.settings.tourSeen = true; Library.changed() }
         Tour.open = false
     }
-    BackHandler { if (pager.currentPage > 0) scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } else close() }
+    var video by remember { mutableStateOf(true) }
+    BackHandler { if (!video && pager.currentPage > 0) scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } else close() }
     Box(Modifier.fillMaxSize().background(C.Bg)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}   // nothing behind is tapped
         .systemBarsPadding()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            // Watch the video, or step through the pages
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(true to "▶  Watch the video", false to "Step through").forEach { (v, label) ->
+                    val on = video == v
+                    Text(label, color = if (on) Color.Black else C.Text, fontWeight = FontWeight.Bold,
+                         modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Color.White else Color(0x22FFFFFF))
+                             .clickable { video = v }.padding(horizontal = 16.dp, vertical = 8.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { close() }) { Text("Close", color = C.Text) }
+            }
+            if (video) {
+                HowToVideo(Modifier.weight(1f).fillMaxWidth())
+                if (!Tour.fromSettings) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = never, onCheckedChange = { never = it })
+                    Text("Don't show this again", style = MaterialTheme.typography.bodyMedium)
+                }
+                return@Column
+            }
             HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth()) { i ->
                 val p = pages[i]
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
@@ -155,5 +176,46 @@ fun FeatureTourDialog() {
                 }
             }
         }
+    }
+}
+
+
+/** The how-to video for phones (res/raw/howto.mp4): play/pause and seek on the video, its own volume below.
+ *  Your music pauses while it plays; leaving the app or closing the guide pauses / ends it. */
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@Composable
+private fun HowToVideo(modifier: Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val exo = remember {
+        androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
+            setMediaItem(androidx.media3.common.MediaItem.fromUri(
+                android.net.Uri.parse("android.resource://${context.packageName}/${com.sevbify.app.R.raw.howto}")))
+            prepare()
+            volume = 0.7f
+        }
+    }
+    var volume by remember { mutableStateOf(0.7f) }
+    val owner = @Suppress("DEPRECATION") androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        com.sevbify.app.Player.pause()                     // your music doesn't play over the video
+        exo.play()
+        val watch = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_PAUSE || e == androidx.lifecycle.Lifecycle.Event.ON_STOP) exo.pause()
+        }
+        owner.lifecycle.addObserver(watch)
+        onDispose { owner.lifecycle.removeObserver(watch); exo.release() }
+    }
+    Column(modifier, verticalArrangement = Arrangement.Center) {
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { androidx.media3.ui.PlayerView(it).apply { player = exo; useController = true; keepScreenOn = true } },
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)))
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(androidx.compose.material.icons.Icons.Filled.Equalizer, "Video volume", tint = C.Sub, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            androidx.compose.material3.Slider(volume, { volume = it; exo.volume = it }, modifier = Modifier.weight(1f),
+                colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = C.Green))
+        }
+        Text("Tap the video for play, pause and seek. Phone volume buttons work too.", color = C.Sub,
+             style = MaterialTheme.typography.bodySmall)
     }
 }

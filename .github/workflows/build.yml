@@ -179,6 +179,11 @@ jobs:
             macOS)   ICON=assets/branding/sevbify.icns ;;
             *)       ICON=assets/branding/sevbify_256.png ;;
           esac
+          # The feature tour's pictures, and only this system's "How to use Sevbify" video (ui/feature_tour.py).
+          mkdir -p tour_pack && cp ui/tour/*.jpg tour_pack/
+          case "${{ runner.os }}" in Windows) HOWTO=windows ;; macOS) HOWTO=macos ;; *) HOWTO=linux ;; esac
+          cp "ui/tour/howto_${HOWTO}.mp4" tour_pack/
+          EXTRA="$EXTRA --add-data tour_pack${SEP}ui/tour"
           if [ -f deno.exe ]; then EXTRA="$EXTRA --add-binary deno.exe${SEP}."; fi
           # (Git Bash on Windows says "deno" exists when deno.exe does, so only check it elsewhere.)
           if [ "${{ runner.os }}" != "Windows" ] && [ -f deno ]; then EXTRA="$EXTRA --add-binary deno${SEP}."; fi
