@@ -289,9 +289,13 @@ def blend():
 
 def podcast():
     ui.tap("Search")
+    clear = next((n for n in ui.nodes() if n[1] == "Clear"), None)
     ui.tap("Clear", tries=1)                              # the box empties
     time.sleep(1)
-    ui.tap("What do you want to listen to?", tries=2)
+    if clear:                                             # the box itself, left of its ✕
+        ui.sh(f"input tap {max(200, clear[2] - 420)} {clear[3]}")
+    else:
+        ui.tap("What do you want to listen to?", tries=2)
     time.sleep(1)
     ui.sh("input text the%squiet%shour")
     time.sleep(5)
