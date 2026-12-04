@@ -57,6 +57,7 @@ def no_ad_free_lookups(monkeypatch):
     monkeypatch.setattr(podcasts, "ad_free_stream", none)
     from core import streamer
     monkeypatch.setattr(streamer, "_sc_search", lambda *a, **k: {})      # no real SoundCloud searches in tests
+    monkeypatch.setattr(streamer, "_sc_api", lambda *a, **k: {})         # ...or SoundCloud playlist reads
 
 
 @pytest.fixture(autouse=True)

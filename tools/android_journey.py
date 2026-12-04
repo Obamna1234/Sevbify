@@ -352,14 +352,22 @@ def main():
         # then carries on in the background (the bar above the player), and the new playlist joins Your Library.
         want = f"{title} · energetic to calm".lower()
         asked, end = False, time.time() + 180
-        while time.time() < end and want not in ui.texts():
-            if not asked and "measure now" in ui.texts():
+        while time.time() < end:
+            shown = ui.texts()
+            if want in shown:                    # "Made “… · Energetic to calm” (in Your Library)" or the playlist
+                break
+            if not asked and "measure now" in shown:
                 asked = ui.tap("Measure now", exact=True, tries=1)
-            time.sleep(3)
+            elif asked and "sorting “" not in shown and "listening to “" not in shown:
+                break                            # the bar above the player is gone: the sort has finished
+            time.sleep(2)
         if want not in ui.texts():
-            back_to_home()
+            # Your Library's own list: the tab remembers the playlist page it was on, so one Back from there
             ui.tap("Your Library", tries=3)
-            time.sleep(3)
+            time.sleep(2)
+            if want not in ui.texts():
+                ui.sh("input keyevent 4")
+                time.sleep(2)
         if want not in ui.texts():
             return "fail", f"no “{title} · Energetic to calm” playlist after 3 minutes" + ("" if asked else
                                                                                           " (and no “Measure how the songs sound?” question)")
