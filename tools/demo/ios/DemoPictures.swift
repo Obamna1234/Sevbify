@@ -43,30 +43,40 @@ final class DemoPictures: XCTestCase {
 
     @discardableResult
     func tap(_ label: String, timeout: Double = 6) -> Bool {
-        // The first one that can be tapped: a menu's buttons, then anything with that label (a row's label starts with it)
+        // The first one XCTest can tap (a row's label starts with the name: "Road Trip, Playlist • 8 songs")
         let pred = NSPredicate(format: "label == %@ OR identifier == %@ OR label BEGINSWITH %@", label, label, label + ",")
         let end = Date().addingTimeInterval(timeout)
         repeat {
-            // Menu items can't always say whether they're "hittable" (asking fails the test), so a button is tapped
-            // when it's on screen; anything else only when XCTest can tap it.
-            // The last one first: a sheet or menu that's open is the newest part of the screen, on top of the rest.
-            let buttons = app.buttons.matching(pred)
-            for i in stride(from: min(buttons.count, 12) - 1, through: 0, by: -1) {
-                let el = buttons.element(boundBy: i)
-                if el.exists && !el.frame.isEmpty && app.frame.contains(CGPoint(x: el.frame.midX, y: el.frame.midY)) {
-                    el.press(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
-                }
-            }
-            let any = app.staticTexts.matching(pred)
-            for i in stride(from: min(any.count, 12) - 1, through: 0, by: -1) {
-                let el = any.element(boundBy: i)
-                if el.exists && !el.frame.isEmpty && app.frame.contains(CGPoint(x: el.frame.midX, y: el.frame.midY)) {
-                    el.press(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
+            for q in [app.buttons.matching(pred), app.staticTexts.matching(pred), app.cells.matching(pred)] {
+                for i in 0..<min(q.count, 10) {
+                    let el = q.element(boundBy: i)
+                    if el.exists && el.isHittable {
+                        el.press(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
+                    }
                 }
             }
             Thread.sleep(forTimeInterval: 0.5)
         } while Date() < end
         note("!! couldn't find '\(label)'")
+        return false
+    }
+
+    /// An item in an open menu (+ or •••). Menu items can't say whether they're tappable (asking fails the test),
+    /// so the newest one on screen is tapped.
+    @discardableResult
+    func tapMenu(_ label: String, timeout: Double = 6) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        repeat {
+            let q = app.buttons.matching(NSPredicate(format: "label == %@", label))
+            for i in stride(from: min(q.count, 12) - 1, through: 0, by: -1) {
+                let el = q.element(boundBy: i)
+                if el.exists && !el.frame.isEmpty && app.frame.contains(CGPoint(x: el.frame.midX, y: el.frame.midY)) {
+                    el.press(); note("menu '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date() < end
+        note("!! no menu item '\(label)'")
         return false
     }
 
@@ -139,7 +149,7 @@ final class DemoPictures: XCTestCase {
         tab("Your Library")
         toRoot()
         guard tap("Create") else { return }
-        guard tap("Import a playlist") else { return }
+        guard tapMenu("Import a playlist") else { return }
         let field = app.textFields.firstMatch
         guard field.waitForExistence(timeout: 5) else { note("!! no link field"); return }
         field.press()
@@ -267,7 +277,7 @@ final class DemoPictures: XCTestCase {
             tab("Your Library")
             toRoot()
             tap("Chill Evenings")
-            if tap("More") && tap("Sort by energy…") {
+            if tap("More") && tapMenu("Sort by energy…") {
                 snap("energy_a", wait: 2)
                 tap("Create sorted playlist")
                 if find("Measure now", timeout: 15) != nil { snap("energy_ask"); tap("Measure now") }
