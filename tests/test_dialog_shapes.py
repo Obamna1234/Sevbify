@@ -23,7 +23,21 @@ def shown(qapp, monkeypatch):
     return seen
 
 
-_KEEP = []          # windows stay alive until the end (Qt crashes if a parent goes while its dialog is closing)
+_KEEP = []          # windows stay alive until their test ends (Qt crashes if a parent goes while its dialog closes)
+
+
+@pytest.fixture(autouse=True)
+def _tidy(qapp):
+    yield
+    while _KEEP:
+        w = _KEEP.pop()
+        for d in w.findChildren(QWidget):
+            if d.isWindow():
+                d.close()
+        w.close()
+        w.deleteLater()
+    for _ in range(3):
+        qapp.processEvents()
 
 
 def _window(qapp):

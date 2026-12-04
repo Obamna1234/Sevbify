@@ -26,6 +26,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -258,8 +260,8 @@ private fun HowToVideo(modifier: Modifier) {
             Text(tr("Tap the video for play, pause and the timeline."), color = C.Sub,
                  style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             IconButton(onClick = { val m = volume > 0f; volume = if (m) 0f else 0.7f; exo.volume = volume }) {
-                Icon(if (volume > 0f) androidx.compose.material.icons.Icons.AutoMirrored.Filled.VolumeUp
-                     else androidx.compose.material.icons.Icons.AutoMirrored.Filled.VolumeOff,
+                Icon(if (volume > 0f) Icons.AutoMirrored.Filled.VolumeUp
+                     else Icons.AutoMirrored.Filled.VolumeOff,
                      tr(if (volume > 0f) "Mute" else "Unmute"), tint = C.Text)
             }
         }
