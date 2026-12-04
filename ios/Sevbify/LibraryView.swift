@@ -169,7 +169,7 @@ struct SongsPage: View {
                 }.padding(.top, 8)
                 Text(title).font(.title.bold()).padding(.horizontal, 16).padding(.top, 16)
                 if !subtitle.isEmpty { Text(subtitle).font(.subheadline.bold()).padding(.horizontal, 16).padding(.top, 2) }
-                Text([kind, "\(tracks.count) songs", formatTotal(tracks.reduce(0) { $0 + $1.durationMs })].joined(separator: " • "))
+                Text([kind, "\(tracks.count) songs", formatTotal(tracks.reduce(0) { $0 + ($1.durationMs > 0 ? $1.durationMs : (lib.localFor($1)?.durationMs ?? 0)) })].joined(separator: " • "))
                     .font(.caption).foregroundColor(C.dim).padding(.horizontal, 16).padding(.top, 4)
                 HStack(spacing: 20) {
                     let pending = tracks.filter { !lib.isDownloaded($0) && !$0.isItem }

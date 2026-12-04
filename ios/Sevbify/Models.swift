@@ -28,7 +28,13 @@ struct Track: Codable, Hashable, Identifiable {
     var isItem: Bool { ["podcast", "audiobook", "youtube"].contains(source) }
     var itemKey: String { isItem ? "\(source):\(sourceId)" : "" }
     var matchKey: String { key.isEmpty ? Track.matchKey(artist, title) : key }
-    var art: String { localArt.isEmpty ? coverUrl : localArt }
+    /// The cover to show: this song's own, else (a song from a link or a Blend with no cover of its own) the cover
+    /// of your copy of it on the iPhone, like Spotify showing the album art everywhere.
+    var art: String {
+        if !localArt.isEmpty { return localArt }
+        if !coverUrl.isEmpty || isLocal { return coverUrl }
+        return LocalArt.byKey[matchKey] ?? ""
+    }
 
     init(title: String, artist: String) { self.title = title; self.artist = artist }
 
@@ -190,4 +196,10 @@ func formatTime(_ ms: Int) -> String {
 func formatTotal(_ ms: Int) -> String {
     let s = max(0, ms / 1000), h = s / 3600, m = (s % 3600) / 60
     return h > 0 ? "\(h)h \(m)min" : "\(m)min \(s % 60)s"
+}
+
+/// The covers of the songs on this iPhone by their matching key (filled in by Library's scan), so a song from a link
+/// can show your copy's cover. Not tied to the main thread: a cover is only read, from anywhere.
+enum LocalArt {
+    static var byKey: [String: String] = [:]
 }

@@ -65,7 +65,8 @@ import org.json.JSONObject
 import kotlinx.coroutines.launch
 
 fun totalTime(tracks: List<Track>): String {
-    val s = tracks.sumOf { it.durationMs } / 1000
+    // A song from a shared link or Blend may have no length of its own: your copy on the phone has one.
+    val s = tracks.sumOf { t -> t.durationMs.takeIf { it > 0 } ?: Library.localFor(t)?.durationMs ?: 0L } / 1000
     val h = s / 3600; val m = (s % 3600) / 60
     // Spotify's phone app: "2h 48min", or "23min 5s" under an hour.
     return if (h > 0) "${h}h ${m}min" else "${m}min ${s % 60}s"

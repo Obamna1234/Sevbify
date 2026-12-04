@@ -273,6 +273,7 @@ final class Library: ObservableObject {
         var map: [String: Track] = [:]
         for t in found where map[t.matchKey] == nil { map[t.matchKey] = t }
         byKey = map
+        LocalArt.byKey = map.compactMapValues { $0.localArt.isEmpty ? nil : $0.localArt }
         scanning = false
     }
 }

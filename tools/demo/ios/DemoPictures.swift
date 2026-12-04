@@ -28,7 +28,9 @@ final class DemoPictures: XCTestCase {
 
     /// The first element with this label (button, text, cell, anything), waiting up to `timeout` seconds.
     func find(_ label: String, timeout: Double = 6) -> XCUIElement? {
-        let q = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label))
+        // a list row reads "Road Trip, Playlist • 8 songs": its label starts with the name
+        let q = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@ OR label BEGINSWITH %@",
+                                                                     label, label, label + ","))
         let el = q.firstMatch
         return el.waitForExistence(timeout: timeout) ? el : nil
     }
@@ -74,10 +76,14 @@ final class DemoPictures: XCTestCase {
     /// Back to the first page of the current tab.
     func toRoot() {
         for _ in 0..<5 {
-            let b = app.navigationBars.buttons.element(boundBy: 0)
-            guard b.exists, b.isHittable, b.label != "Create", b.label != "Settings" else { return }
-            if app.navigationBars.buttons["Create"].exists { return }
-            b.tap(); Thread.sleep(forTimeInterval: 0.8)
+            if app.buttons["Create"].exists && app.buttons["Create"].isHittable { return }
+            let back = app.navigationBars.buttons.element(boundBy: 0)
+            if back.exists && back.isHittable && back.label != "Settings" { back.tap() }
+            else {                                          // iOS's own swipe back from the left edge
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
+            }
+            Thread.sleep(forTimeInterval: 1)
         }
     }
 

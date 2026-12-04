@@ -65,6 +65,17 @@ def home():
     time.sleep(1.5)
 
 
+def lib_root():
+    """Your Library's own first page (the tab remembers the last playlist you opened there)."""
+    ui.tap("Your Library")
+    time.sleep(1.5)
+    for _ in range(4):
+        if has("Recents") or has("Playlists"):
+            return
+        ui.back()
+        time.sleep(1)
+
+
 def open_link(uri, action="android.intent.action.VIEW"):
     if action.endswith("SEND"):
         ui.sh(f"am start -a {action} -t text/plain --es android.intent.extra.TEXT '{uri}' {PKG}")
@@ -153,8 +164,7 @@ def search():
 
 def preview():
     """A song that isn't on the phone yet (from the imported Deezer playlist): ⋮ → Preview (30 s)."""
-    ui.tap("Your Library")
-    time.sleep(2)
+    lib_root()
     if not ui.tap("Neon Nights", tries=3):
         return
     time.sleep(3)
@@ -170,8 +180,7 @@ def preview():
 
 def now_playing():
     home()
-    ui.tap("Your Library")
-    time.sleep(2)
+    lib_root()
     ui.tap("Road Trip", tries=3)
     shot("nowplaying_a", 3)
     ui.tap("Play", tries=3)
@@ -184,6 +193,9 @@ def now_playing():
 
 def saved():
     home()
+    if not has("Add to Liked Songs") and not has("Saved in…"):
+        ui.open_now_playing()                     # the same ⊕ is on Now playing
+        time.sleep(2)
     if ui.tap("Add to Liked Songs", tries=3):
         time.sleep(2)
         shot("saved_a", 1)
@@ -225,7 +237,7 @@ def import_deezer():
 
 
 def library():
-    ui.tap("Your Library")
+    lib_root()
     shot("origins_a", 3)
     ui.tap("Downloaded", tries=2)
     shot("offline_a", 2)
@@ -236,8 +248,7 @@ def library():
 
 
 def energy():
-    ui.tap("Your Library")
-    time.sleep(2)
+    lib_root()
     ui.tap("Chill Evenings", tries=3)
     time.sleep(2)
     if not (ui.tap("More", tries=3) and ui.tap("Sort by energy…", tries=3)):
@@ -252,8 +263,7 @@ def energy():
     end = time.time() + 240
     while time.time() < end and not has("energetic to calm"):
         time.sleep(4)
-    ui.tap("Your Library", tries=2)
-    time.sleep(2)
+    lib_root()
     if has("energetic to calm"):
         ui.tap("Chill Evenings · Energetic to calm", tries=2)
         shot("energy_b", 3)
@@ -276,11 +286,8 @@ def blend():
 
 def podcast():
     ui.tap("Search")
-    if not ui.tap("What do you want to listen to?", tries=1):
-        ui.tap("golden hour", tries=2)                      # the box still has the last search: empty it
-        ui.sh("input keyevent KEYCODE_MOVE_END")
-        for _ in range(3):
-            ui.sh("input keyevent " + " ".join(["67"] * 12))
+    ui.tap("Clear", tries=1)
+    ui.tap("What do you want to listen to?", tries=2)
     ui.sh("input text the%squiet%shour")
     time.sleep(5)
     ui.hide_keyboard()
@@ -293,7 +300,7 @@ def podcast():
         time.sleep(1)
         shot("podcast_followed", 1)
     home()
-    ui.tap("Your Library")
+    lib_root()
     ui.tap("Podcasts", tries=2)
     shot("podcast_b", 2)
     ui.tap("Podcasts", tries=1)
