@@ -201,25 +201,6 @@ final class DemoPictures: XCTestCase {
             snap("search_b")
         }
 
-        step("preview") {
-            let more = app.buttons.matching(identifier: "More").firstMatch
-            if more.waitForExistence(timeout: 5) {
-                more.press()
-                snap("preview_menu")
-                if tap("Preview (30 s)") {
-                    snap("preview_a", wait: 4)
-                    snap("preview_b", wait: 6)
-                    tapMenu("Close")                                   // the card's own Close button (the newest)
-                    for _ in 0..<3 where app.buttons["Play full song"].exists {
-                        note("preview still open: pulling the card down")
-                        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
-                            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
-                        Thread.sleep(forTimeInterval: 1.5)
-                    }
-                }
-            }
-        }
-
         step("now playing") {
             tab("Your Library")
             toRoot()
@@ -328,6 +309,31 @@ final class DemoPictures: XCTestCase {
             for _ in 0..<8 where find("Export profile…", timeout: 1) == nil { app.swipeUp() }
             snap("profile_b")
         }
+        step("preview") {
+            tab("Search")
+            let sf = app.searchFields.firstMatch
+            if sf.waitForExistence(timeout: 5) { sf.press(); sf.typeText("golden hour\n") }
+            Thread.sleep(forTimeInterval: 5)
+            let more = app.buttons.matching(identifier: "More").firstMatch
+            if more.waitForExistence(timeout: 5) {
+                more.press()
+                snap("preview_menu")
+                if tap("Preview (30 s)") {
+                    snap("preview_a", wait: 4)
+                    snap("preview_b", wait: 6)
+                    tapMenu("Close")                                   // the card's own Close button (the newest)
+                    snap("preview_closed", wait: 2)                    // what's on screen after Close
+                    try? app.debugDescription.write(toFile: out + "/after_preview_close.txt", atomically: true, encoding: .utf8)
+                    for _ in 0..<3 where app.buttons["Play full song"].exists {
+                        note("preview still open: pulling the card down")
+                        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+                            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+                        Thread.sleep(forTimeInterval: 1.5)
+                    }
+                }
+            }
+        }
+
         note("done")
     }
 }
