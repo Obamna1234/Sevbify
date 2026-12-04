@@ -1,0 +1,247 @@
+Attributes: Application, 0x113573ba0, pid: 11556, label: 'Sevbify'
+Element subtree:
+ →Application, 0x113573ba0, pid: 11556, label: 'Sevbify'
+    Window (Main), 0x1137524a0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11374bd10, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x113752c00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x113754930, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+          Other, 0x1137527e0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11374b8f0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11372def0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x113748850, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11374c970, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x11374cd90, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x11374c130, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x11374c550, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x113757e80, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x113758f00, {{0.0, 62.0}, {402.0, 60.0}}, identifier: 'Search'
+                              SearchField, 0x113758ae0, {{16.0, 70.0}, {315.0, 44.0}}, label: 'What do you want to listen to?', placeholderValue: 'What do you want to listen to?', value: golden hourgolden ...
+                                Image, 0x1137613a0, {{28.0, 82.3}, {20.3, 18.7}}, identifier: 'magnifyingglass', label: 'Search'
+                                Button, 0x113756e00, {{296.7, 82.7}, {19.7, 19.0}}, label: 'Clear text'
+                              Button, 0x113757220, {{342.0, 70.0}, {44.0, 44.0}}, label: 'Close'
+                            Other, 0x113757a60, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x113757640, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x1137569e0, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x113753440, {{0.0, 0.0}, {402.0, 874.0}}
+                                    ScrollView, 0x113756180, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x1137617c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x113760b60, {{0.0, 0.0}, {402.0, 178.8}}
+                                        Other, 0x113760740, {{0.0, 726.2}, {402.0, 147.8}}
+                                      Other, 0x11375a3a0, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x113760f80, {{0.0, 726.2}, {402.0, 147.8}}
+                                          Image, 0x1137586c0, {{-120.0, 731.0}, {642.0, 286.0}}, identifier: 'AdditionalDimmingOverlay'
+                                          Other, 0x11375dbe0, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x113759320, {{0.0, 726.2}, {402.0, 147.8}}
+                                          Other, 0x113759f80, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x113759740, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x113759b60, {{0.0, 726.2}, {402.0, 147.8}}
+                                      Other, 0x1137582a0, {{0.0, 122.0}, {402.0, 1563.0}}
+                                        Other, 0x1137286a0, {{0.0, 142.0}, {402.0, 1417.0}}
+                                          StaticText, 0x113764880, {{16.0, 142.0}, {69.3, 26.3}}, label: 'Artists'
+                                          ScrollView, 0x1137649a0, {{0.0, 176.3}, {402.0, 184.3}}
+                                            Other, 0x113764ac0, {{0.0, 176.3}, {172.0, 184.3}}
+                                              Button, 0x113764be0, {{16.0, 176.3}, {140.0, 184.3}}, label: 'Neon Harbor, Artist'
+                                                Image, 0x113764d00, {{16.0, 176.3}, {140.0, 140.0}}
+                                                StaticText, 0x113764e20, {{40.3, 322.3}, {91.3, 18.0}}, label: 'Neon Harbor'
+                                                StaticText, 0x113764f40, {{70.5, 346.3}, {31.0, 14.3}}, label: 'Artist'
+                                          StaticText, 0x113765060, {{16.0, 380.7}, {65.0, 26.3}}, label: 'Songs'
+                                          Image, 0x113765180, {{16.0, 421.0}, {48.0, 48.0}}
+                                          StaticText, 0x1137652a0, {{76.0, 424.3}, {140.3, 20.3}}, label: 'Golden Hour Drive'
+                                          Image, 0x1137653c0, {{77.0, 451.0}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x1137654e0, {{93.0, 447.7}, {88.0, 18.0}}, label: 'Neon Harbor'
+                                          Button, 0x113765600, {{360.3, 443.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x113765720, {{16.0, 481.0}, {48.0, 48.0}}
+                                          StaticText, 0x113574ec0, {{76.0, 484.3}, {112.0, 20.3}}, label: 'Summer Static'
+                                          Image, 0x113577330, {{77.0, 511.3}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x113574730, {{93.0, 507.7}, {107.0, 18.0}}, label: 'Saltwater Radio'
+                                          Button, 0x113574310, {{360.3, 503.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x113573ef0, {{16.0, 541.0}, {48.0, 48.0}}
+                                          StaticText, 0x113569110, {{76.0, 544.3}, {68.7, 20.3}}, label: 'Low Tide'
+                                          Image, 0x11357b320, {{77.0, 571.3}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x113518320, {{93.0, 567.7}, {60.3, 18.0}}, label: 'Kiro Vale'
+                                          Button, 0x113571370, {{360.3, 563.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x113569530, {{16.0, 601.0}, {48.0, 48.0}}
+                                          StaticText, 0x113535df0, {{76.0, 604.3}, {73.0, 20.3}}, label: 'Afterglow'
+                                          Image, 0x1135359d0, {{77.0, 631.3}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x113573770, {{93.0, 627.7}, {88.0, 18.0}}, label: 'Neon Harbor'
+                                          Button, 0x1135859f0, {{360.3, 623.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x1135868b0, {{16.0, 661.0}, {48.0, 48.0}}
+                                          StaticText, 0x1135869d0, {{76.0, 664.3}, {103.3, 20.3}}, label: 'Moon Garden'
+                                          Image, 0x113586af0, {{77.0, 691.3}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x113586c10, {{93.0, 687.7}, {55.7, 18.0}}, label: 'Mira Sol'
+                                          Button, 0x113586e80, {{360.3, 683.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x113586fa0, {{16.0, 721.0}, {48.0, 48.0}}
+                                          StaticText, 0x1135870c0, {{76.0, 724.3}, {89.0, 20.3}}, label: 'Slow Bloom'
+                                          Image, 0x1135871e0, {{77.0, 751.3}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x113587300, {{93.0, 747.7}, {67.7, 18.0}}, label: 'Ada Rowe'
+                                          Button, 0x113587420, {{360.3, 743.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x113587540, {{16.0, 781.0}, {48.0, 48.0}}
+                                          StaticText, 0x113587660, {{76.0, 784.3}, {118.0, 20.3}}, label: 'Paper Satellites'
+                                          Image, 0x113587780, {{77.0, 811.3}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x1135878a0, {{93.0, 807.7}, {118.3, 18.0}}, label: 'The Lantern Club'
+                                          Button, 0x1135879c0, {{360.3, 803.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x113765840, {{16.0, 841.0}, {48.0, 48.0}}
+                                          StaticText, 0x113765960, {{76.0, 844.3}, {78.0, 20.3}}, label: 'Neon Rain'
+                                          Image, 0x113765a80, {{77.0, 871.3}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x113765ba0, {{93.0, 867.7}, {85.7, 18.0}}, label: 'Velvet Static'
+                                          Button, 0x113765cc0, {{360.3, 863.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x113766000, {{16.0, 901.0}, {48.0, 48.0}}
+                                          StaticText, 0x113766120, {{76.0, 904.3}, {141.0, 20.3}}, label: 'Wildflower Season'
+                                          Image, 0x113766240, {{77.0, 931.3}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x113766360, {{93.0, 927.7}, {88.7, 18.0}}, label: 'Ember Fields'
+                                          Button, 0x113766480, {{360.3, 923.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x1137665a0, {{16.0, 961.0}, {48.0, 48.0}}
+                                          StaticText, 0x1137666c0, {{76.0, 964.3}, {99.3, 20.3}}, label: 'Paper Planes'
+                                          Image, 0x1137667e0, {{77.0, 991.3}, {11.0, 11.0}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle'
+                                          StaticText, 0x113766900, {{93.0, 987.7}, {60.3, 18.0}}, label: 'Kiro Vale'
+                                          Button, 0x113586d30, {{360.3, 983.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x113589bd0, {{16.0, 1021.0}, {48.0, 48.0}}
+                                          StaticText, 0x113589cf0, {{76.0, 1024.3}, {96.3, 20.3}}, label: 'Hour Golden'
+                                          StaticText, 0x113589e10, {{76.0, 1047.7}, {87.3, 18.0}}, label: 'Melody Jane'
+                                          Button, 0x113589f30, {{360.3, 1043.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x11358a050, {{16.0, 1081.0}, {48.0, 48.0}}
+                                          StaticText, 0x11358a170, {{76.0, 1084.3}, {43.3, 20.3}}, label: 'Fight!'
+                                          StaticText, 0x11358a290, {{76.0, 1107.7}, {132.7, 18.0}}, label: 'Golden Hour, LKNV'
+                                          Button, 0x11358a3b0, {{360.3, 1103.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x11358a4d0, {{16.0, 1141.0}, {48.0, 48.0}}
+                                          StaticText, 0x11358a5f0, {{76.0, 1144.3}, {72.7, 20.3}}, label: 'Episode 1'
+                                          StaticText, 0x11358a710, {{76.0, 1167.7}, {86.7, 18.0}}, label: 'Golden Hour'
+                                          Button, 0x11358a830, {{360.3, 1163.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x11358a950, {{16.0, 1201.0}, {48.0, 48.0}}
+                                          StaticText, 0x11358aa70, {{76.0, 1204.3}, {92.0, 20.3}}, label: 'GoldenHour'
+                                          StaticText, 0x11358ab90, {{76.0, 1227.7}, {123.3, 18.0}}, label: 'Matt Collins Piano'
+                                          Button, 0x11358acb0, {{360.3, 1223.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x11358b140, {{16.0, 1261.0}, {48.0, 48.0}}
+                                          StaticText, 0x11358b260, {{76.0, 1264.3}, {190.3, 20.3}}, label: 'Hour Golden (FSNBDUB)'
+                                          StaticText, 0x11358b380, {{76.0, 1287.7}, {28.3, 18.0}}, label: 'Fink'
+                                          Button, 0x11358b4a0, {{360.3, 1283.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x11358b5c0, {{16.0, 1321.0}, {48.0, 48.0}}
+                                          StaticText, 0x11358b6e0, {{76.0, 1324.3}, {92.0, 20.3}}, label: 'GoldenHour'
+                                          StaticText, 0x11358b800, {{76.0, 1347.7}, {112.7, 18.0}}, label: 'Art of the Sound'
+                                          Button, 0x11358b920, {{360.3, 1343.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x11358ba40, {{16.0, 1381.0}, {48.0, 48.0}}
+                                          StaticText, 0x11358bb60, {{76.0, 1384.3}, {105.7, 20.3}}, label: ''Hour Golden''
+                                          StaticText, 0x11358bc80, {{76.0, 1407.7}, {28.3, 18.0}}, label: 'Fink'
+                                          Button, 0x11358bda0, {{360.3, 1403.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x11358bec0, {{16.0, 1441.0}, {48.0, 48.0}}
+                                          StaticText, 0x11358bfe0, {{76.0, 1444.3}, {83.0, 20.3}}, label: 'Episode 10'
+                                          StaticText, 0x11358c100, {{76.0, 1467.7}, {86.7, 18.0}}, label: 'Golden Hour'
+                                          Button, 0x11358c220, {{360.3, 1463.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                          Image, 0x11358c340, {{16.0, 1491.0}, {48.0, 68.0}}
+                                          StaticText, 0x11358c460, {{76.0, 1504.3}, {82.0, 20.3}}, label: 'Episode 17'
+                                          StaticText, 0x11358c580, {{76.0, 1527.7}, {86.7, 18.0}}, label: 'Golden Hour'
+                                          Button, 0x11358c6a0, {{360.3, 1523.3}, {15.7, 3.3}}, identifier: 'ellipsis', label: 'More'
+                                      Other, 0x113765de0, {{369.0, 122.0}, {30.0, 669.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                                        Other, 0x113766a20, {{396.0, 125.0}, {3.0, 340.3}}
+                                      Other, 0x113766b40, {{369.0, 122.0}, {30.0, 669.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                                        Other, 0x113766c60, {{396.0, 125.0}, {3.0, 340.3}}
+                                Other, 0x113766d80, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x113766ea0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x113766fc0, {{0.0, 0.0}, {402.0, 874.0}}
+                            Other, 0x1137670e0, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x113767200, {{0.0, 0.0}, {402.0, 874.0}}
+                          Image, 0x113767320, {{31.7, 750.0}, {8.7, 14.0}}, identifier: 'music.note', label: 'Song'
+                          StaticText, 0x113767440, {{66.0, 739.8}, {111.7, 18.0}}, label: 'Paper Satellites'
+                          StaticText, 0x113767560, {{66.0, 759.8}, {97.7, 14.3}}, label: 'The Lantern Club'
+                          Button, 0x113767680, {{306.0, 747.0}, {20.0, 20.0}}, identifier: 'checkmark.circle.fill', label: 'Saved in…', Selected
+                          Button, 0x1137677a0, {{360.0, 749.0}, {12.0, 16.3}}, identifier: 'pause.fill', label: 'Pause'
+                          ProgressIndicator, 0x1137678c0, {{16.0, 784.0}, {370.0, 2.0}}, value: 46%
+                            ProgressIndicator, 0x1137679e0, {{16.0, 779.0}, {370.0, 12.0}}, value: 46%
+                Other, 0x113767b00, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x113767c20, {{0.0, 0.0}, {402.0, 874.0}}
+                    TabBar, 0x113767d40, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                      Other, 0x113767e60, {{55.0, 791.0}, {293.0, 62.0}}
+                        Other, 0x113767f80, {{55.0, 791.0}, {100.3, 54.0}}
+                        Other, 0x1137680a0, {{55.0, 791.0}, {293.0, 62.0}}
+                          Button, 0x1137681c0, {{59.0, 795.0}, {100.3, 54.0}}, identifier: 'house.fill', label: 'Home'
+                            Image, 0x1137682e0, {{93.0, 801.0}, {33.3, 28.0}}, identifier: 'house.fill', label: 'home'
+                          Button, 0x113768400, {{151.3, 795.0}, {100.3, 54.0}}, identifier: 'magnifyingglass', label: 'Search', Selected
+                            Image, 0x113768520, {{187.3, 801.7}, {27.7, 26.7}}, identifier: 'magnifyingglass', label: 'Search'
+                          Button, 0x113768640, {{243.7, 795.0}, {100.3, 54.0}}, identifier: 'books.vertical.fill', label: 'Your Library'
+                            Image, 0x113768760, {{277.7, 800.0}, {33.3, 29.3}}, identifier: 'books.vertical.fill', label: 'Bookshelf'
+                        Other, 0x113768880, {{151.3, 795.0}, {100.3, 54.0}}
+                          Other, 0x1137689a0, {{151.3, 795.0}, {100.3, 54.0}}
+                            Other, 0x113768ac0, {{151.3, 795.0}, {100.3, 54.0}}
+                            Other, 0x113768be0, {{151.3, 795.0}, {100.3, 54.0}}
+                              Other, 0x113768d00, {{151.3, 795.0}, {100.3, 54.0}}
+                                Other, 0x113768e20, {{151.3, 795.0}, {100.3, 54.0}}
+                                  Other, 0x113768f40, {{151.3, 795.0}, {100.3, 54.0}}
+                                Other, 0x113769060, {{151.3, 795.0}, {100.3, 54.0}}
+                              Other, 0x113769180, {{151.3, 795.0}, {100.3, 54.0}}
+                  Other, 0x1137692a0, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x1137693c0, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x1137694e0, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x113769600, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x113769720, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x113769840, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x113769960, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x113769a80, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+        Other, 0x113769ba0, {{8.0, 415.0}, {386.0, 451.0}}
+          Button, 0x113769cc0, {{164.5, 410.2}, {73.0, 24.0}}, label: 'Sheet Grabber', value: Half screen
+          Other, 0x113769de0, {{8.0, 415.0}, {386.0, 451.0}}
+            Other, 0x113769f00, {{8.0, 415.0}, {386.0, 451.0}}
+              Other, 0x11376a020, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x11376a140, {{8.0, 415.0}, {386.0, 451.0}}
+                  Image, 0x11376a260, {{23.4, 430.4}, {53.8, 53.8}}
+                  StaticText, 0x11376a380, {{88.7, 437.8}, {139.9, 19.5}}, label: 'Golden Hour Drive'
+                  StaticText, 0x11376a4a0, {{88.7, 459.5}, {84.5, 17.3}}, label: 'Neon Harbor'
+                  ScrollView, 0x11376a5c0, {{8.0, 499.8}, {386.0, 366.2}}
+                    Other, 0x11376a6e0, {{8.0, 499.8}, {386.0, 558.5}}
+                      Button, 0x11376a800, {{8.0, 499.8}, {386.0, 46.4}}, label: 'Add to playlist'
+                        Image, 0x11376a920, {{30.7, 514.9}, {16.3, 16.3}}, identifier: 'plus.circle', label: 'Add'
+                        StaticText, 0x11376aa40, {{65.6, 513.3}, {103.4, 19.5}}, label: 'Add to playlist'
+                      Button, 0x11376ab60, {{8.0, 546.3}, {386.0, 46.4}}, label: 'View credits'
+                        Image, 0x11376ac80, {{27.5, 561.3}, {23.4, 16.0}}, identifier: 'person.2', label: 'person.2'
+                        StaticText, 0x11376ada0, {{65.6, 559.7}, {89.6, 19.5}}, label: 'View credits'
+                      Button, 0x11376aec0, {{8.0, 592.7}, {386.0, 46.4}}, label: 'Add to Liked Songs'
+                        Image, 0x11376afe0, {{30.7, 608.7}, {16.0, 14.7}}, identifier: 'heart', label: 'Love'
+                        StaticText, 0x11376b100, {{65.6, 606.1}, {141.8, 19.5}}, label: 'Add to Liked Songs'
+                      Button, 0x11376b220, {{8.0, 639.1}, {386.0, 46.4}}, label: 'Play next'
+                        Image, 0x11376b340, {{26.9, 654.4}, {21.1, 15.7}}, identifier: 'text.line.first.and.arrowtriangle.forward', label: 'text.line.first.and.arrowtriangle.forward'
+                        StaticText, 0x11376b460, {{65.6, 652.5}, {65.9, 19.5}}, label: 'Play next'
+                      Button, 0x11376b580, {{8.0, 685.5}, {386.0, 46.4}}, label: 'Add to queue'
+                        Image, 0x11376b6a0, {{30.7, 701.8}, {16.3, 14.1}}, identifier: 'text.append', label: 'Move To Bottom Of List'
+                        StaticText, 0x11376b7c0, {{65.6, 698.9}, {97.9, 19.5}}, label: 'Add to queue'
+                      Button, 0x11376b8e0, {{8.0, 731.9}, {386.0, 46.4}}, label: 'Go to song radio'
+                        Image, 0x11376ba00, {{28.5, 747.9}, {20.8, 14.7}}, identifier: 'dot.radiowaves.left.and.right', label: 'Radio'
+                        StaticText, 0x11376bb20, {{65.6, 745.3}, {121.3, 19.5}}, label: 'Go to song radio'
+                      Button, 0x11376bc40, {{8.0, 778.3}, {386.0, 46.4}}, label: 'Preview (30 s)'
+                        Image, 0x11376bd60, {{30.7, 793.3}, {16.3, 16.3}}, identifier: 'play.circle', label: 'Play'
+                        StaticText, 0x11376be80, {{65.6, 791.7}, {105.3, 19.5}}, label: 'Preview (30 s)'
+                      Button, 0x11376bfa0, {{8.0, 824.7}, {386.0, 46.4}}, label: 'Go to artist'
+                        Image, 0x11376c0c0, {{31.7, 840.4}, {14.1, 15.0}}, identifier: 'person', label: 'person'
+                        StaticText, 0x11376c1e0, {{65.6, 838.2}, {81.3, 19.5}}, label: 'Go to artist'
+                      Button, 0x11376c300, {{8.0, 871.1}, {386.0, 48.0}}, label: 'Share'
+                        Image, 0x11376c420, {{31.7, 885.5}, {14.4, 19.2}}, identifier: 'square.and.arrow.up', label: 'Share'
+                        StaticText, 0x11376c540, {{65.6, 885.4}, {42.2, 19.5}}, label: 'Share'
+                      Button, 0x11376c660, {{8.0, 919.1}, {386.0, 46.4}}, label: 'Support the artist'
+                        Image, 0x11376c780, {{30.7, 934.8}, {16.0, 14.7}}, identifier: 'heart', label: 'Love'
+                        StaticText, 0x11376c8a0, {{65.6, 932.6}, {128.3, 19.5}}, label: 'Support the artist'
+                      Button, 0x11376c9c0, {{8.0, 965.5}, {386.0, 46.4}}, label: 'Hide song'
+                        Image, 0x11376cae0, {{27.8, 979.9}, {22.1, 17.3}}, identifier: 'eye.slash', label: 'Hide'
+                        StaticText, 0x11376cc00, {{65.6, 979.0}, {74.3, 19.5}}, label: 'Hide song'
+                      Button, 0x11376cd20, {{8.0, 1012.0}, {386.0, 46.4}}, label: 'Don't play this artist'
+                        Image, 0x11376ce40, {{26.6, 1026.4}, {20.5, 17.6}}, identifier: 'person.crop.circle.badge.xmark', label: 'person.crop.circle.badge.xmark'
+                        StaticText, 0x11376cf60, {{65.6, 1025.4}, {146.3, 19.5}}, label: 'Don't play this artist'
+                    Other, 0x11376d080, {{362.3, 499.8}, {28.8, 312.2}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                      Other, 0x11376d1a0, {{388.2, 502.7}, {2.9, 194.6}}
+                    Other, 0x11376d2c0, {{362.3, 499.8}, {28.8, 312.2}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                      Other, 0x11376d3e0, {{388.2, 502.7}, {2.9, 194.6}}
+          Other, 0x11376d500, {{8.0, 415.0}, {386.0, 451.0}}
+            Other, 0x11376d620, {{8.0, 415.0}, {386.0, 451.0}}
+              Other, 0x11376d740, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x11376d860, {{8.0, 415.0}, {386.0, 451.0}}
+                  Other, 0x11376d980, {{8.0, 415.0}, {386.0, 451.0}}
+                    Other, 0x11376daa0, {{8.0, 415.0}, {386.0, 451.0}}
+                Other, 0x11376dbc0, {{8.0, 415.0}, {386.0, 451.0}}
+                  Other, 0x11376dce0, {{8.0, 415.0}, {386.0, 451.0}}
+    Window, 0x11376de00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11376df20, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11376e040, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x113573ba0, pid: 11556, label: 'Sevbify'
+Query chain:
+ →Find: Target Application 'com.obamna1234.sevbify'
+  Output: {
+    Application, 0x101b87220, pid: 11556, label: 'Sevbify'
+  }

@@ -1,0 +1,1961 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -project ios/Sevbify.xcodeproj -scheme Sevbify -configuration Debug -sdk iphonesimulator -destination id=04487FFD-F77F-4376-ADA2-C8C444A909F0 -derivedDataPath ios/build -resultBundlePath /Users/runner/work/Sevbify/Sevbify/demo-ios/results.xcresult test-without-building
+
+Build settings from command line:
+    SDKROOT = iphonesimulator26.5
+
+Writing result bundle at path:
+	/Users/runner/work/Sevbify/Sevbify/demo-ios/results.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:04487FFD-F77F-4376-ADA2-C8C444A909F0, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:04487FFD-F77F-4376-ADA2-C8C444A909F0, OS:26.2, name:iPhone 17 Pro }
+2026-12-04 21:35:37.228143+0000 SevbifyDemo-Runner[10881:35683] [Default] Running tests...
+2026-12-04 21:35:37.410703+0000 SevbifyDemo-Runner[10881:35952] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-04 21:35:37.454686+0000 SevbifyDemo-Runner[10881:35952] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-04 21:35:53.086.
+Test Suite 'SevbifyDemo.xctest' started at 2026-12-04 21:35:53.093.
+Test Suite 'DemoPictures' started at 2026-12-04 21:35:53.094.
+Test Case '-[SevbifyDemo.DemoPictures testDemoPictures]' started.
+    t =     0.00s Start Test at 2026-12-04 21:35:53.097
+    t =     1.93s Set Up
+    t =     1.94s Open com.obamna1234.sevbify
+    t =     1.94s     Launch com.obamna1234.sevbify
+2026-12-04 21:35:56.417 xcodebuild[10022:33289] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-04 21:35:56.417 xcodebuild[10022:33289] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    20.98s         Setting up automation session
+    t =    24.39s         Wait for com.obamna1234.sevbify to idle
+    t =    46.23s Added attachment named 'first_notice'
+    t =    46.24s Get number of matches for: Elements matching predicate 'label == "Got it" OR identifier == "Got it" OR label BEGINSWITH "Got it,"'
+    t =    46.93s Checking existence of `Button (Element at index 0)`
+    t =    47.01s Find the Button (Element at index 0)
+    t =    47.38s Tap "Got it" Button[0.50, 0.50]
+    t =    47.38s     Wait for com.obamna1234.sevbify to idle
+    t =    47.38s     Find the "Got it" Button
+    t =    47.50s     Check for interrupting elements affecting "Got it" Button
+    t =    47.66s     Synthesize event
+    t =    47.66s         Find the "Got it" Button
+    t =    47.75s         Find the "Got it" Button
+    t =    47.86s         Find the "Got it" Button
+    t =    48.40s     Wait for com.obamna1234.sevbify to idle
+    t =    49.94s Waiting 10.0s for Any (First Match) to exist
+    t =    50.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    50.98s         Checking existence of `Any (First Match)`
+    t =    52.80s Added attachment named 'welcome'
+    t =    52.80s Get number of matches for: Elements matching predicate 'label == "Quick tour" OR identifier == "Quick tour" OR label BEGINSWITH "Quick tour,"'
+    t =    52.92s Checking existence of `Button (Element at index 0)`
+    t =    53.01s Find the Button (Element at index 0)
+    t =    53.11s Tap "Quick tour" Button[0.50, 0.50]
+    t =    53.11s     Wait for com.obamna1234.sevbify to idle
+    t =    53.12s     Find the "Quick tour" Button
+    t =    53.20s     Check for interrupting elements affecting "Quick tour" Button
+    t =    53.33s     Synthesize event
+    t =    53.33s         Find the "Quick tour" Button
+    t =    53.38s         Find the "Quick tour" Button
+    t =    53.43s         Find the "Quick tour" Button
+    t =    53.78s     Wait for com.obamna1234.sevbify to idle
+    t =    58.42s Added attachment named 'tour_1'
+    t =    58.44s Get number of matches for: Elements matching predicate 'label == "Next" OR identifier == "Next" OR label BEGINSWITH "Next,"'
+    t =    58.61s Checking existence of `Button (Element at index 0)`
+    t =    58.69s Find the Button (Element at index 0)
+    t =    58.80s Tap "Next" Button[0.50, 0.50]
+    t =    58.80s     Wait for com.obamna1234.sevbify to idle
+    t =    58.81s     Find the "Next" Button
+    t =    58.89s     Check for interrupting elements affecting "Next" Button
+    t =    58.96s     Synthesize event
+    t =    58.96s         Find the "Next" Button
+    t =    59.06s         Find the "Next" Button
+    t =    59.11s         Find the "Next" Button
+    t =    59.47s     Wait for com.obamna1234.sevbify to idle
+    t =    62.57s Added attachment named 'tour_2'
+    t =    62.58s Get number of matches for: Elements matching predicate 'label == "Video" OR identifier == "Video" OR label BEGINSWITH "Video,"'
+    t =    62.65s Checking existence of `Button (Element at index 0)`
+    t =    62.69s Find the Button (Element at index 0)
+    t =    62.80s Tap "Video" Button[0.50, 0.50]
+    t =    62.80s     Wait for com.obamna1234.sevbify to idle
+    t =    62.81s     Find the "Video" Button
+    t =    62.86s     Check for interrupting elements affecting "Video" Button
+    t =    62.94s     Synthesize event
+    t =    62.94s         Find the "Video" Button
+    t =    63.01s         Find the "Video" Button
+    t =    63.10s         Find the "Video" Button
+    t =    63.51s     Wait for com.obamna1234.sevbify to idle
+    t =    70.82s Added attachment named 'tour_video_start'
+    t =    76.11s Added attachment named 'tour_video_playing'
+    t =    76.12s Get number of matches for: Elements matching predicate 'label == "Close" OR identifier == "Close" OR label BEGINSWITH "Close,"'
+    t =    87.47s Checking existence of `Button (Element at index 0)`
+    t =    87.56s Find the Button (Element at index 0)
+    t =    87.75s Tap "xmark" Button[0.50, 0.50]
+    t =    87.75s     Wait for com.obamna1234.sevbify to idle
+    t =    87.76s     Find the "xmark" Button
+    t =    87.84s     Check for interrupting elements affecting "xmark" Button
+    t =    88.02s     Synthesize event
+    t =    88.02s         Find the "xmark" Button
+    t =    88.10s         Find the "xmark" Button
+    t =    88.23s         Find the "xmark" Button
+    t =    88.63s     Wait for com.obamna1234.sevbify to idle
+    t =    89.65s Waiting 4.0s for "Your Library" Button to exist
+    t =    90.67s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =    90.68s         Checking existence of `"Your Library" Button`
+    t =    90.74s Tap "Your Library" Button[0.50, 0.50]
+    t =    90.74s     Wait for com.obamna1234.sevbify to idle
+    t =    90.75s     Find the "Your Library" Button
+    t =    90.79s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =    93.91s     Synthesize event
+    t =    93.91s         Find the "books.vertical.fill" Button
+    t =    93.98s         Find the "books.vertical.fill" Button
+    t =    94.05s         Find the "books.vertical.fill" Button
+    t =    96.44s     Wait for com.obamna1234.sevbify to idle
+    t =    97.55s Checking existence of `"Create" Button`
+    t =   113.60s Find the "Create" Button
+    t =   114.04s Get number of matches for: Elements matching predicate 'label == "Create" OR identifier == "Create" OR label BEGINSWITH "Create,"'
+    t =   114.27s Checking existence of `Button (Element at index 0)`
+    t =   114.47s Find the Button (Element at index 0)
+    t =   114.76s Tap "Create" Button[0.50, 0.50]
+    t =   114.76s     Wait for com.obamna1234.sevbify to idle
+    t =   114.76s     Find the "Create" Button
+    t =   114.87s     Check for interrupting elements affecting "Create" Button
+    t =   115.03s     Synthesize event
+    t =   115.03s         Find the "Create" Button
+    t =   115.20s         Find the "Create" Button
+    t =   115.36s         Find the "Create" Button
+    t =   115.78s     Wait for com.obamna1234.sevbify to idle
+    t =   118.25s Get number of matches for: Elements matching predicate 'label == "Import a playlist"'
+    t =   118.39s Checking existence of `Button (Element at index 0)`
+    t =   118.62s Find the Button (Element at index 0)
+    t =   118.78s Find the Target Application 'com.obamna1234.sevbify'
+    t =   118.89s Find the "link" Button
+    t =   119.05s Find the "link" Button
+    t =   119.19s Tap "link" Button[0.50, 0.50]
+    t =   119.19s     Wait for com.obamna1234.sevbify to idle
+    t =   119.19s     Find the "link" Button
+    t =   119.39s     Check for interrupting elements affecting "link" Button
+    t =   119.55s     Synthesize event
+    t =   119.55s         Find the "link" Button
+    t =   119.71s         Find the "link" Button
+    t =   119.85s         Find the "link" Button
+    t =   120.29s     Wait for com.obamna1234.sevbify to idle
+    t =   123.33s Waiting 5.0s for TextField (First Match) to exist
+    t =   124.36s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =   124.36s         Checking existence of `TextField (First Match)`
+    t =   124.79s Tap TextField (First Match)[0.50, 0.50]
+    t =   124.79s     Wait for com.obamna1234.sevbify to idle
+    t =   124.80s     Find the TextField (First Match)
+    t =   125.09s     Check for interrupting elements affecting "https://open.spotify.com/playlist/…" TextField
+    t =   125.34s     Synthesize event
+    t =   125.35s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   125.77s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   126.21s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   126.87s     Wait for com.obamna1234.sevbify to idle
+    t =   130.48s Type 'sevbify://playlist...' into "https://open.spotify.com/playlist/…" TextField
+    t =   130.48s     Wait for com.obamna1234.sevbify to idle
+    t =   130.57s     Find the "https://open.spotify.com/playlist/…" TextField
+    t =   131.74s     Check for interrupting elements affecting "https://open.spotify.com/playlist/…" TextField
+    t =   131.87s     Synthesize event
+    t =   137.75s     Wait for com.obamna1234.sevbify to idle
+    t =   140.87s Added attachment named 'shared_link'
+    t =   140.87s Checking existence of `"Import" Button`
+    t =   142.54s Find the "Import" Button
+    t =   142.86s Checking existence of `"Import" Button`
+    t =   142.95s Find the "Import" Button
+    t =   143.36s Checking existence of `"Import" Button`
+    t =   143.43s Find the "Import" Button
+    t =   143.55s Checking existence of `"Import" Button`
+    t =   143.69s Find the "Import" Button
+    t =   144.16s Checking existence of `"Import" Button`
+    t =   144.39s Find the "Import" Button
+    t =   145.08s Tap "Import" Button[0.50, 0.50]
+    t =   145.08s     Wait for com.obamna1234.sevbify to idle
+    t =   145.09s     Find the "Import" Button
+    t =   145.61s     Check for interrupting elements affecting "Import" Button
+    t =   145.85s     Synthesize event
+    t =   145.86s         Find the "Import" Button
+    t =   146.13s         Find the "Import" Button
+    t =   146.25s         Find the "Import" Button
+    t =   146.72s     Wait for com.obamna1234.sevbify to idle
+    t =   157.56s Added attachment named 'playlist_saved'
+    t =   157.56s Waiting 4.0s for "Your Library" Button to exist
+    t =   158.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =   158.62s         Checking existence of `"Your Library" Button`
+    t =   158.81s Tap "Your Library" Button[0.50, 0.50]
+    t =   158.81s     Wait for com.obamna1234.sevbify to idle
+    t =   158.82s     Find the "Your Library" Button
+    t =   158.98s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =   159.13s     Synthesize event
+    t =   159.13s         Find the "books.vertical.fill" Button
+    t =   159.32s         Find the "books.vertical.fill" Button
+    t =   159.51s         Find the "books.vertical.fill" Button
+    t =   159.96s     Wait for com.obamna1234.sevbify to idle
+    t =   162.27s Checking existence of `"Create" Button`
+    t =   162.49s Find the "Create" Button
+    t =   162.69s Get number of matches for: Elements matching predicate 'label == "Create" OR identifier == "Create" OR label BEGINSWITH "Create,"'
+    t =   162.84s Checking existence of `Button (Element at index 0)`
+    t =   162.97s Find the Button (Element at index 0)
+    t =   163.14s Tap "Create" Button[0.50, 0.50]
+    t =   163.14s     Wait for com.obamna1234.sevbify to idle
+    t =   163.15s     Find the "Create" Button
+    t =   163.26s     Check for interrupting elements affecting "Create" Button
+    t =   163.43s     Synthesize event
+    t =   163.44s         Find the "Create" Button
+    t =   163.60s         Find the "Create" Button
+    t =   163.79s         Find the "Create" Button
+    t =   164.24s     Wait for com.obamna1234.sevbify to idle
+    t =   166.64s Get number of matches for: Elements matching predicate 'label == "Import a playlist"'
+    t =   166.88s Checking existence of `Button (Element at index 0)`
+    t =   167.04s Find the Button (Element at index 0)
+    t =   167.19s Find the Target Application 'com.obamna1234.sevbify'
+    t =   167.28s Find the "link" Button
+    t =   167.39s Find the "link" Button
+    t =   167.51s Tap "link" Button[0.50, 0.50]
+    t =   167.51s     Wait for com.obamna1234.sevbify to idle
+    t =   167.51s     Find the "link" Button
+    t =   167.62s     Check for interrupting elements affecting "link" Button
+    t =   167.80s     Synthesize event
+    t =   167.80s         Find the "link" Button
+    t =   167.96s         Find the "link" Button
+    t =   168.09s         Find the "link" Button
+    t =   168.51s     Wait for com.obamna1234.sevbify to idle
+    t =   171.13s Waiting 5.0s for TextField (First Match) to exist
+    t =   172.17s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =   172.17s         Checking existence of `TextField (First Match)`
+    t =   172.69s Tap TextField (First Match)[0.50, 0.50]
+    t =   172.69s     Wait for com.obamna1234.sevbify to idle
+    t =   172.70s     Find the TextField (First Match)
+    t =   172.98s     Check for interrupting elements affecting "https://open.spotify.com/playlist/…" TextField
+    t =   173.09s     Synthesize event
+    t =   173.09s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   173.37s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   173.65s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   174.13s     Wait for com.obamna1234.sevbify to idle
+    t =   174.47s Type 'sevbify://playlist...' into "https://open.spotify.com/playlist/…" TextField
+    t =   174.47s     Wait for com.obamna1234.sevbify to idle
+    t =   174.76s     Find the "https://open.spotify.com/playlist/…" TextField
+    t =   175.20s     Check for interrupting elements affecting "https://open.spotify.com/playlist/…" TextField
+    t =   175.31s     Synthesize event
+    t =   180.00s     Wait for com.obamna1234.sevbify to idle
+    t =   181.35s Checking existence of `"Import" Button`
+    t =   181.50s Find the "Import" Button
+    t =   181.64s Checking existence of `"Import" Button`
+    t =   181.71s Find the "Import" Button
+    t =   181.84s Checking existence of `"Import" Button`
+    t =   181.94s Find the "Import" Button
+    t =   182.04s Checking existence of `"Import" Button`
+    t =   182.11s Find the "Import" Button
+    t =   182.36s Checking existence of `"Import" Button`
+    t =   182.44s Find the "Import" Button
+    t =   182.59s Tap "Import" Button[0.50, 0.50]
+    t =   182.59s     Wait for com.obamna1234.sevbify to idle
+    t =   182.59s     Find the "Import" Button
+    t =   182.70s     Check for interrupting elements affecting "Import" Button
+    t =   182.80s     Synthesize event
+    t =   182.81s         Find the "Import" Button
+    t =   182.91s         Find the "Import" Button
+    t =   182.98s         Find the "Import" Button
+    t =   183.36s     Wait for com.obamna1234.sevbify to idle
+    t =   190.12s Waiting 4.0s for "Your Library" Button to exist
+    t =   191.18s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =   191.18s         Checking existence of `"Your Library" Button`
+    t =   191.42s Tap "Your Library" Button[0.50, 0.50]
+    t =   191.42s     Wait for com.obamna1234.sevbify to idle
+    t =   191.43s     Find the "Your Library" Button
+    t =   191.57s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =   191.68s     Synthesize event
+    t =   191.68s         Find the "books.vertical.fill" Button
+    t =   191.84s         Find the "books.vertical.fill" Button
+    t =   191.96s         Find the "books.vertical.fill" Button
+    t =   192.43s     Wait for com.obamna1234.sevbify to idle
+    t =   194.93s Checking existence of `"Create" Button`
+    t =   195.25s Find the "Create" Button
+    t =   195.50s Get number of matches for: Elements matching predicate 'label == "Create" OR identifier == "Create" OR label BEGINSWITH "Create,"'
+    t =   195.72s Checking existence of `Button (Element at index 0)`
+    t =   195.84s Find the Button (Element at index 0)
+    t =   196.04s Tap "Create" Button[0.50, 0.50]
+    t =   196.04s     Wait for com.obamna1234.sevbify to idle
+    t =   196.07s     Find the "Create" Button
+    t =   196.22s     Check for interrupting elements affecting "Create" Button
+    t =   196.42s     Synthesize event
+    t =   196.42s         Find the "Create" Button
+    t =   196.58s         Find the "Create" Button
+    t =   196.71s         Find the "Create" Button
+    t =   197.15s     Wait for com.obamna1234.sevbify to idle
+    t =   199.50s Get number of matches for: Elements matching predicate 'label == "Import a playlist"'
+    t =   199.62s Checking existence of `Button (Element at index 0)`
+    t =   199.74s Find the Button (Element at index 0)
+    t =   199.85s Find the Target Application 'com.obamna1234.sevbify'
+    t =   199.94s Find the "link" Button
+    t =   200.07s Find the "link" Button
+    t =   200.20s Tap "link" Button[0.50, 0.50]
+    t =   200.20s     Wait for com.obamna1234.sevbify to idle
+    t =   200.20s     Find the "link" Button
+    t =   200.29s     Check for interrupting elements affecting "link" Button
+    t =   200.40s     Synthesize event
+    t =   200.40s         Find the "link" Button
+    t =   200.57s         Find the "link" Button
+    t =   200.68s         Find the "link" Button
+    t =   201.07s     Wait for com.obamna1234.sevbify to idle
+    t =   203.35s Waiting 5.0s for TextField (First Match) to exist
+    t =   204.38s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =   204.39s         Checking existence of `TextField (First Match)`
+    t =   204.61s Tap TextField (First Match)[0.50, 0.50]
+    t =   204.61s     Wait for com.obamna1234.sevbify to idle
+    t =   204.61s     Find the TextField (First Match)
+    t =   204.84s     Check for interrupting elements affecting "https://open.spotify.com/playlist/…" TextField
+    t =   204.91s     Synthesize event
+    t =   204.92s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   205.14s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   205.53s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   206.20s     Wait for com.obamna1234.sevbify to idle
+    t =   206.64s Type 'sevbify://playlist...' into "https://open.spotify.com/playlist/…" TextField
+    t =   206.64s     Wait for com.obamna1234.sevbify to idle
+    t =   206.64s     Find the "https://open.spotify.com/playlist/…" TextField
+    t =   207.08s     Check for interrupting elements affecting "https://open.spotify.com/playlist/…" TextField
+    t =   207.20s     Synthesize event
+    t =   211.52s     Wait for com.obamna1234.sevbify to idle
+    t =   212.85s Checking existence of `"Import" Button`
+    t =   212.95s Find the "Import" Button
+    t =   213.09s Checking existence of `"Import" Button`
+    t =   213.18s Find the "Import" Button
+    t =   213.28s Checking existence of `"Import" Button`
+    t =   213.35s Find the "Import" Button
+    t =   213.46s Checking existence of `"Import" Button`
+    t =   213.58s Find the "Import" Button
+    t =   213.72s Checking existence of `"Import" Button`
+    t =   213.81s Find the "Import" Button
+    t =   213.99s Tap "Import" Button[0.50, 0.50]
+    t =   213.99s     Wait for com.obamna1234.sevbify to idle
+    t =   213.99s     Find the "Import" Button
+    t =   214.10s     Check for interrupting elements affecting "Import" Button
+    t =   214.27s     Synthesize event
+    t =   214.29s         Find the "Import" Button
+    t =   214.43s         Find the "Import" Button
+    t =   214.56s         Find the "Import" Button
+    t =   214.99s     Wait for com.obamna1234.sevbify to idle
+    t =   221.97s Waiting 4.0s for "Search" Button to exist
+    t =   222.99s     Checking `Expect predicate `existsNoRetry == 1` for object "Search" Button`
+    t =   223.00s         Checking existence of `"Search" Button`
+    t =   223.13s Tap "Search" Button[0.50, 0.50]
+    t =   223.13s     Wait for com.obamna1234.sevbify to idle
+    t =   223.14s     Find the "Search" Button
+    t =   223.22s     Check for interrupting elements affecting "magnifyingglass" Button
+    t =   223.37s     Synthesize event
+    t =   223.38s         Find the "magnifyingglass" Button
+    t =   223.55s         Find the "magnifyingglass" Button
+    t =   223.67s         Find the "magnifyingglass" Button
+    t =   224.08s     Wait for com.obamna1234.sevbify to idle
+    t =   228.96s Added attachment named 'search_a'
+    t =   228.96s Waiting 5.0s for SearchField (First Match) to exist
+    t =   229.99s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =   230.00s         Checking existence of `SearchField (First Match)`
+    t =   230.13s Tap SearchField (First Match)[0.50, 0.50]
+    t =   230.14s     Wait for com.obamna1234.sevbify to idle
+    t =   230.15s     Find the SearchField (First Match)
+    t =   230.31s     Check for interrupting elements affecting "What do you want to listen to?" SearchField
+    t =   230.44s     Synthesize event
+    t =   230.45s         Find the "What do you want to listen to?" SearchField
+    t =   230.57s         Find the "What do you want to listen to?" SearchField
+    t =   230.66s         Find the "What do you want to listen to?" SearchField
+    t =   231.03s     Wait for com.obamna1234.sevbify to idle
+    t =   232.09s Type 'golden hour
+' into "What do you want to listen to?" SearchField
+    t =   232.09s     Wait for com.obamna1234.sevbify to idle
+    t =   232.90s     Find the "What do you want to listen to?" SearchField
+    t =   233.20s     Check for interrupting elements affecting "What do you want to listen to?" SearchField
+    t =   233.35s     Synthesize event
+    t =   233.81s     Wait for com.obamna1234.sevbify to idle
+    t =   242.58s Added attachment named 'search_b'
+    t =   242.58s Waiting 4.0s for "Your Library" Button to exist
+    t =   243.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =   243.61s         Checking existence of `"Your Library" Button`
+    t =   243.73s Tap "Your Library" Button[0.50, 0.50]
+    t =   243.73s     Wait for com.obamna1234.sevbify to idle
+    t =   243.74s     Find the "Your Library" Button
+    t =   243.84s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =   243.92s     Synthesize event
+    t =   243.92s         Find the "books.vertical.fill" Button
+    t =   244.03s         Find the "books.vertical.fill" Button
+    t =   244.14s         Find the "books.vertical.fill" Button
+    t =   244.57s     Wait for com.obamna1234.sevbify to idle
+    t =   247.39s Checking existence of `"Create" Button`
+    t =   247.50s Checking existence of `Button (Element at index 0)`
+    t =   247.57s Find the Button (Element at index 0)
+    t =   247.68s Find the "BackButton" Button
+    t =   247.75s Tap "BackButton" Button[0.50, 0.50]
+    t =   247.75s     Wait for com.obamna1234.sevbify to idle
+    t =   247.75s     Find the "BackButton" Button
+    t =   247.83s     Check for interrupting elements affecting "BackButton" Button
+    t =   247.96s     Synthesize event
+    t =   247.97s         Find the "BackButton" Button
+    t =   248.07s         Find the "BackButton" Button
+    t =   248.18s         Find the "BackButton" Button
+    t =   248.57s     Wait for com.obamna1234.sevbify to idle
+    t =   250.61s Checking existence of `"Create" Button`
+    t =   250.74s Find the "Create" Button
+    t =   250.90s Get number of matches for: Elements matching predicate 'label == "Road Trip" OR identifier == "Road Trip" OR label BEGINSWITH "Road Trip,"'
+    t =   251.01s Checking existence of `Button (Element at index 0)`
+    t =   251.11s Find the Button (Element at index 0)
+    t =   251.27s Tap "Road Trip, Playlist • 8 songs" Button[0.50, 0.50]
+    t =   251.27s     Wait for com.obamna1234.sevbify to idle
+    t =   251.27s     Find the "Road Trip, Playlist • 8 songs" Button
+    t =   251.39s     Check for interrupting elements affecting "Road Trip, Playlist • 8 songs" Button
+    t =   251.54s     Synthesize event
+    t =   251.54s         Find the "Road Trip, Playlist • 8 songs" Button
+    t =   251.66s         Find the "Road Trip, Playlist • 8 songs" Button
+    t =   251.79s         Find the "Road Trip, Playlist • 8 songs" Button
+    t =   252.21s     Wait for com.obamna1234.sevbify to idle
+    t =   256.59s Added attachment named 'nowplaying_a'
+    t =   256.59s Get number of matches for: Elements matching predicate 'label == "Play" OR identifier == "Play" OR label BEGINSWITH "Play,"'
+    t =   256.99s Checking existence of `Button (Element at index 0)`
+    t =   257.38s Find the Button (Element at index 0)
+    t =   257.55s Tap "play.fill" Button[0.50, 0.50]
+    t =   257.55s     Wait for com.obamna1234.sevbify to idle
+    t =   257.55s     Find the "play.fill" Button
+    t =   257.69s     Check for interrupting elements affecting "play.fill" Button
+    t =   257.79s     Synthesize event
+    t =   257.80s         Find the "play.fill" Button
+    t =   257.92s         Find the "play.fill" Button
+    t =   258.07s         Find the "play.fill" Button
+    t =   258.51s     Wait for com.obamna1234.sevbify to idle
+    t =   264.92s Added attachment named 'playing_playlist'
+    t =   264.92s Get number of matches for: Elements matching predicate 'label == "Golden Hour Drive"'
+    t =   265.19s Checking existence of `StaticText (Element at index 0)`
+    t =   265.32s Checking existence of `StaticText (Element at index 1)`
+    t =   265.44s Find the StaticText (Element at index 1)
+    t =   265.67s Find the StaticText (Element at index 0)
+    t =   265.81s Tap "Golden Hour Drive" StaticText[0.50, 0.50]
+    t =   265.81s     Wait for com.obamna1234.sevbify to idle
+    t =   265.81s     Find the "Golden Hour Drive" StaticText
+    t =   265.93s     Check for interrupting elements affecting "Golden Hour Drive" StaticText
+    t =   266.17s     Synthesize event
+    t =   266.18s         Find the "Golden Hour Drive" StaticText
+    t =   266.33s         Find the "Golden Hour Drive" StaticText
+    t =   266.44s         Find the "Golden Hour Drive" StaticText
+    t =   266.95s     Wait for com.obamna1234.sevbify to idle
+    t =   272.75s Added attachment named 'nowplaying_b'
+    t =   272.76s Checking existence of `"Close" Button`
+    t =   273.39s Find the "Close" Button
+    t =   273.89s Tap "chevron.down" Button[0.50, 0.50]
+    t =   273.89s     Wait for com.obamna1234.sevbify to idle
+    t =   273.91s     Find the "chevron.down" Button
+    t =   274.29s     Check for interrupting elements affecting "chevron.down" Button
+    t =   274.66s     Synthesize event
+    t =   274.67s         Find the "chevron.down" Button
+    t =   274.90s         Find the "chevron.down" Button
+    t =   275.25s         Find the "chevron.down" Button
+    t =   275.73s     Wait for com.obamna1234.sevbify to idle
+    t =   277.20s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   277.32s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   277.41s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   278.06s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   278.16s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   278.23s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   278.80s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   279.05s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   279.17s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   279.75s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   279.86s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   280.13s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   280.84s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   280.98s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   281.14s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   281.75s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   281.91s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   282.05s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   282.69s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   282.80s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   282.89s Get number of matches for: Elements matching predicate 'label == "Add to Liked Songs" OR identifier == "Add to Liked Songs" OR label BEGINSWITH "Add to Liked Songs,"'
+    t =   283.54s Get number of matches for: Elements matching predicate 'label == "Saved in…" OR identifier == "Saved in…" OR label BEGINSWITH "Saved in…,"'
+    t =   283.67s Checking existence of `Button (Element at index 0)`
+    t =   283.76s Find the Button (Element at index 0)
+    t =   283.88s Tap "checkmark.circle.fill" Button[0.50, 0.50]
+    t =   283.88s     Wait for com.obamna1234.sevbify to idle
+    t =   283.89s     Find the "checkmark.circle.fill" Button
+    t =   284.09s     Check for interrupting elements affecting "checkmark.circle.fill" Button
+    t =   284.23s     Synthesize event
+    t =   284.24s         Find the "checkmark.circle.fill" Button
+    t =   284.36s         Find the "checkmark.circle.fill" Button
+    t =   284.60s         Find the "checkmark.circle.fill" Button
+    t =   285.03s     Wait for com.obamna1234.sevbify to idle
+    t =   289.46s Added attachment named 'saved_b'
+    t =   289.46s Get number of matches for: Elements matching predicate 'label == "Done" OR identifier == "Done" OR label BEGINSWITH "Done,"'
+    t =   289.66s Checking existence of `Button (Element at index 0)`
+    t =   289.84s Find the Button (Element at index 0)
+    t =   290.10s Tap "Done" Button[0.50, 0.50]
+    t =   290.10s     Wait for com.obamna1234.sevbify to idle
+    t =   290.11s     Find the "Done" Button
+    t =   290.25s     Check for interrupting elements affecting "Done" Button
+    t =   290.38s     Synthesize event
+    t =   290.39s         Find the "Done" Button
+    t =   290.66s         Find the "Done" Button
+    t =   290.85s         Find the "Done" Button
+    t =   291.36s     Wait for com.obamna1234.sevbify to idle
+    t =   292.92s Get number of matches for: Elements matching predicate 'label == "Golden Hour Drive"'
+    t =   293.01s Checking existence of `StaticText (Element at index 0)`
+    t =   293.14s Checking existence of `StaticText (Element at index 1)`
+    t =   293.21s Find the StaticText (Element at index 1)
+    t =   293.30s Find the StaticText (Element at index 0)
+    t =   293.39s Tap "Golden Hour Drive" StaticText[0.50, 0.50]
+    t =   293.39s     Wait for com.obamna1234.sevbify to idle
+    t =   293.39s     Find the "Golden Hour Drive" StaticText
+    t =   293.57s     Check for interrupting elements affecting "Golden Hour Drive" StaticText
+    t =   293.64s     Synthesize event
+    t =   293.65s         Find the "Golden Hour Drive" StaticText
+    t =   293.74s         Find the "Golden Hour Drive" StaticText
+    t =   293.83s         Find the "Golden Hour Drive" StaticText
+    t =   294.20s     Wait for com.obamna1234.sevbify to idle
+    t =   330.69s Get number of matches for: Elements matching predicate 'label == "Next" OR identifier == "Next" OR label BEGINSWITH "Next,"'
+    t =   330.85s Checking existence of `Button (Element at index 0)`
+    t =   330.95s Find the Button (Element at index 0)
+    t =   331.25s Tap "forward.end.fill" Button[0.50, 0.50]
+    t =   331.25s     Wait for com.obamna1234.sevbify to idle
+    t =   331.26s     Find the "forward.end.fill" Button
+    t =   331.37s     Check for interrupting elements affecting "forward.end.fill" Button
+    t =   331.62s     Synthesize event
+    t =   331.62s         Find the "forward.end.fill" Button
+    t =   331.77s         Find the "forward.end.fill" Button
+    t =   331.88s         Find the "forward.end.fill" Button
+    t =   332.47s     Wait for com.obamna1234.sevbify to idle
+    t =   368.77s Get number of matches for: Elements matching predicate 'label == "Next" OR identifier == "Next" OR label BEGINSWITH "Next,"'
+    t =   368.97s Checking existence of `Button (Element at index 0)`
+    t =   369.17s Find the Button (Element at index 0)
+    t =   369.34s Tap "forward.end.fill" Button[0.50, 0.50]
+    t =   369.34s     Wait for com.obamna1234.sevbify to idle
+    t =   369.34s     Find the "forward.end.fill" Button
+    t =   369.46s     Check for interrupting elements affecting "forward.end.fill" Button
+    t =   369.72s     Synthesize event
+    t =   369.72s         Find the "forward.end.fill" Button
+    t =   369.88s         Find the "forward.end.fill" Button
+    t =   370.16s         Find the "forward.end.fill" Button
+    t =   370.68s     Wait for com.obamna1234.sevbify to idle
+    t =   406.96s Get number of matches for: Elements matching predicate 'label == "Next" OR identifier == "Next" OR label BEGINSWITH "Next,"'
+    t =   407.27s Checking existence of `Button (Element at index 0)`
+    t =   407.50s Find the Button (Element at index 0)
+    t =   407.61s Tap "forward.end.fill" Button[0.50, 0.50]
+    t =   407.61s     Wait for com.obamna1234.sevbify to idle
+    t =   407.61s     Find the "forward.end.fill" Button
+    t =   407.73s     Check for interrupting elements affecting "forward.end.fill" Button
+    t =   407.93s     Synthesize event
+    t =   407.93s         Find the "forward.end.fill" Button
+    t =   408.04s         Find the "forward.end.fill" Button
+    t =   408.13s         Find the "forward.end.fill" Button
+    t =   408.59s     Wait for com.obamna1234.sevbify to idle
+    t =   444.77s Get number of matches for: Elements matching predicate 'label == "Next" OR identifier == "Next" OR label BEGINSWITH "Next,"'
+    t =   445.15s Checking existence of `Button (Element at index 0)`
+    t =   445.44s Find the Button (Element at index 0)
+    t =   445.77s Tap "forward.end.fill" Button[0.50, 0.50]
+    t =   445.77s     Wait for com.obamna1234.sevbify to idle
+    t =   445.77s     Find the "forward.end.fill" Button
+    t =   445.93s     Check for interrupting elements affecting "forward.end.fill" Button
+    t =   446.27s     Synthesize event
+    t =   446.28s         Find the "forward.end.fill" Button
+    t =   446.43s         Find the "forward.end.fill" Button
+    t =   446.68s         Find the "forward.end.fill" Button
+    t =   447.29s     Wait for com.obamna1234.sevbify to idle
+    t =   483.76s Get number of matches for: Elements matching predicate 'label == "Next" OR identifier == "Next" OR label BEGINSWITH "Next,"'
+    t =   484.02s Checking existence of `Button (Element at index 0)`
+    t =   484.35s Find the Button (Element at index 0)
+    t =   484.74s Tap "forward.end.fill" Button[0.50, 0.50]
+    t =   484.74s     Wait for com.obamna1234.sevbify to idle
+    t =   484.74s     Find the "forward.end.fill" Button
+    t =   484.90s     Check for interrupting elements affecting "forward.end.fill" Button
+    t =   485.22s     Synthesize event
+    t =   485.23s         Find the "forward.end.fill" Button
+    t =   485.76s         Find the "forward.end.fill" Button
+    t =   485.92s         Find the "forward.end.fill" Button
+    t =   486.66s     Wait for com.obamna1234.sevbify to idle
+    t =   523.16s Get number of matches for: Elements matching predicate 'label == "Next" OR identifier == "Next" OR label BEGINSWITH "Next,"'
+    t =   523.39s Checking existence of `Button (Element at index 0)`
+    t =   523.63s Find the Button (Element at index 0)
+    t =   523.95s Tap "forward.end.fill" Button[0.50, 0.50]
+    t =   523.95s     Wait for com.obamna1234.sevbify to idle
+    t =   523.95s     Find the "forward.end.fill" Button
+    t =   524.25s     Check for interrupting elements affecting "forward.end.fill" Button
+    t =   524.45s     Synthesize event
+    t =   524.45s         Find the "forward.end.fill" Button
+    t =   524.58s         Find the "forward.end.fill" Button
+    t =   524.90s         Find the "forward.end.fill" Button
+    t =   525.37s     Wait for com.obamna1234.sevbify to idle
+    t =   526.91s Checking existence of `"Close" Button`
+    t =   527.10s Find the "Close" Button
+    t =   527.35s Tap "chevron.down" Button[0.50, 0.50]
+    t =   527.35s     Wait for com.obamna1234.sevbify to idle
+    t =   527.35s     Find the "chevron.down" Button
+    t =   527.51s     Check for interrupting elements affecting "chevron.down" Button
+    t =   527.77s     Synthesize event
+    t =   527.78s         Find the "chevron.down" Button
+    t =   527.91s         Find the "chevron.down" Button
+    t =   528.26s         Find the "chevron.down" Button
+    t =   528.73s     Wait for com.obamna1234.sevbify to idle
+    t =   530.29s Waiting 4.0s for "Home" Button to exist
+    t =   531.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Home" Button`
+    t =   531.35s         Checking existence of `"Home" Button`
+    t =   531.46s Tap "Home" Button[0.50, 0.50]
+    t =   531.46s     Wait for com.obamna1234.sevbify to idle
+    t =   531.46s     Find the "Home" Button
+    t =   531.92s     Check for interrupting elements affecting "house.fill" Button
+    t =   532.22s     Synthesize event
+    t =   532.23s         Find the "house.fill" Button
+    t =   532.37s         Find the "house.fill" Button
+    t =   532.51s         Find the "house.fill" Button
+    t =   532.91s     Wait for com.obamna1234.sevbify to idle
+    t =   537.26s Added attachment named 'home'
+    t =   537.26s Waiting 1.0s for Any (First Match) to exist
+    t =   538.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   538.26s         Checking existence of `Any (First Match)`
+    t =   538.56s         Capturing element debug description
+    t =   538.57s     Checking existence of `Any (First Match)`
+    t =   538.97s Collecting debug information to assist test failure triage
+    t =   538.97s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =   539.30s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =   539.30s     Wait for com.obamna1234.sevbify to idle
+    t =   539.31s     Find the Target Application 'com.obamna1234.sevbify'
+    t =   539.37s     Check for interrupting elements affecting "Sevbify" Application
+    t =   539.44s     Synthesize event
+    t =   539.89s     Wait for com.obamna1234.sevbify to idle
+    t =   542.34s Waiting 1.0s for Any (First Match) to exist
+    t =   543.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   543.35s         Checking existence of `Any (First Match)`
+    t =   543.64s         Capturing element debug description
+    t =   543.64s     Checking existence of `Any (First Match)`
+    t =   544.14s Collecting debug information to assist test failure triage
+    t =   544.14s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =   544.47s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =   544.47s     Wait for com.obamna1234.sevbify to idle
+    t =   544.48s     Find the Target Application 'com.obamna1234.sevbify'
+    t =   544.54s     Check for interrupting elements affecting "Sevbify" Application
+    t =   544.62s     Synthesize event
+    t =   545.15s     Wait for com.obamna1234.sevbify to idle
+    t =   545.77s Waiting 1.0s for Any (First Match) to exist
+    t =   546.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   546.79s         Checking existence of `Any (First Match)`
+    t =   547.10s         Capturing element debug description
+    t =   547.11s     Checking existence of `Any (First Match)`
+    t =   547.59s Collecting debug information to assist test failure triage
+    t =   547.59s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =   547.74s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =   547.74s     Wait for com.obamna1234.sevbify to idle
+    t =   547.76s     Find the Target Application 'com.obamna1234.sevbify'
+    t =   547.85s     Check for interrupting elements affecting "Sevbify" Application
+    t =   547.92s     Synthesize event
+    t =   548.35s     Wait for com.obamna1234.sevbify to idle
+    t =   548.84s Waiting 1.0s for Any (First Match) to exist
+    t =   549.84s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   549.85s         Checking existence of `Any (First Match)`
+    t =   550.13s         Capturing element debug description
+    t =   550.13s     Checking existence of `Any (First Match)`
+    t =   550.50s Collecting debug information to assist test failure triage
+    t =   550.50s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =   550.64s Waiting 4.0s for "Your Library" Button to exist
+    t =   551.69s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =   551.69s         Checking existence of `"Your Library" Button`
+    t =   551.77s Tap "Your Library" Button[0.50, 0.50]
+    t =   551.77s     Wait for com.obamna1234.sevbify to idle
+    t =   551.78s     Find the "Your Library" Button
+    t =   551.83s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =   551.88s     Synthesize event
+    t =   551.90s         Find the "books.vertical.fill" Button
+    t =   551.97s         Find the "books.vertical.fill" Button
+    t =   552.02s         Find the "books.vertical.fill" Button
+    t =   552.37s     Wait for com.obamna1234.sevbify to idle
+    t =   555.51s Checking existence of `"Create" Button`
+    t =   555.68s Checking existence of `Button (Element at index 0)`
+    t =   555.81s Find the Button (Element at index 0)
+    t =   555.93s Find the "BackButton" Button
+    t =   556.03s Tap "BackButton" Button[0.50, 0.50]
+    t =   556.03s     Wait for com.obamna1234.sevbify to idle
+    t =   556.03s     Find the "BackButton" Button
+    t =   556.26s     Check for interrupting elements affecting "BackButton" Button
+    t =   556.43s     Synthesize event
+    t =   556.44s         Find the "BackButton" Button
+    t =   556.55s         Find the "BackButton" Button
+    t =   556.75s         Find the "BackButton" Button
+    t =   557.19s     Wait for com.obamna1234.sevbify to idle
+    t =   559.34s Checking existence of `"Create" Button`
+    t =   559.48s Find the "Create" Button
+    t =   559.60s Get number of matches for: Elements matching predicate 'label == "Create" OR identifier == "Create" OR label BEGINSWITH "Create,"'
+    t =   559.73s Checking existence of `Button (Element at index 0)`
+    t =   559.90s Find the Button (Element at index 0)
+    t =   560.04s Tap "Create" Button[0.50, 0.50]
+    t =   560.04s     Wait for com.obamna1234.sevbify to idle
+    t =   560.04s     Find the "Create" Button
+    t =   560.22s     Check for interrupting elements affecting "Create" Button
+    t =   560.33s     Synthesize event
+    t =   560.34s         Find the "Create" Button
+    t =   560.44s         Find the "Create" Button
+    t =   560.56s         Find the "Create" Button
+    t =   561.03s     Wait for com.obamna1234.sevbify to idle
+    t =   621.09s App animations complete notification not received, will attempt to continue.
+    t =   622.13s Get number of matches for: Elements matching predicate 'label == "Import a playlist"'
+    t =   623.11s Checking existence of `Button (Element at index 0)`
+    t =   623.62s Find the Button (Element at index 0)
+    t =   624.40s Find the Target Application 'com.obamna1234.sevbify'
+    t =   624.57s Find the "link" Button
+    t =   625.00s Find the "link" Button
+    t =   625.37s Tap "link" Button[0.50, 0.50]
+    t =   625.37s     Wait for com.obamna1234.sevbify to idle
+    t =   685.43s App animations complete notification not received, will attempt to continue.
+    t =   685.44s     Find the "link" Button
+    t =   686.20s     Check for interrupting elements affecting "link" Button
+    t =   686.67s     Synthesize event
+    t =   686.68s         Find the "link" Button
+    t =   686.84s         Find the "link" Button
+    t =   687.16s         Find the "link" Button
+    t =   687.59s     Wait for com.obamna1234.sevbify to idle
+    t =   690.11s Waiting 5.0s for TextField (First Match) to exist
+    t =   691.14s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =   691.15s         Checking existence of `TextField (First Match)`
+    t =   691.31s Tap TextField (First Match)[0.50, 0.50]
+    t =   691.31s     Wait for com.obamna1234.sevbify to idle
+    t =   691.31s     Find the TextField (First Match)
+    t =   691.57s     Check for interrupting elements affecting "https://open.spotify.com/playlist/…" TextField
+    t =   691.64s     Synthesize event
+    t =   691.64s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   691.82s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   692.05s         Find the "https://open.spotify.com/playlist/…" TextField
+    t =   692.49s     Wait for com.obamna1234.sevbify to idle
+    t =   693.38s Type 'https://www.deezer...' into "https://open.spotify.com/playlist/…" TextField
+    t =   693.38s     Wait for com.obamna1234.sevbify to idle
+    t =   693.40s     Find the "https://open.spotify.com/playlist/…" TextField
+    t =   694.07s     Check for interrupting elements affecting "https://open.spotify.com/playlist/…" TextField
+    t =   694.23s     Synthesize event
+    t =   695.15s     Wait for com.obamna1234.sevbify to idle
+    t =   698.60s Added attachment named 'import_a'
+    t =   698.60s Checking existence of `"Import" Button`
+    t =   698.75s Find the "Import" Button
+    t =   699.17s Checking existence of `"Import" Button`
+    t =   699.29s Find the "Import" Button
+    t =   699.57s Checking existence of `"Import" Button`
+    t =   699.68s Find the "Import" Button
+    t =   699.94s Checking existence of `"Import" Button`
+    t =   700.22s Find the "Import" Button
+    t =   700.33s Checking existence of `"Import" Button`
+    t =   700.48s Find the "Import" Button
+    t =   700.74s Tap "Import" Button[0.50, 0.50]
+    t =   700.74s     Wait for com.obamna1234.sevbify to idle
+    t =   700.75s     Find the "Import" Button
+    t =   700.87s     Check for interrupting elements affecting "Import" Button
+    t =   701.14s     Synthesize event
+    t =   701.16s         Find the "Import" Button
+    t =   701.37s         Find the "Import" Button
+    t =   701.76s         Find the "Import" Button
+    t =   702.15s     Wait for com.obamna1234.sevbify to idle
+    t =   713.75s Added attachment named 'import_b'
+    t =   713.75s Waiting 4.0s for "Your Library" Button to exist
+    t =   714.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =   714.82s         Checking existence of `"Your Library" Button`
+    t =   715.12s Tap "Your Library" Button[0.50, 0.50]
+    t =   715.13s     Wait for com.obamna1234.sevbify to idle
+    t =   715.13s     Find the "Your Library" Button
+    t =   715.27s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =   715.40s     Synthesize event
+    t =   715.40s         Find the "books.vertical.fill" Button
+    t =   715.65s         Find the "books.vertical.fill" Button
+    t =   715.80s         Find the "books.vertical.fill" Button
+    t =   716.41s     Wait for com.obamna1234.sevbify to idle
+    t =   718.91s Checking existence of `"Create" Button`
+    t =   719.17s Find the "Create" Button
+    t =   719.39s Get number of matches for: Elements matching predicate 'label == "Settings" OR identifier == "Settings" OR label BEGINSWITH "Settings,"'
+    t =   719.55s Checking existence of `Button (Element at index 0)`
+    t =   719.71s Find the Button (Element at index 0)
+    t =   719.89s Tap "gearshape" Button[0.50, 0.50]
+    t =   719.89s     Wait for com.obamna1234.sevbify to idle
+    t =   719.89s     Find the "gearshape" Button
+    t =   720.10s     Check for interrupting elements affecting "gearshape" Button
+    t =   720.21s     Synthesize event
+    t =   720.21s         Find the "gearshape" Button
+    t =   720.33s         Find the "gearshape" Button
+    t =   720.55s         Find the "gearshape" Button
+    t =   721.18s     Wait for com.obamna1234.sevbify to idle
+    t =   724.98s Waiting 1.0s for Any (First Match) to exist
+    t =   725.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   725.99s         Checking existence of `Any (First Match)`
+    t =   726.29s         Capturing element debug description
+    t =   726.30s     Checking existence of `Any (First Match)`
+    t =   727.08s Collecting debug information to assist test failure triage
+    t =   727.08s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =   727.36s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =   727.36s     Wait for com.obamna1234.sevbify to idle
+    t =   727.37s     Find the Target Application 'com.obamna1234.sevbify'
+    t =   727.63s     Check for interrupting elements affecting "Sevbify" Application
+    t =   727.74s     Synthesize event
+    t =   728.17s     Wait for com.obamna1234.sevbify to idle
+    t =   728.94s Waiting 1.0s for Any (First Match) to exist
+    t =   729.94s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   729.95s         Checking existence of `Any (First Match)`
+    t =   730.25s         Capturing element debug description
+    t =   730.25s     Checking existence of `Any (First Match)`
+    t =   730.89s Collecting debug information to assist test failure triage
+    t =   730.89s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =   731.29s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =   731.29s     Wait for com.obamna1234.sevbify to idle
+    t =   731.29s     Find the Target Application 'com.obamna1234.sevbify'
+    t =   731.36s     Check for interrupting elements affecting "Sevbify" Application
+    t =   731.53s     Synthesize event
+    t =   731.96s     Wait for com.obamna1234.sevbify to idle
+    t =   732.64s Waiting 1.0s for Any (First Match) to exist
+    t =   733.65s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   733.65s         Checking existence of `Any (First Match)`
+    t =   733.95s         Capturing element debug description
+    t =   733.95s     Checking existence of `Any (First Match)`
+    t =   734.27s Collecting debug information to assist test failure triage
+    t =   734.27s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =   734.62s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =   734.62s     Wait for com.obamna1234.sevbify to idle
+    t =   734.63s     Find the Target Application 'com.obamna1234.sevbify'
+    t =   734.70s     Check for interrupting elements affecting "Sevbify" Application
+    t =   734.84s     Synthesize event
+    t =   735.26s     Wait for com.obamna1234.sevbify to idle
+    t =   736.10s Waiting 1.0s for Any (First Match) to exist
+    t =   737.11s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   737.11s         Checking existence of `Any (First Match)`
+    t =   737.41s         Capturing element debug description
+    t =   737.42s     Checking existence of `Any (First Match)`
+    t =   738.32s Collecting debug information to assist test failure triage
+    t =   738.32s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =   738.57s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =   738.57s     Wait for com.obamna1234.sevbify to idle
+    t =   738.62s     Find the Target Application 'com.obamna1234.sevbify'
+    t =   738.68s     Check for interrupting elements affecting "Sevbify" Application
+    t =   738.80s     Synthesize event
+    t =   739.23s     Wait for com.obamna1234.sevbify to idle
+    t =   739.98s Waiting 3.0s for "Show where playlists came from" Switch to exist
+    t =   741.04s     Checking `Expect predicate `existsNoRetry == 1` for object "Show where playlists came from" Switch`
+    t =   741.04s         Checking existence of `"Show where playlists came from" Switch`
+    t =   741.20s         Capturing element debug description
+    t =   742.04s     Checking `Expect predicate `existsNoRetry == 1` for object "Show where playlists came from" Switch`
+    t =   742.04s         Checking existence of `"Show where playlists came from" Switch`
+    t =   742.21s         Capturing element debug description
+    t =   742.99s     Checking `Expect predicate `existsNoRetry == 1` for object "Show where playlists came from" Switch`
+    t =   742.99s         Checking existence of `"Show where playlists came from" Switch`
+    t =   743.07s         Capturing element debug description
+    t =   743.07s     Checking existence of `"Show where playlists came from" Switch`
+    t =   743.17s Collecting debug information to assist test failure triage
+    t =   743.17s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =   743.35s Waiting 4.0s for "Your Library" Button to exist
+    t =   744.38s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =   744.38s         Checking existence of `"Your Library" Button`
+    t =   744.54s Tap "Your Library" Button[0.50, 0.50]
+    t =   744.54s     Wait for com.obamna1234.sevbify to idle
+    t =   744.62s     Find the "Your Library" Button
+    t =   744.77s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =   744.90s     Found 1 interrupting element:
+    t =   744.90s         Find the "A fix for YouTube may be available" Alert
+    t =   745.09s "A fix for YouTube may be available" Alert from Target Application 'com.obamna1234.sevbify'
+    t =   745.09s     Invoking UI interruption monitors for "A fix for YouTube may be available" Alert from Target Application 'com.obamna1234.sevbify'
+    t =   745.09s         Find the "A fix for YouTube may be available" Alert
+    t =   745.16s         Checking existence of `Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')`
+    t =   745.25s         Checking existence of `Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')`
+    t =   745.36s Default interruption handler attempting to dismiss alert by tapping Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"').
+    t =   745.36s         Tap Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')
+    t =   745.36s             Wait for com.obamna1234.sevbify to idle
+    t =   745.36s             Find the Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')
+    t =   745.56s             Check for interrupting elements affecting "Not now" Button
+    t =   745.67s             Synthesize event
+    t =   745.99s             Wait for com.obamna1234.sevbify to idle
+    t =   746.76s         Waiting 1.0s for Alert to not exist
+    t =   747.77s             Checking `Expect predicate `existsNoRetry == 0` for object Alert`
+    t =   747.77s                 Checking existence of `Alert`
+    t =   747.83s             Checking existence of `Alert`
+    t =   747.88s         Verifying handling...
+    t =   748.01s Confirmed successful handling of interrupting element
+    t =   748.10s     Synthesize event
+    t =   748.17s         Find the "books.vertical.fill" Button
+    t =   748.29s         Find the "books.vertical.fill" Button
+    t =   748.41s         Find the "books.vertical.fill" Button
+    t =   748.93s     Wait for com.obamna1234.sevbify to idle
+    t =   751.38s Checking existence of `"Create" Button`
+    t =   751.58s Find the "Create" Button
+    t =   753.99s Added attachment named 'origins_a'
+    t =   753.99s Waiting 4.0s for "Your Library" Button to exist
+    t =   755.05s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =   755.05s         Checking existence of `"Your Library" Button`
+    t =   755.21s Tap "Your Library" Button[0.50, 0.50]
+    t =   755.21s     Wait for com.obamna1234.sevbify to idle
+    t =   755.21s     Find the "Your Library" Button
+    t =   755.33s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =   755.54s     Synthesize event
+    t =   755.57s         Find the "books.vertical.fill" Button
+    t =   755.68s         Find the "books.vertical.fill" Button
+    t =   755.79s         Find the "books.vertical.fill" Button
+    t =   756.22s     Wait for com.obamna1234.sevbify to idle
+    t =   758.91s Checking existence of `"Create" Button`
+    t =   759.09s Find the "Create" Button
+    t =   759.29s Get number of matches for: Elements matching predicate 'label == "Downloaded" OR identifier == "Downloaded" OR label BEGINSWITH "Downloaded,"'
+    t =   759.38s Checking existence of `Button (Element at index 0)`
+    t =   759.55s Find the Button (Element at index 0)
+    t =   759.66s Tap "Downloaded" Button[0.50, 0.50]
+    t =   759.66s     Wait for com.obamna1234.sevbify to idle
+    t =   759.66s     Find the "Downloaded" Button
+    t =   759.75s     Check for interrupting elements affecting "Downloaded" Button
+    t =   759.84s     Synthesize event
+    t =   759.86s         Find the "Downloaded" Button
+    t =   760.05s         Find the "Downloaded" Button
+    t =   760.17s         Find the "Downloaded" Button
+    t =   760.55s     Wait for com.obamna1234.sevbify to idle
+    t =   763.24s Added attachment named 'offline_a'
+    t =   763.25s Get number of matches for: Elements matching predicate 'label == "Downloaded" OR identifier == "Downloaded" OR label BEGINSWITH "Downloaded,"'
+    t =   763.37s Checking existence of `Button (Element at index 0)`
+    t =   763.50s Find the Button (Element at index 0)
+    t =   763.67s Tap "Downloaded" Button[0.50, 0.50]
+    t =   763.67s     Wait for com.obamna1234.sevbify to idle
+    t =   763.67s     Find the "Downloaded" Button
+    t =   763.78s     Check for interrupting elements affecting "Downloaded" Button
+    t =   763.90s     Synthesize event
+    t =   763.92s         Find the "Downloaded" Button
+    t =   764.12s         Find the "Downloaded" Button
+    t =   764.26s         Find the "Downloaded" Button
+    t =   764.65s     Wait for com.obamna1234.sevbify to idle
+    t =   765.66s Waiting 4.0s for "Your Library" Button to exist
+    t =   766.70s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =   766.70s         Checking existence of `"Your Library" Button`
+    t =   766.79s Tap "Your Library" Button[0.50, 0.50]
+    t =   766.79s     Wait for com.obamna1234.sevbify to idle
+    t =   766.79s     Find the "Your Library" Button
+    t =   766.91s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =   767.12s     Synthesize event
+    t =   767.14s         Find the "books.vertical.fill" Button
+    t =   767.27s         Find the "books.vertical.fill" Button
+    t =   767.40s         Find the "books.vertical.fill" Button
+    t =   767.92s     Wait for com.obamna1234.sevbify to idle
+    t =   769.76s Checking existence of `"Create" Button`
+    t =   769.90s Find the "Create" Button
+    t =   770.15s Get number of matches for: Elements matching predicate 'label == "Chill Evenings" OR identifier == "Chill Evenings" OR label BEGINSWITH "Chill Evenings,"'
+    t =   770.26s Checking existence of `Button (Element at index 0)`
+    t =   770.38s Find the Button (Element at index 0)
+    t =   770.61s Tap "Chill Evenings, Playlist • 6 songs" Button[0.50, 0.50]
+    t =   770.61s     Wait for com.obamna1234.sevbify to idle
+    t =   770.61s     Find the "Chill Evenings, Playlist • 6 songs" Button
+    t =   770.72s     Check for interrupting elements affecting "Chill Evenings, Playlist • 6 songs" Button
+    t =   770.81s     Synthesize event
+    t =   770.83s         Find the "Chill Evenings, Playlist • 6 songs" Button
+    t =   771.02s         Find the "Chill Evenings, Playlist • 6 songs" Button
+    t =   771.14s         Find the "Chill Evenings, Playlist • 6 songs" Button
+    t =   771.55s     Wait for com.obamna1234.sevbify to idle
+    t =   774.14s Get number of matches for: Elements matching predicate 'label == "More" OR identifier == "More" OR label BEGINSWITH "More,"'
+    t =   774.27s Checking existence of `Button (Element at index 0)`
+    t =   774.38s Find the Button (Element at index 0)
+    t =   774.59s Tap "More" Button[0.50, 0.50]
+    t =   774.59s     Wait for com.obamna1234.sevbify to idle
+    t =   774.59s     Find the "More" Button
+    t =   774.69s     Check for interrupting elements affecting "More" Button
+    t =   774.78s     Synthesize event
+    t =   774.79s         Find the "More" Button
+    t =   774.89s         Find the "More" Button
+    t =   775.07s         Find the "More" Button
+    t =   775.50s     Wait for com.obamna1234.sevbify to idle
+    t =   835.54s App animations complete notification not received, will attempt to continue.
+    t =   836.58s Get number of matches for: Elements matching predicate 'label == "Sort by energy…"'
+    t =   836.97s Checking existence of `Button (Element at index 0)`
+    t =   837.28s Find the Button (Element at index 0)
+    t =   837.48s Find the Target Application 'com.obamna1234.sevbify'
+    t =   837.75s Find the "water.waves" Button
+    t =   837.89s Find the "water.waves" Button
+    t =   838.24s Tap "water.waves" Button[0.50, 0.50]
+    t =   838.24s     Wait for com.obamna1234.sevbify to idle
+    t =   898.28s App animations complete notification not received, will attempt to continue.
+    t =   898.28s     Find the "water.waves" Button
+    t =   898.63s     Check for interrupting elements affecting "water.waves" Button
+    t =   898.97s     Synthesize event
+    t =   899.06s         Find the "water.waves" Button
+    t =   899.35s         Find the "water.waves" Button
+    t =   899.69s         Find the "water.waves" Button
+    t =   900.09s     Wait for com.obamna1234.sevbify to idle
+    t =   905.27s Added attachment named 'energy_a'
+    t =   905.27s Get number of matches for: Elements matching predicate 'label == "Create sorted playlist" OR identifier == "Create sorted playlist" OR label BEGINSWITH "Create sorted playlist,"'
+    t =   905.40s Checking existence of `Button (Element at index 0)`
+    t =   905.58s Find the Button (Element at index 0)
+    t =   905.78s Tap "Create sorted playlist" Button[0.50, 0.50]
+    t =   905.78s     Wait for com.obamna1234.sevbify to idle
+    t =   905.78s     Find the "Create sorted playlist" Button
+    t =   905.88s     Check for interrupting elements affecting "Create sorted playlist" Button
+    t =   906.04s     Synthesize event
+    t =   906.08s         Find the "Create sorted playlist" Button
+    t =   906.27s         Find the "Create sorted playlist" Button
+    t =   906.51s         Find the "Create sorted playlist" Button
+    t =   907.05s     Wait for com.obamna1234.sevbify to idle
+    t =   908.34s Waiting 15.0s for Any (First Match) to exist
+    t =   909.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   909.42s         Checking existence of `Any (First Match)`
+    t =   911.82s Added attachment named 'energy_ask'
+    t =   911.83s Get number of matches for: Elements matching predicate 'label == "Measure now" OR identifier == "Measure now" OR label BEGINSWITH "Measure now,"'
+    t =   912.12s Checking existence of `Button (Element at index 0)`
+    t =   912.45s Find the Button (Element at index 0)
+    t =   912.74s Tap "Measure now" Button[0.50, 0.50]
+    t =   912.74s     Wait for com.obamna1234.sevbify to idle
+    t =   912.74s     Find the "Measure now" Button
+    t =   912.93s     Check for interrupting elements affecting "Measure now" Button
+    t =   913.26s     Synthesize event
+    t =   913.27s         Find the "Measure now" Button
+    t =   913.43s         Find the "Measure now" Button
+    t =   913.61s         Find the "Measure now" Button
+    t =   914.32s     Wait for com.obamna1234.sevbify to idle
+    t =   922.25s Added attachment named 'energy_running'
+    t =   922.26s Waiting 150.0s for Any (First Match) to exist
+    t =   923.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   923.32s         Checking existence of `Any (First Match)`
+    t =   923.70s         Capturing element debug description
+    t =   924.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   924.34s         Checking existence of `Any (First Match)`
+    t =   924.69s         Capturing element debug description
+    t =   925.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   925.31s         Checking existence of `Any (First Match)`
+    t =   925.63s         Capturing element debug description
+    t =   926.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   926.27s         Checking existence of `Any (First Match)`
+    t =   926.70s         Capturing element debug description
+    t =   927.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   927.33s         Checking existence of `Any (First Match)`
+    t =   927.80s         Capturing element debug description
+    t =   928.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   928.33s         Checking existence of `Any (First Match)`
+    t =   928.87s         Capturing element debug description
+    t =   929.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   929.28s         Checking existence of `Any (First Match)`
+    t =   929.69s         Capturing element debug description
+    t =   930.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   930.31s         Checking existence of `Any (First Match)`
+    t =   930.69s         Capturing element debug description
+    t =   931.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   931.30s         Checking existence of `Any (First Match)`
+    t =   931.83s         Capturing element debug description
+    t =   932.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   932.35s         Checking existence of `Any (First Match)`
+    t =   932.85s         Capturing element debug description
+    t =   933.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   933.26s         Checking existence of `Any (First Match)`
+    t =   933.75s         Capturing element debug description
+    t =   934.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   934.26s         Checking existence of `Any (First Match)`
+    t =   934.87s         Capturing element debug description
+    t =   935.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   935.27s         Checking existence of `Any (First Match)`
+    t =   935.85s         Capturing element debug description
+    t =   936.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   936.26s         Checking existence of `Any (First Match)`
+    t =   936.72s         Capturing element debug description
+    t =   937.34s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   937.34s         Checking existence of `Any (First Match)`
+    t =   937.73s         Capturing element debug description
+    t =   938.34s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   938.34s         Checking existence of `Any (First Match)`
+    t =   939.04s         Capturing element debug description
+    t =   939.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   939.33s         Checking existence of `Any (First Match)`
+    t =   939.72s         Capturing element debug description
+    t =   940.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   940.35s         Checking existence of `Any (First Match)`
+    t =   940.73s         Capturing element debug description
+    t =   941.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   941.35s         Checking existence of `Any (First Match)`
+    t =   941.71s         Capturing element debug description
+    t =   942.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   942.33s         Checking existence of `Any (First Match)`
+    t =   943.00s         Capturing element debug description
+    t =   943.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   943.30s         Checking existence of `Any (First Match)`
+    t =   943.71s         Capturing element debug description
+    t =   944.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   944.33s         Checking existence of `Any (First Match)`
+    t =   944.75s         Capturing element debug description
+    t =   945.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   945.26s         Checking existence of `Any (First Match)`
+    t =   945.65s         Capturing element debug description
+    t =   946.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   946.29s         Checking existence of `Any (First Match)`
+    t =   946.72s         Capturing element debug description
+    t =   947.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   947.33s         Checking existence of `Any (First Match)`
+    t =   948.11s         Capturing element debug description
+    t =   948.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   948.31s         Checking existence of `Any (First Match)`
+    t =   948.92s         Capturing element debug description
+    t =   949.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   949.29s         Checking existence of `Any (First Match)`
+    t =   949.98s         Capturing element debug description
+    t =   950.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   950.29s         Checking existence of `Any (First Match)`
+    t =   950.83s         Capturing element debug description
+    t =   951.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   951.33s         Checking existence of `Any (First Match)`
+    t =   951.72s         Capturing element debug description
+    t =   952.34s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   952.34s         Checking existence of `Any (First Match)`
+    t =   952.74s         Capturing element debug description
+    t =   953.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   953.26s         Checking existence of `Any (First Match)`
+    t =   953.67s         Capturing element debug description
+    t =   954.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   954.30s         Checking existence of `Any (First Match)`
+    t =   954.80s         Capturing element debug description
+    t =   955.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   955.33s         Checking existence of `Any (First Match)`
+    t =   955.91s         Capturing element debug description
+    t =   956.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   956.33s         Checking existence of `Any (First Match)`
+    t =   956.78s         Capturing element debug description
+    t =   957.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   957.32s         Checking existence of `Any (First Match)`
+    t =   957.77s         Capturing element debug description
+    t =   958.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   958.29s         Checking existence of `Any (First Match)`
+    t =   958.72s         Capturing element debug description
+    t =   959.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   959.35s         Checking existence of `Any (First Match)`
+    t =   959.81s         Capturing element debug description
+    t =   960.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   960.32s         Checking existence of `Any (First Match)`
+    t =   960.73s         Capturing element debug description
+    t =   961.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   961.26s         Checking existence of `Any (First Match)`
+    t =   961.63s         Capturing element debug description
+    t =   962.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   962.26s         Checking existence of `Any (First Match)`
+    t =   962.74s         Capturing element debug description
+    t =   963.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   963.26s         Checking existence of `Any (First Match)`
+    t =   963.74s         Capturing element debug description
+    t =   964.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   964.26s         Checking existence of `Any (First Match)`
+    t =   964.59s         Capturing element debug description
+    t =   965.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   965.33s         Checking existence of `Any (First Match)`
+    t =   966.24s         Capturing element debug description
+    t =   966.34s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   966.35s         Checking existence of `Any (First Match)`
+    t =   967.27s         Capturing element debug description
+    t =   968.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   968.30s         Checking existence of `Any (First Match)`
+    t =   968.73s         Capturing element debug description
+    t =   969.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   969.26s         Checking existence of `Any (First Match)`
+    t =   969.77s         Capturing element debug description
+    t =   970.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   970.29s         Checking existence of `Any (First Match)`
+    t =   970.75s         Capturing element debug description
+    t =   971.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   971.26s         Checking existence of `Any (First Match)`
+    t =   971.64s         Capturing element debug description
+    t =   972.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   972.26s         Checking existence of `Any (First Match)`
+    t =   972.65s         Capturing element debug description
+    t =   973.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   973.26s         Checking existence of `Any (First Match)`
+    t =   973.60s         Capturing element debug description
+    t =   974.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   974.34s         Checking existence of `Any (First Match)`
+    t =   974.75s         Capturing element debug description
+    t =   975.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   975.30s         Checking existence of `Any (First Match)`
+    t =   975.67s         Capturing element debug description
+    t =   976.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   976.27s         Checking existence of `Any (First Match)`
+    t =   976.67s         Capturing element debug description
+    t =   977.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   977.30s         Checking existence of `Any (First Match)`
+    t =   977.74s         Capturing element debug description
+    t =   978.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   978.27s         Checking existence of `Any (First Match)`
+    t =   978.80s         Capturing element debug description
+    t =   979.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   979.32s         Checking existence of `Any (First Match)`
+    t =   979.68s         Capturing element debug description
+    t =   980.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   980.30s         Checking existence of `Any (First Match)`
+    t =   980.67s         Capturing element debug description
+    t =   981.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   981.29s         Checking existence of `Any (First Match)`
+    t =   981.65s         Capturing element debug description
+    t =   982.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   982.27s         Checking existence of `Any (First Match)`
+    t =   982.63s         Capturing element debug description
+    t =   983.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   983.27s         Checking existence of `Any (First Match)`
+    t =   983.79s         Capturing element debug description
+    t =   984.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   984.30s         Checking existence of `Any (First Match)`
+    t =   984.77s         Capturing element debug description
+    t =   985.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   985.29s         Checking existence of `Any (First Match)`
+    t =   986.17s         Capturing element debug description
+    t =   986.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   986.26s         Checking existence of `Any (First Match)`
+    t =   987.00s         Capturing element debug description
+    t =   987.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   987.29s         Checking existence of `Any (First Match)`
+    t =   987.77s         Capturing element debug description
+    t =   988.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   988.30s         Checking existence of `Any (First Match)`
+    t =   989.03s         Capturing element debug description
+    t =   989.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   989.33s         Checking existence of `Any (First Match)`
+    t =   989.89s         Capturing element debug description
+    t =   990.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   990.29s         Checking existence of `Any (First Match)`
+    t =   990.96s         Capturing element debug description
+    t =   991.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   991.27s         Checking existence of `Any (First Match)`
+    t =   991.78s         Capturing element debug description
+    t =   992.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   992.31s         Checking existence of `Any (First Match)`
+    t =   992.77s         Capturing element debug description
+    t =   993.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   993.29s         Checking existence of `Any (First Match)`
+    t =   993.79s         Capturing element debug description
+    t =   994.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   994.29s         Checking existence of `Any (First Match)`
+    t =   994.71s         Capturing element debug description
+    t =   995.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   995.35s         Checking existence of `Any (First Match)`
+    t =   996.25s         Capturing element debug description
+    t =   996.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   996.35s         Checking existence of `Any (First Match)`
+    t =   997.88s         Capturing element debug description
+    t =   998.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   998.29s         Checking existence of `Any (First Match)`
+    t =   998.85s         Capturing element debug description
+    t =   999.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   999.27s         Checking existence of `Any (First Match)`
+    t =  1000.05s         Capturing element debug description
+    t =  1000.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1000.26s         Checking existence of `Any (First Match)`
+    t =  1000.74s         Capturing element debug description
+    t =  1001.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1001.27s         Checking existence of `Any (First Match)`
+    t =  1001.98s         Capturing element debug description
+    t =  1002.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1002.31s         Checking existence of `Any (First Match)`
+    t =  1002.93s         Capturing element debug description
+    t =  1003.34s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1003.34s         Checking existence of `Any (First Match)`
+    t =  1003.78s         Capturing element debug description
+    t =  1004.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1004.27s         Checking existence of `Any (First Match)`
+    t =  1004.85s         Capturing element debug description
+    t =  1005.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1005.28s         Checking existence of `Any (First Match)`
+    t =  1005.76s         Capturing element debug description
+    t =  1006.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1006.30s         Checking existence of `Any (First Match)`
+    t =  1006.77s         Capturing element debug description
+    t =  1007.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1007.30s         Checking existence of `Any (First Match)`
+    t =  1007.90s         Capturing element debug description
+    t =  1008.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1008.32s         Checking existence of `Any (First Match)`
+    t =  1008.87s         Capturing element debug description
+    t =  1009.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1009.29s         Checking existence of `Any (First Match)`
+    t =  1009.92s         Capturing element debug description
+    t =  1010.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1010.33s         Checking existence of `Any (First Match)`
+    t =  1010.80s         Capturing element debug description
+    t =  1011.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1011.33s         Checking existence of `Any (First Match)`
+    t =  1011.89s         Capturing element debug description
+    t =  1012.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1012.30s         Checking existence of `Any (First Match)`
+    t =  1013.27s         Capturing element debug description
+    t =  1014.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1014.29s         Checking existence of `Any (First Match)`
+    t =  1014.69s         Capturing element debug description
+    t =  1015.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1015.29s         Checking existence of `Any (First Match)`
+    t =  1015.68s         Capturing element debug description
+    t =  1016.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1016.31s         Checking existence of `Any (First Match)`
+    t =  1016.68s         Capturing element debug description
+    t =  1017.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1017.31s         Checking existence of `Any (First Match)`
+    t =  1017.65s         Capturing element debug description
+    t =  1018.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1018.27s         Checking existence of `Any (First Match)`
+    t =  1018.63s         Capturing element debug description
+    t =  1019.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1019.27s         Checking existence of `Any (First Match)`
+    t =  1019.73s         Capturing element debug description
+    t =  1020.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1020.26s         Checking existence of `Any (First Match)`
+    t =  1020.66s         Capturing element debug description
+    t =  1021.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1021.29s         Checking existence of `Any (First Match)`
+    t =  1021.71s         Capturing element debug description
+    t =  1022.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1022.33s         Checking existence of `Any (First Match)`
+    t =  1022.73s         Capturing element debug description
+    t =  1023.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1023.26s         Checking existence of `Any (First Match)`
+    t =  1023.69s         Capturing element debug description
+    t =  1024.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1024.33s         Checking existence of `Any (First Match)`
+    t =  1024.90s         Capturing element debug description
+    t =  1025.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1025.31s         Checking existence of `Any (First Match)`
+    t =  1026.01s         Capturing element debug description
+    t =  1026.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1026.29s         Checking existence of `Any (First Match)`
+    t =  1027.03s         Capturing element debug description
+    t =  1027.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1027.33s         Checking existence of `Any (First Match)`
+    t =  1027.98s         Capturing element debug description
+    t =  1028.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1028.30s         Checking existence of `Any (First Match)`
+    t =  1028.79s         Capturing element debug description
+    t =  1029.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1029.33s         Checking existence of `Any (First Match)`
+    t =  1029.76s         Capturing element debug description
+    t =  1030.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1030.28s         Checking existence of `Any (First Match)`
+    t =  1031.00s         Capturing element debug description
+    t =  1031.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1031.31s         Checking existence of `Any (First Match)`
+    t =  1031.96s         Capturing element debug description
+    t =  1032.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1032.26s         Checking existence of `Any (First Match)`
+    t =  1032.73s         Capturing element debug description
+    t =  1033.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1033.27s         Checking existence of `Any (First Match)`
+    t =  1034.13s         Capturing element debug description
+    t =  1034.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1034.33s         Checking existence of `Any (First Match)`
+    t =  1034.96s         Capturing element debug description
+    t =  1035.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1035.28s         Checking existence of `Any (First Match)`
+    t =  1035.90s         Capturing element debug description
+    t =  1036.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1036.33s         Checking existence of `Any (First Match)`
+    t =  1036.70s         Capturing element debug description
+    t =  1037.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1037.33s         Checking existence of `Any (First Match)`
+    t =  1037.74s         Capturing element debug description
+    t =  1038.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1038.26s         Checking existence of `Any (First Match)`
+    t =  1038.62s         Capturing element debug description
+    t =  1039.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1039.27s         Checking existence of `Any (First Match)`
+    t =  1039.54s         Capturing element debug description
+    t =  1040.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1040.26s         Checking existence of `Any (First Match)`
+    t =  1040.66s         Capturing element debug description
+    t =  1041.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1041.29s         Checking existence of `Any (First Match)`
+    t =  1041.74s         Capturing element debug description
+    t =  1042.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1042.27s         Checking existence of `Any (First Match)`
+    t =  1042.80s         Capturing element debug description
+    t =  1043.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1043.31s         Checking existence of `Any (First Match)`
+    t =  1043.79s         Capturing element debug description
+    t =  1044.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1044.31s         Checking existence of `Any (First Match)`
+    t =  1044.82s         Capturing element debug description
+    t =  1045.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1045.33s         Checking existence of `Any (First Match)`
+    t =  1045.79s         Capturing element debug description
+    t =  1046.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1046.31s         Checking existence of `Any (First Match)`
+    t =  1046.61s         Capturing element debug description
+    t =  1047.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1047.33s         Checking existence of `Any (First Match)`
+    t =  1047.74s         Capturing element debug description
+    t =  1048.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1048.26s         Checking existence of `Any (First Match)`
+    t =  1048.74s         Capturing element debug description
+    t =  1049.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1049.26s         Checking existence of `Any (First Match)`
+    t =  1049.84s         Capturing element debug description
+    t =  1050.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1050.26s         Checking existence of `Any (First Match)`
+    t =  1050.68s         Capturing element debug description
+    t =  1051.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1051.35s         Checking existence of `Any (First Match)`
+    t =  1052.01s         Capturing element debug description
+    t =  1052.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1052.30s         Checking existence of `Any (First Match)`
+    t =  1053.20s         Capturing element debug description
+    t =  1053.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1053.29s         Checking existence of `Any (First Match)`
+    t =  1053.77s         Capturing element debug description
+    t =  1054.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1054.29s         Checking existence of `Any (First Match)`
+    t =  1054.68s         Capturing element debug description
+    t =  1055.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1055.31s         Checking existence of `Any (First Match)`
+    t =  1055.63s         Capturing element debug description
+    t =  1056.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1056.26s         Checking existence of `Any (First Match)`
+    t =  1056.69s         Capturing element debug description
+    t =  1057.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1057.30s         Checking existence of `Any (First Match)`
+    t =  1057.96s         Capturing element debug description
+    t =  1058.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1058.29s         Checking existence of `Any (First Match)`
+    t =  1059.93s         Capturing element debug description
+    t =  1060.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1060.28s         Checking existence of `Any (First Match)`
+    t =  1061.88s         Capturing element debug description
+    t =  1062.31s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1062.31s         Checking existence of `Any (First Match)`
+    t =  1063.43s         Capturing element debug description
+    t =  1064.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1064.30s         Checking existence of `Any (First Match)`
+    t =  1066.94s         Capturing element debug description
+    t =  1067.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1067.26s         Checking existence of `Any (First Match)`
+    t =  1071.06s         Capturing element debug description
+    t =  1071.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1071.27s         Checking existence of `Any (First Match)`
+    t =  1072.51s         Capturing element debug description
+    t =  1072.51s     Checking existence of `Any (First Match)`
+    t =  1073.69s Collecting debug information to assist test failure triage
+    t =  1073.69s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1076.21s Added attachment named 'energy_b'
+    t =  1076.21s Checking existence of `Button (Element at index 0)`
+    t =  1076.32s Find the Button (Element at index 0)
+    t =  1076.55s Tap "BackButton" Button[0.50, 0.50]
+    t =  1076.55s     Wait for com.obamna1234.sevbify to idle
+    t =  1076.58s     Find the "BackButton" Button
+    t =  1076.81s     Check for interrupting elements affecting "BackButton" Button
+    t =  1076.99s     Synthesize event
+    t =  1077.05s         Find the "BackButton" Button
+    t =  1077.34s         Find the "BackButton" Button
+    t =  1077.43s         Find the "BackButton" Button
+    t =  1077.85s     Wait for com.obamna1234.sevbify to idle
+    t =  1080.48s Waiting 4.0s for "Your Library" Button to exist
+    t =  1081.53s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =  1081.54s         Checking existence of `"Your Library" Button`
+    t =  1081.95s Tap "Your Library" Button[0.50, 0.50]
+    t =  1081.95s     Wait for com.obamna1234.sevbify to idle
+    t =  1081.96s     Find the "Your Library" Button
+    t =  1082.34s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =  1082.61s     Synthesize event
+    t =  1082.64s         Find the "books.vertical.fill" Button
+    t =  1082.85s         Find the "books.vertical.fill" Button
+    t =  1082.99s         Find the "books.vertical.fill" Button
+    t =  1083.51s     Wait for com.obamna1234.sevbify to idle
+    t =  1086.35s Checking existence of `"Create" Button`
+    t =  1086.53s Find the "Create" Button
+    t =  1086.89s Get number of matches for: Elements matching predicate 'label == "Create" OR identifier == "Create" OR label BEGINSWITH "Create,"'
+    t =  1087.03s Checking existence of `Button (Element at index 0)`
+    t =  1087.47s Find the Button (Element at index 0)
+    t =  1087.78s Tap "Create" Button[0.50, 0.50]
+    t =  1087.79s     Wait for com.obamna1234.sevbify to idle
+    t =  1087.79s     Find the "Create" Button
+    t =  1087.92s     Check for interrupting elements affecting "Create" Button
+    t =  1088.28s     Synthesize event
+    t =  1088.30s         Find the "Create" Button
+    t =  1088.48s         Find the "Create" Button
+    t =  1088.76s         Find the "Create" Button
+    t =  1089.17s     Wait for com.obamna1234.sevbify to idle
+    t =  1149.22s App animations complete notification not received, will attempt to continue.
+    t =  1150.35s Get number of matches for: Elements matching predicate 'label == "Import a playlist"'
+    t =  1151.11s Checking existence of `Button (Element at index 0)`
+    t =  1151.42s Find the Button (Element at index 0)
+    t =  1151.78s Find the Target Application 'com.obamna1234.sevbify'
+    t =  1152.40s Find the "link" Button
+    t =  1153.13s Find the "link" Button
+    t =  1153.54s Tap "link" Button[0.50, 0.50]
+    t =  1153.54s     Wait for com.obamna1234.sevbify to idle
+    t =  1213.58s App animations complete notification not received, will attempt to continue.
+    t =  1213.58s     Find the "link" Button
+    t =  1214.09s     Check for interrupting elements affecting "link" Button
+    t =  1214.55s     Synthesize event
+    t =  1214.56s         Find the "link" Button
+    t =  1214.93s         Find the "link" Button
+    t =  1215.11s         Find the "link" Button
+    t =  1215.90s     Wait for com.obamna1234.sevbify to idle
+    t =  1275.94s App animations complete notification not received, will attempt to continue.
+    t =  1276.95s Waiting 5.0s for TextField (First Match) to exist
+    t =  1278.02s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =  1278.02s         Checking existence of `TextField (First Match)`
+    t =  1278.32s         Capturing element debug description
+    t =  1278.96s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =  1278.96s         Checking existence of `TextField (First Match)`
+    t =  1279.38s         Capturing element debug description
+    t =  1280.02s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =  1280.02s         Checking existence of `TextField (First Match)`
+    t =  1280.51s         Capturing element debug description
+    t =  1281.04s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =  1281.04s         Checking existence of `TextField (First Match)`
+    t =  1281.54s         Capturing element debug description
+    t =  1281.96s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =  1281.96s         Checking existence of `TextField (First Match)`
+    t =  1282.29s         Capturing element debug description
+    t =  1282.29s     Checking existence of `TextField (First Match)`
+    t =  1283.40s Collecting debug information to assist test failure triage
+    t =  1283.40s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1288.49s Added attachment named 'blend_b'
+    t =  1288.50s Waiting 4.0s for "Your Library" Button to exist
+    t =  1289.58s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =  1289.58s         Checking existence of `"Your Library" Button`
+    t =  1290.35s Tap "Your Library" Button[0.50, 0.50]
+    t =  1290.35s     Wait for com.obamna1234.sevbify to idle
+    t =  1350.39s App animations complete notification not received, will attempt to continue.
+    t =  1350.39s     Find the "Your Library" Button
+    t =  1350.80s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =  1351.25s     Synthesize event
+    t =  1351.29s         Find the "books.vertical.fill" Button
+    t =  1351.43s         Find the "books.vertical.fill" Button
+    t =  1351.88s         Find the "books.vertical.fill" Button
+    t =  1352.62s     Wait for com.obamna1234.sevbify to idle
+    t =  1355.19s Get number of matches for: Elements matching predicate 'label == "Create" OR identifier == "Create" OR label BEGINSWITH "Create,"'
+    t =  1355.29s Checking existence of `Button (Element at index 0)`
+    t =  1355.41s Find the Button (Element at index 0)
+    t =  1355.62s Tap "Create" Button[0.50, 0.50]
+    t =  1355.62s     Wait for com.obamna1234.sevbify to idle
+    t =  1355.63s     Find the "Create" Button
+    t =  1355.75s     Check for interrupting elements affecting "Create" Button
+    t =  1355.84s     Synthesize event
+    t =  1355.86s         Find the "Create" Button
+    t =  1356.08s         Find the "Create" Button
+    t =  1356.17s         Find the "Create" Button
+    t =  1356.54s     Wait for com.obamna1234.sevbify to idle
+    t =  1416.61s App animations complete notification not received, will attempt to continue.
+    t =  1419.65s Added attachment named 'create_sheet'
+    t =  1419.67s Tap Target Application 'com.obamna1234.sevbify'[0.50, 0.20]
+    t =  1419.67s     Wait for com.obamna1234.sevbify to idle
+    t =  1479.72s App animations complete notification not received, will attempt to continue.
+    t =  1479.73s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1479.91s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1480.31s     Synthesize event
+    t =  1480.47s         Find the Target Application 'com.obamna1234.sevbify'
+    t =  1480.59s         Find the Target Application 'com.obamna1234.sevbify'
+    t =  1481.46s         Find the Target Application 'com.obamna1234.sevbify'
+    t =  1482.15s     Wait for com.obamna1234.sevbify to idle
+    t =  1484.96s Waiting 4.0s for "Your Library" Button to exist
+    t =  1486.05s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =  1486.06s         Checking existence of `"Your Library" Button`
+    t =  1486.38s Tap "Your Library" Button[0.50, 0.50]
+    t =  1486.38s     Wait for com.obamna1234.sevbify to idle
+    t =  1486.39s     Find the "Your Library" Button
+    t =  1486.76s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =  1487.31s     Synthesize event
+    t =  1487.57s         Find the "books.vertical.fill" Button
+    t =  1489.73s         Find the "books.vertical.fill" Button
+    t =  1489.97s         Find the "books.vertical.fill" Button
+    t =  1490.96s     Wait for com.obamna1234.sevbify to idle
+    t =  1491.96s Checking existence of `"Create" Button`
+    t =  1492.34s Find the "Create" Button
+    t =  1492.59s Checking existence of `Button (Element at index 0)`
+    t =  1492.78s Find the Button (Element at index 0)
+    t =  1492.97s Press Target Application 'com.obamna1234.sevbify'[0.01, 0.50] for 0.1 seconds, then drag to Target Application 'com.obamna1234.sevbify'[0.85, 0.50] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =  1492.97s     Wait for com.obamna1234.sevbify to idle
+    t =  1492.98s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1493.33s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1493.56s     Synthesize event
+    t =  1493.64s         Find the Target Application 'com.obamna1234.sevbify'
+    t =  1493.77s         Find the Target Application 'com.obamna1234.sevbify'
+    t =  1493.88s         Find the Target Application 'com.obamna1234.sevbify'
+    t =  1493.99s         Find the Target Application 'com.obamna1234.sevbify'
+    t =  1494.25s         Find the Target Application 'com.obamna1234.sevbify'
+    t =  1495.44s     Wait for com.obamna1234.sevbify to idle
+    t =  1496.82s Checking existence of `"Create" Button`
+    t =  1497.03s Checking existence of `Button (Element at index 0)`
+    t =  1497.30s Find the Button (Element at index 0)
+    t =  1497.44s Find the "Profile and settings" Button
+    t =  1497.64s Tap "Profile and settings" Button[0.50, 0.50]
+    t =  1497.64s     Wait for com.obamna1234.sevbify to idle
+    t =  1497.65s     Find the "Profile and settings" Button
+    t =  1497.74s     Check for interrupting elements affecting "Profile and settings" Button
+    t =  1497.90s     Synthesize event
+    t =  1497.91s         Find the "Profile and settings" Button
+    t =  1498.16s         Find the "Profile and settings" Button
+    t =  1498.30s         Find the "Profile and settings" Button
+    t =  1498.71s     Wait for com.obamna1234.sevbify to idle
+    t =  1501.46s Checking existence of `"Create" Button`
+    t =  1501.60s Find the "Create" Button
+    t =  1501.86s Get number of matches for: Elements matching predicate 'label == "Podcasts" OR identifier == "Podcasts" OR label BEGINSWITH "Podcasts,"'
+    t =  1502.00s Checking existence of `Button (Element at index 0)`
+    t =  1502.14s Find the Button (Element at index 0)
+    t =  1502.38s Tap "Podcasts, Browse and search podcasts" Button[0.50, 0.50]
+    t =  1502.38s     Wait for com.obamna1234.sevbify to idle
+    t =  1502.38s     Find the "Podcasts, Browse and search podcasts" Button
+    t =  1502.61s     Check for interrupting elements affecting "Podcasts, Browse and search podcasts" Button
+    t =  1502.74s     Synthesize event
+    t =  1502.76s         Find the "Podcasts, Browse and search podcasts" Button
+    t =  1502.87s         Find the "Podcasts, Browse and search podcasts" Button
+    t =  1502.99s         Find the "Podcasts, Browse and search podcasts" Button
+    t =  1503.52s     Wait for com.obamna1234.sevbify to idle
+    t =  1508.08s Added attachment named 'podcast_browse'
+    t =  1508.09s Waiting 3.0s for SearchField (First Match) to exist
+    t =  1509.12s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =  1509.12s         Checking existence of `SearchField (First Match)`
+    t =  1509.35s         Capturing element debug description
+    t =  1510.10s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =  1510.10s         Checking existence of `SearchField (First Match)`
+    t =  1510.30s         Capturing element debug description
+    t =  1511.10s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =  1511.10s         Checking existence of `SearchField (First Match)`
+    t =  1511.41s         Capturing element debug description
+    t =  1511.41s     Checking existence of `SearchField (First Match)`
+    t =  1511.77s Collecting debug information to assist test failure triage
+    t =  1511.77s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1511.96s Waiting 3.0s for TextField (First Match) to exist
+    t =  1513.00s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =  1513.00s         Checking existence of `TextField (First Match)`
+    t =  1513.46s Tap TextField (First Match)[0.50, 0.50]
+    t =  1513.46s     Wait for com.obamna1234.sevbify to idle
+    t =  1513.54s     Find the TextField (First Match)
+    t =  1513.91s     Check for interrupting elements affecting "Search podcasts" TextField
+    t =  1514.19s     Synthesize event
+    t =  1514.19s         Find the "Search podcasts" TextField
+    t =  1514.48s         Find the "Search podcasts" TextField
+    t =  1514.86s         Find the "Search podcasts" TextField
+    t =  1515.70s     Wait for com.obamna1234.sevbify to idle
+    t =  1517.78s Type 'the quiet hour
+' into "Search podcasts" TextField
+    t =  1517.78s     Wait for com.obamna1234.sevbify to idle
+    t =  1517.78s     Find the "Search podcasts" TextField
+    t =  1518.75s     Check for interrupting elements affecting "Search podcasts" TextField
+    t =  1518.88s     Synthesize event
+    t =  1519.36s     Wait for com.obamna1234.sevbify to idle
+    t =  1526.60s Added attachment named 'podcast_search'
+    t =  1526.61s Get number of matches for: Elements matching predicate 'label == "The Quiet Hour" OR identifier == "The Quiet Hour" OR label BEGINSWITH "The Quiet Hour,"'
+    t =  1526.77s Checking existence of `Button (Element at index 0)`
+    t =  1526.84s Find the Button (Element at index 0)
+    t =  1527.15s Tap "The Quiet Hour, Small Studio" Button[0.50, 0.50]
+    t =  1527.15s     Wait for com.obamna1234.sevbify to idle
+    t =  1527.16s     Find the "The Quiet Hour, Small Studio" Button
+    t =  1527.21s     Check for interrupting elements affecting "The Quiet Hour, Small Studio" Button
+    t =  1527.34s     Synthesize event
+    t =  1527.35s         Find the "The Quiet Hour, Small Studio" Button
+    t =  1527.42s         Find the "The Quiet Hour, Small Studio" Button
+    t =  1527.60s         Find the "The Quiet Hour, Small Studio" Button
+    t =  1528.01s     Wait for com.obamna1234.sevbify to idle
+    t =  1532.75s Added attachment named 'podcast_a'
+    t =  1532.75s Get number of matches for: Elements matching predicate 'label == "Follow" OR identifier == "Follow" OR label BEGINSWITH "Follow,"'
+    t =  1532.91s Checking existence of `Button (Element at index 0)`
+    t =  1533.02s Find the Button (Element at index 0)
+    t =  1533.20s Tap "Follow" Button[0.50, 0.50]
+    t =  1533.20s     Wait for com.obamna1234.sevbify to idle
+    t =  1533.20s     Find the "Follow" Button
+    t =  1533.27s     Check for interrupting elements affecting "Follow" Button
+    t =  1533.37s     Synthesize event
+    t =  1533.39s         Find the "Follow" Button
+    t =  1533.49s         Find the "Follow" Button
+    t =  1533.71s         Find the "Follow" Button
+    t =  1534.14s     Wait for com.obamna1234.sevbify to idle
+    t =  1536.85s Added attachment named 'podcast_followed'
+    t =  1536.86s Checking existence of `Button (Element at index 0)`
+    t =  1536.95s Find the Button (Element at index 0)
+    t =  1537.19s Tap "BackButton" Button[0.50, 0.50]
+    t =  1537.19s     Wait for com.obamna1234.sevbify to idle
+    t =  1537.20s     Find the "BackButton" Button
+    t =  1537.30s     Check for interrupting elements affecting "BackButton" Button
+    t =  1537.40s     Synthesize event
+    t =  1537.41s         Find the "BackButton" Button
+    t =  1537.63s         Find the "BackButton" Button
+    t =  1537.70s         Find the "BackButton" Button
+    t =  1538.08s     Wait for com.obamna1234.sevbify to idle
+    t =  1539.67s Checking existence of `Button (Element at index 0)`
+    t =  1539.82s Find the Button (Element at index 0)
+    t =  1540.18s Tap "BackButton" Button[0.50, 0.50]
+    t =  1540.18s     Wait for com.obamna1234.sevbify to idle
+    t =  1540.19s     Find the "BackButton" Button
+    t =  1540.25s     Check for interrupting elements affecting "BackButton" Button
+    t =  1540.34s     Synthesize event
+    t =  1540.35s         Find the "BackButton" Button
+    t =  1540.45s         Find the "BackButton" Button
+    t =  1540.69s         Find the "BackButton" Button
+    t =  1541.10s     Wait for com.obamna1234.sevbify to idle
+    t =  1545.55s Added attachment named 'podcast_b'
+    t =  1545.56s Waiting 4.0s for "Your Library" Button to exist
+    t =  1546.58s     Checking `Expect predicate `existsNoRetry == 1` for object "Your Library" Button`
+    t =  1546.59s         Checking existence of `"Your Library" Button`
+    t =  1546.90s Tap "Your Library" Button[0.50, 0.50]
+    t =  1546.90s     Wait for com.obamna1234.sevbify to idle
+    t =  1546.91s     Find the "Your Library" Button
+    t =  1547.17s     Check for interrupting elements affecting "books.vertical.fill" Button
+    t =  1547.30s     Synthesize event
+    t =  1547.32s         Find the "books.vertical.fill" Button
+    t =  1547.43s         Find the "books.vertical.fill" Button
+    t =  1547.67s         Find the "books.vertical.fill" Button
+    t =  1548.19s     Wait for com.obamna1234.sevbify to idle
+    t =  1551.25s Checking existence of `"Create" Button`
+    t =  1551.40s Find the "Create" Button
+    t =  1551.74s Get number of matches for: Elements matching predicate 'label == "Settings" OR identifier == "Settings" OR label BEGINSWITH "Settings,"'
+    t =  1551.89s Checking existence of `Button (Element at index 0)`
+    t =  1552.05s Find the Button (Element at index 0)
+    t =  1552.35s Tap "gearshape" Button[0.50, 0.50]
+    t =  1552.35s     Wait for com.obamna1234.sevbify to idle
+    t =  1552.36s     Find the "gearshape" Button
+    t =  1552.49s     Check for interrupting elements affecting "gearshape" Button
+    t =  1552.78s     Synthesize event
+    t =  1552.80s         Find the "gearshape" Button
+    t =  1552.93s         Find the "gearshape" Button
+    t =  1553.38s         Find the "gearshape" Button
+    t =  1554.04s     Wait for com.obamna1234.sevbify to idle
+    t =  1556.75s Waiting 1.0s for Any (First Match) to exist
+    t =  1557.76s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1557.76s         Checking existence of `Any (First Match)`
+    t =  1558.04s         Capturing element debug description
+    t =  1558.04s     Checking existence of `Any (First Match)`
+    t =  1559.15s Collecting debug information to assist test failure triage
+    t =  1559.15s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1559.60s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1559.60s     Wait for com.obamna1234.sevbify to idle
+    t =  1559.68s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1559.86s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1559.98s     Synthesize event
+    t =  1560.44s     Wait for com.obamna1234.sevbify to idle
+    t =  1563.37s Waiting 1.0s for Any (First Match) to exist
+    t =  1564.37s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1564.38s         Checking existence of `Any (First Match)`
+    t =  1564.67s         Capturing element debug description
+    t =  1564.67s     Checking existence of `Any (First Match)`
+    t =  1566.29s Collecting debug information to assist test failure triage
+    t =  1566.29s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1566.82s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1566.82s     Wait for com.obamna1234.sevbify to idle
+    t =  1566.83s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1567.20s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1567.39s     Synthesize event
+    t =  1567.84s     Wait for com.obamna1234.sevbify to idle
+    t =  1570.16s Waiting 1.0s for Any (First Match) to exist
+    t =  1571.17s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1571.17s         Checking existence of `Any (First Match)`
+    t =  1571.45s         Capturing element debug description
+    t =  1571.45s     Checking existence of `Any (First Match)`
+    t =  1572.05s Collecting debug information to assist test failure triage
+    t =  1572.05s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1572.38s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1572.38s     Wait for com.obamna1234.sevbify to idle
+    t =  1572.39s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1573.10s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1573.84s     Synthesize event
+    t =  1574.55s     Wait for com.obamna1234.sevbify to idle
+    t =  1576.97s Waiting 1.0s for Any (First Match) to exist
+    t =  1577.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1577.98s         Checking existence of `Any (First Match)`
+    t =  1578.25s         Capturing element debug description
+    t =  1578.25s     Checking existence of `Any (First Match)`
+    t =  1589.99s Collecting debug information to assist test failure triage
+    t =  1589.99s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1590.38s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1590.38s     Wait for com.obamna1234.sevbify to idle
+    t =  1590.50s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1591.98s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1592.70s     Synthesize event
+    t =  1593.16s     Wait for com.obamna1234.sevbify to idle
+    t =  1595.80s Waiting 1.0s for Any (First Match) to exist
+    t =  1596.81s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1596.81s         Checking existence of `Any (First Match)`
+    t =  1597.11s         Capturing element debug description
+    t =  1597.11s     Checking existence of `Any (First Match)`
+    t =  1602.82s Waiting 1.0s for Any (First Match) to exist
+    t =  1603.83s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1603.83s         Checking existence of `Any (First Match)`
+    t =  1604.12s         Capturing element debug description
+    t =  1604.12s     Checking existence of `Any (First Match)`
+    t =  1604.88s Waiting 1.0s for Any (First Match) to exist
+    t =  1605.88s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1605.89s         Checking existence of `Any (First Match)`
+    t =  1606.15s         Capturing element debug description
+    t =  1606.15s     Checking existence of `Any (First Match)`
+    t =  1606.63s Waiting 1.0s for Any (First Match) to exist
+    t =  1607.64s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1607.64s         Checking existence of `Any (First Match)`
+    t =  1607.94s         Capturing element debug description
+    t =  1607.94s     Checking existence of `Any (First Match)`
+    t =  1610.57s Added attachment named 'pair_a'
+    t =  1610.58s Waiting 1.0s for Any (First Match) to exist
+    t =  1611.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1611.60s         Checking existence of `Any (First Match)`
+    t =  1611.89s         Capturing element debug description
+    t =  1611.89s     Checking existence of `Any (First Match)`
+    t =  1612.58s Collecting debug information to assist test failure triage
+    t =  1612.58s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1612.83s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1612.83s     Wait for com.obamna1234.sevbify to idle
+    t =  1612.84s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1612.95s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1613.26s     Synthesize event
+    t =  1613.75s     Wait for com.obamna1234.sevbify to idle
+    t =  1616.16s Waiting 1.0s for Any (First Match) to exist
+    t =  1617.17s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1617.17s         Checking existence of `Any (First Match)`
+    t =  1617.46s         Capturing element debug description
+    t =  1617.46s     Checking existence of `Any (First Match)`
+    t =  1618.44s Collecting debug information to assist test failure triage
+    t =  1618.44s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1618.75s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1618.75s     Wait for com.obamna1234.sevbify to idle
+    t =  1618.75s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1618.84s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1619.03s     Synthesize event
+    t =  1619.56s     Wait for com.obamna1234.sevbify to idle
+    t =  1620.51s Waiting 1.0s for Any (First Match) to exist
+    t =  1621.52s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1621.52s         Checking existence of `Any (First Match)`
+    t =  1621.82s         Capturing element debug description
+    t =  1621.82s     Checking existence of `Any (First Match)`
+    t =  1623.03s Collecting debug information to assist test failure triage
+    t =  1623.03s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1623.34s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1623.34s     Wait for com.obamna1234.sevbify to idle
+    t =  1623.34s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1623.42s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1623.58s     Synthesize event
+    t =  1624.10s     Wait for com.obamna1234.sevbify to idle
+    t =  1625.00s Waiting 1.0s for Any (First Match) to exist
+    t =  1626.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1626.01s         Checking existence of `Any (First Match)`
+    t =  1626.29s         Capturing element debug description
+    t =  1626.29s     Checking existence of `Any (First Match)`
+    t =  1627.52s Collecting debug information to assist test failure triage
+    t =  1627.52s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1627.92s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1627.92s     Wait for com.obamna1234.sevbify to idle
+    t =  1627.92s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1628.05s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1628.24s     Synthesize event
+    t =  1628.68s     Wait for com.obamna1234.sevbify to idle
+    t =  1629.77s Waiting 1.0s for Any (First Match) to exist
+    t =  1630.77s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1630.77s         Checking existence of `Any (First Match)`
+    t =  1631.08s         Capturing element debug description
+    t =  1631.08s     Checking existence of `Any (First Match)`
+    t =  1631.73s Collecting debug information to assist test failure triage
+    t =  1631.74s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1632.30s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1632.30s     Wait for com.obamna1234.sevbify to idle
+    t =  1632.30s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1632.40s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1632.59s     Synthesize event
+    t =  1633.13s     Wait for com.obamna1234.sevbify to idle
+    t =  1634.06s Waiting 1.0s for Any (First Match) to exist
+    t =  1635.07s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1635.07s         Checking existence of `Any (First Match)`
+    t =  1635.37s         Capturing element debug description
+    t =  1635.37s     Checking existence of `Any (First Match)`
+    t =  1636.60s Collecting debug information to assist test failure triage
+    t =  1636.60s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1637.18s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1637.18s     Wait for com.obamna1234.sevbify to idle
+    t =  1637.22s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1637.28s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1637.38s     Synthesize event
+    t =  1637.86s     Wait for com.obamna1234.sevbify to idle
+    t =  1638.84s Waiting 1.0s for Any (First Match) to exist
+    t =  1639.84s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1639.85s         Checking existence of `Any (First Match)`
+    t =  1640.15s         Capturing element debug description
+    t =  1640.15s     Checking existence of `Any (First Match)`
+    t =  1641.77s Collecting debug information to assist test failure triage
+    t =  1641.77s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1642.36s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1642.36s     Wait for com.obamna1234.sevbify to idle
+    t =  1642.36s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1642.69s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1642.90s     Synthesize event
+    t =  1643.36s     Wait for com.obamna1234.sevbify to idle
+    t =  1644.56s Waiting 1.0s for Any (First Match) to exist
+    t =  1645.57s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =  1645.57s         Checking existence of `Any (First Match)`
+    t =  1645.87s         Capturing element debug description
+    t =  1645.87s     Checking existence of `Any (First Match)`
+    t =  1646.53s Collecting debug information to assist test failure triage
+    t =  1646.54s     Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1646.78s Swipe up Target Application 'com.obamna1234.sevbify'
+    t =  1646.78s     Wait for com.obamna1234.sevbify to idle
+    t =  1646.78s     Find the Target Application 'com.obamna1234.sevbify'
+    t =  1646.84s     Check for interrupting elements affecting "Sevbify" Application
+    t =  1646.93s     Synthesize event
+    t =  1647.46s     Wait for com.obamna1234.sevbify to idle
+    t =  1650.22s Added attachment named 'profile_b'
+    t =  1650.23s Waiting 4.0s for "Search" Button to exist
+    t =  1651.25s     Checking `Expect predicate `existsNoRetry == 1` for object "Search" Button`
+    t =  1651.26s         Checking existence of `"Search" Button`
+    t =  1651.40s Tap "Search" Button[0.50, 0.50]
+    t =  1651.40s     Wait for com.obamna1234.sevbify to idle
+    t =  1651.40s     Find the "Search" Button
+    t =  1651.64s     Check for interrupting elements affecting "magnifyingglass" Button
+    t =  1651.78s     Synthesize event
+    t =  1651.78s         Find the "magnifyingglass" Button
+    t =  1651.86s         Find the "magnifyingglass" Button
+    t =  1652.01s         Find the "magnifyingglass" Button
+    t =  1652.41s     Wait for com.obamna1234.sevbify to idle
+    t =  1655.15s Waiting 5.0s for SearchField (First Match) to exist
+    t =  1656.20s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =  1656.20s         Checking existence of `SearchField (First Match)`
+    t =  1656.29s Tap SearchField (First Match)[0.50, 0.50]
+    t =  1656.30s     Wait for com.obamna1234.sevbify to idle
+    t =  1656.30s     Find the SearchField (First Match)
+    t =  1656.39s     Check for interrupting elements affecting "What do you want to listen to?" SearchField
+    t =  1656.65s     Synthesize event
+    t =  1656.65s         Find the "What do you want to listen to?" SearchField
+    t =  1656.76s         Find the "What do you want to listen to?" SearchField
+    t =  1656.85s         Find the "What do you want to listen to?" SearchField
+    t =  1657.33s     Wait for com.obamna1234.sevbify to idle
+    t =  1658.83s Type 'golden hour
+' into "What do you want to listen to?" SearchField
+    t =  1658.83s     Wait for com.obamna1234.sevbify to idle
+    t =  1659.38s     Find the "What do you want to listen to?" SearchField
+    t =  1660.11s     Check for interrupting elements affecting "What do you want to listen to?" SearchField
+    t =  1660.29s     Synthesize event
+    t =  1660.70s     Wait for com.obamna1234.sevbify to idle
+    t =  1665.94s Waiting 5.0s for "More" Button to exist
+    t =  1667.04s     Checking `Expect predicate `existsNoRetry == 1` for object "More" Button`
+    t =  1667.05s         Checking existence of `"More" Button`
+    t =  1667.62s Tap "More" Button[0.50, 0.50]
+    t =  1667.62s     Wait for com.obamna1234.sevbify to idle
+    t =  1667.68s     Find the "More" Button
+    t =  1668.16s     Check for interrupting elements affecting "ellipsis" Button
+    t =  1668.43s     Synthesize event
+    t =  1668.44s         Find the "ellipsis" Button
+    t =  1668.95s         Find the "ellipsis" Button
+    t =  1669.46s         Find the "ellipsis" Button
+    t =  1670.38s     Wait for com.obamna1234.sevbify to idle
+    t =  1672.73s Added attachment named 'preview_menu'
+    t =  1672.73s Get number of matches for: Elements matching predicate 'label == "Preview (30 s)" OR identifier == "Preview (30 s)" OR label BEGINSWITH "Preview (30 s),"'
+    t =  1673.04s Checking existence of `Button (Element at index 0)`
+    t =  1673.23s Find the Button (Element at index 0)
+    t =  1673.41s Tap "Preview (30 s)" Button[0.50, 0.50]
+    t =  1673.41s     Wait for com.obamna1234.sevbify to idle
+    t =  1673.42s     Find the "Preview (30 s)" Button
+    t =  1673.73s     Check for interrupting elements affecting "Preview (30 s)" Button
+    t =  1673.91s     Synthesize event
+    t =  1673.92s         Find the "Preview (30 s)" Button
+    t =  1674.25s         Find the "Preview (30 s)" Button
+    t =  1674.39s         Find the "Preview (30 s)" Button
+    t =  1675.06s     Wait for com.obamna1234.sevbify to idle
+    t =  1681.51s Added attachment named 'preview_a'
+    t =  1687.92s Added attachment named 'preview_b'
+    t =  1687.93s Get number of matches for: Elements matching predicate 'label == "Close"'
+    t =  1688.14s Checking existence of `Button (Element at index 2)`
+    t =  1688.31s Find the Button (Element at index 2)
+    t =  1688.54s Find the Target Application 'com.obamna1234.sevbify'
+    t =  1688.67s Find the "Close" Button
+    t =  1688.87s Find the "Close" Button
+    t =  1689.05s Tap "Close" Button[0.50, 0.50]
+    t =  1689.05s     Wait for com.obamna1234.sevbify to idle
+    t =  1689.06s     Find the "Close" Button
+    t =  1689.26s     Check for interrupting elements affecting "Close" Button
+    t =  1689.42s     Synthesize event
+    t =  1689.43s         Find the "Close" Button
+    t =  1689.55s         Find the "Close" Button
+    t =  1689.69s         Find the "Close" Button
+    t =  1690.21s     Wait for com.obamna1234.sevbify to idle
+    t =  1694.22s Added attachment named 'preview_closed'
+    t =  1694.23s Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1695.56s Requesting snapshot of accessibility hierarchy for app with pid 11556
+    t =  1695.90s Checking existence of `"Play full song" Button`
+    t =  1696.21s Checking existence of `"Play full song" Button`
+    t =  1696.61s Checking existence of `"Play full song" Button`
+    t =  1696.99s Tear Down
+Test Case '-[SevbifyDemo.DemoPictures testDemoPictures]' passed (1699.974 seconds).
+Test Suite 'DemoPictures' passed at 2026-12-04 22:04:13.080.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1699.974 (1699.986) seconds
+Test Suite 'SevbifyDemo.xctest' passed at 2026-12-04 22:04:13.083.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1699.974 (1699.990) seconds
+Test Suite 'All tests' passed at 2026-12-04 22:04:13.084.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1699.974 (1699.998) seconds
+2026-12-04 22:04:18.429 xcodebuild[10022:33289] [MT] IDETestOperationsObserverDebug: 1735.601 elapsed -- Testing started completed.
+2026-12-04 22:04:18.429 xcodebuild[10022:33289] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-04 22:04:18.429 xcodebuild[10022:33289] [MT] IDETestOperationsObserverDebug: 1735.601 sec, +1735.601 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Sevbify/Sevbify/demo-ios/results.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

@@ -1,0 +1,129 @@
+== first start
+picture welcome
+tap 'Quick tour' at 689,2079
+picture tour_1
+tap 'Next' at 934,2254
+picture tour_2
+tap 'Video' at 140,327
+picture tour_video_start
+picture tour_video_playing
+tap 'Close' at 975,220
+== playlists
+picture car_tip
+tap 'Later' at 273,1601
+picture shared_link
+tap 'Import' at 161,1407
+picture playlist_saved
+tap 'Import' at 161,1407
+tap 'Import' at 161,1407
+tap 'Home' at 135,2241
+== show origins
+tap 'Home' at 135,2241
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Settings and privacy' at 339,1124
+tap 'Content and display' at 340,616
+picture origins_setting
+picture origins_setting_on
+tap 'Home' at 135,2241
+== search
+tap 'Search' at 405,2241
+picture search_a
+tap 'What do you want to listen to?' at 457,357
+picture search_b
+== now playing
+tap 'Home' at 135,2241
+tap 'Your Library' at 675,2241
+tap 'Road Trip' at 330,1096
+picture nowplaying_a
+tap 'Play' at 969,1120
+picture playing_playlist
+open now playing via 'Golden Hour Drive'
+picture nowplaying_b
+== saved
+tap 'Home' at 135,2241
+!! couldn't find 'Add to Liked Songs'
+tap 'Saved in…' at 854,2100
+picture saved_b
+tap 'Done' at 540,2233
+== listen
+== discover
+tap 'Home' at 135,2241
+picture home
+!! no Made for you yet (it needs more listening than this run has)
+== import
+picture import_a
+tap 'Import' at 161,1242
+picture import_b
+tap 'Home' at 135,2241
+== preview
+tap 'Your Library' at 675,2241
+answered 'Not now' to: A fix for YouTube may be available
+tap 'Neon Nights' at 362,1306
+tap 'More' at 1006,1457
+picture preview_menu
+tap 'Preview (30 s)' at 292,898
+picture preview_a
+picture preview_b
+tap 'Close' at 844,500
+tap 'Home' at 135,2241
+== library
+tap 'Your Library' at 675,2241
+picture origins_a
+tap 'Downloaded' at 917,377
+picture offline_a
+tap 'Downloaded' at 282,377
+tap 'Road Trip' at 330,1306
+picture offline_b
+tap 'Home' at 135,2241
+== energy
+tap 'Your Library' at 675,2241
+tap 'Chill Evenings' at 373,1516
+tap 'More' at 210,1121
+tap 'Sort by energy…' at 309,962
+picture energy_a
+tap 'Create sorted playlist' at 540,2125
+picture energy_ask
+tap 'Measure now' at 754,1484
+picture energy_running
+tap 'Your Library' at 675,2241
+tap 'Chill Evenings · Energetic to calm' at 554,1096
+picture energy_b
+tap 'Home' at 135,2241
+== blend
+picture blend_a
+tap 'Import' at 161,1366
+picture blend_b
+tap 'Home' at 135,2241
+tap 'Create' at 945,2241
+picture create_sheet
+== podcast
+tap 'Search' at 405,2241
+tap 'Clear' at 984,220
+tap 'Podcasts' at 686,367
+picture podcast_search
+tap 'The Quiet Hour' at 167,1005
+picture podcast_a
+tap 'Follow' at 159,742
+picture podcast_followed
+tap 'Home' at 135,2241
+tap 'Your Library' at 675,2241
+tap 'Podcasts' at 372,377
+picture podcast_b
+tap 'Podcasts' at 255,377
+tap 'Home' at 135,2241
+== pair and profile
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Settings and privacy' at 339,1124
+tap 'Your computer' at 291,1612
+picture pair_a
+tap 'Home' at 135,2241
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Settings and privacy' at 339,1124
+tap 'Privacy and profile' at 324,782
+picture profile_a
+picture profile_b
+tap 'Home' at 135,2241
+done
