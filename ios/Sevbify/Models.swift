@@ -97,6 +97,8 @@ struct Track: Codable, Hashable, Identifiable {
 
     /// Same as core/online/models.match_key: first artist + title, without featuring and version notes.
     static func matchKey(_ artist: String, _ title: String) -> String {
+        // Cut very long tags first (as the core does): the rules slow down a lot on thousands of characters.
+        let artist = String(artist.prefix(300)), title = String(title.prefix(400))
         let first = artist.replacingOccurrences(of: #"\s*(,|;| x | feat\.? | ft\.? |&)\s*.*$"#, with: "",
                                                 options: [.regularExpression, .caseInsensitive])
         return "\(normalise(first))|\(normalise(title))"

@@ -94,7 +94,9 @@ UNKNOWN_ARTISTS = ("", "unknown artist", "<unknown>", "unknown")
 
 def local_key(artist: str, title: str) -> str:
     """match_key for a song file: one with no artist tag but named "Artist - Title" (often with a track number in
-    front) is matched by that name, the way the computer does (build_match_index)."""
+    front) is matched by that name, the way the computer does (build_match_index). Very long tags are cut first:
+    the matching rules slow down a lot on thousands of characters."""
+    artist, title = (artist or "")[:300], (title or "")[:400]
     if (artist or "").strip().casefold() in UNKNOWN_ARTISTS:
         name = re.sub(r"^\d+\s*[-.]\s*", "", title or "")
         if " - " in name:

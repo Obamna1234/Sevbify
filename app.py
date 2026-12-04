@@ -525,9 +525,14 @@ def main():
         import logging
         try:
             import shutil
+            import tempfile
             from core import sevby_engine
+            tmp_root = os.path.realpath(tempfile.gettempdir())
             for d in list(getattr(sevby_engine, "_TMP", [])):      # its temporary folder (normally removed at exit)
-                shutil.rmtree(d, True)
+                d = os.path.realpath(str(d))
+                # Only ever its own "sevbify-…" folder straight inside the system's temp folder.
+                if os.path.dirname(d) == tmp_root and os.path.basename(d).startswith("sevbify-"):
+                    shutil.rmtree(d, True)
         except Exception:
             pass
         logging.shutdown()

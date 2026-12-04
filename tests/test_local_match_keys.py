@@ -20,3 +20,13 @@ def test_the_phones_get_the_same_keys_from_the_bridge(bridge):  # noqa: F811
     assert keys[1] == match_key("Daft Punk", "One More Time")
     assert keys[2] == match_key("Queen", "Bohemian Rhapsody")
     assert keys[3:] == ["", ""]
+
+
+def test_very_long_tags_are_matched_quickly():
+    """A file tag thousands of characters long (an unclosed "(feat ..." over and over) mustn't stall a scan."""
+    import time
+    from core.online.models import local_key
+    t = time.monotonic()
+    local_key("(feat " * 5000, "(mix " * 5000)
+    local_key("Unknown artist", "01 - " + "(feat " * 5000 + " - x")
+    assert time.monotonic() - t < 0.5

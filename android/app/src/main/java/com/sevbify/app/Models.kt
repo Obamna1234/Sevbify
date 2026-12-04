@@ -71,8 +71,9 @@ data class Track(
 
         /** Same as core/online/models.match_key: first artist + title, without featuring and version notes. */
         fun matchKeyOf(artist: String, title: String): String {
-            val first = artist.split(SPLIT, 2).first()
-            return "${normalise(first)}|${normalise(title)}"
+            // Cut very long tags first (as the core does): the rules slow down a lot on thousands of characters.
+            val first = artist.take(300).split(SPLIT, 2).first()
+            return "${normalise(first)}|${normalise(title.take(400))}"
         }
     }
 }
