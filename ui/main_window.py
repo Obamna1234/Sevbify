@@ -5759,21 +5759,33 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.online_call(self.online.deezer.fresh_preview, song.artist, song.title, did,
                          on_done=lambda u: show(u or saved), on_error=lambda _e: show(saved))
 
-    def show_feature_tour(self, again=False):
-        """The feature tour (ui/feature_tour.py). On the first start it opens by itself (app.py) unless it has been
-        closed with "Don't show this again"; again=True is from Settings / Help, which always opens it."""
-        if not again and self.user_data.tour_seen:
-            return None
-        from .feature_tour import FeatureTour
-        d = FeatureTour(self, show_again_box=not again)
-        if getattr(self, "_auto_answer_dialogs", None) is not None:      # tests
-            d.show()
-            return d
-        d.exec()
-        if not again and d.done_with_tour():
-            self.user_data.tour_seen = True
-            self.schedule_save()
-        return d
+    def show_feature_tour(self, again=False, mode="video"):
+        """How to use Sevbify (ui/feature_tour.py). On the first start (app.py) a small welcome card in the corner
+        offers it; once it's answered it doesn't come back. again=True (Settings / Help) opens the guide itself."""
+        from .feature_tour import FeatureTour, WelcomeCard
+        if not again:
+            if self.user_data.tour_seen:
+                return None
+
+            def chosen(what):
+                self.user_data.tour_seen = True
+                self.schedule_save()
+                if what in ("video", "tour"):
+                    self.show_feature_tour(again=True, mode=what)
+            card = WelcomeCard(self, chosen)
+            card.open()
+            self._welcome_card = card
+            return card
+        old = getattr(self, "_guide", None)
+        if old is not None:
+            try:
+                old.close_guide()
+            except RuntimeError:
+                pass
+        guide = FeatureTour(self, mode)
+        guide.open()
+        self._guide = guide
+        return guide
 
     def _accept_online_notice(self):
         """Show the one-time notice about downloading/streaming from Bandcamp and YouTube. True if accepted."""
