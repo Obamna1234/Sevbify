@@ -1,0 +1,87 @@
+name: Demo pictures
+
+# Started by hand (Actions -> Demo pictures -> Run workflow, or a push to a demo/... branch): photographs the real phone apps for the how-to videos
+# and the release pictures. The apps are built from this commit with one change made here only (never committed or
+# published): their internet is tools/demo/demo_web.py, made-up artists, songs, covers and a podcast. The pictures
+# go to the "demo-pictures" branch.
+#
+# No secrets are used anywhere in this workflow. The job that builds and runs the apps (and third-party build tools)
+# only gets a read-only token; a separate small job with no third-party code pushes the pictures.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["demo/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: "8.11.1"
+      - name: The demo build (made-up internet) and the demo songs
+        env:
+          REF: ${{ github.sha }}             # the covers are read from this exact commit
+        run: |
+          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg >/dev/null
+          python tools/demo/patch_phone.py android/app/src/main/python "$REF"
+          python tools/demo/make_music.py demo-music
+          gradle -p android assembleRelease --no-daemon -q      # debug-signed here: only for pictures
+          cp android/app/build/outputs/apk/release/app-release.apk Sevbify-Demo.apk
+      - name: Enable KVM (fast emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Photograph the app on an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/demo/android_demo.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: demo-android
+          path: demo-android
+          retention-days: 7
+
+  push:
+    needs: android
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: demo-*
+          path: /tmp/d
+      - name: Save to the demo-pictures branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/d
+          git init -q -b demo-pictures
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Demo pictures ${GITHUB_SHA::7}"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            push -qf "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:demo-pictures

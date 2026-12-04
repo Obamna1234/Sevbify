@@ -134,14 +134,14 @@ fun WelcomeCard(modifier: Modifier = Modifier) {
             Text(tr("New here? See how it all works in about a minute."), color = C.Sub,
                  style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("▶  " + tr("Watch the video"), color = Color.Black, fontWeight = FontWeight.Bold,
+                Text("▶  " + tr("Watch the video"), color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                      modifier = Modifier.clip(RoundedCornerShape(50)).background(C.Green)
                          .clickable { Tour.answerWelcome("video") }.padding(horizontal = 16.dp, vertical = 9.dp))
-                Text(tr("Quick tour"), color = C.Text, fontWeight = FontWeight.Bold,
+                Text(tr("Quick tour"), color = C.Text, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                      modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0xFF727272), RoundedCornerShape(50))
                          .clickable { Tour.answerWelcome("tour") }.padding(horizontal = 16.dp, vertical = 8.dp))
                 Spacer(Modifier.weight(1f))
-                Text(tr("Maybe later"), color = C.Sub, fontWeight = FontWeight.Bold,
+                Text(tr("Maybe later"), color = C.Sub, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                      modifier = Modifier.clip(RoundedCornerShape(50)).clickable { Tour.answerWelcome("later") }
                          .padding(horizontal = 8.dp, vertical = 8.dp))
             }

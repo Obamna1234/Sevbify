@@ -69,15 +69,18 @@ struct WelcomeCard: View {
                 HStack(spacing: 8) {
                     Button { tour.answerWelcome("video") } label: {
                         Text("▶  Watch the video").font(.subheadline.bold()).foregroundColor(.black)
-                            .padding(.horizontal, 16).padding(.vertical, 9).background(Capsule().fill(C.green))
+                            .lineLimit(1).fixedSize()
+                            .padding(.horizontal, 14).padding(.vertical, 9).background(Capsule().fill(C.green))
                     }
                     Button { tour.answerWelcome("tour") } label: {
                         Text("Quick tour").font(.subheadline.bold()).foregroundColor(.white)
-                            .padding(.horizontal, 16).padding(.vertical, 8)
+                            .lineLimit(1).fixedSize()
+                            .padding(.horizontal, 14).padding(.vertical, 8)
                             .overlay(Capsule().stroke(Color(white: 0.45), lineWidth: 1))
                     }
                     Spacer()
                     Button("Maybe later") { tour.answerWelcome("later") }.font(.subheadline.bold()).foregroundColor(C.dim)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 12)

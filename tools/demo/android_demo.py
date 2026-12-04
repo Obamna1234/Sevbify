@@ -1,0 +1,325 @@
+"""Photograph the real Android app (the demo build: made-up music, covers and podcast) for each step of the
+how-to video and the release pictures. Runs on the emulator in .github/workflows/demo-pictures.yml.
+
+    python tools/demo/android_demo.py <out folder>
+
+Every picture is the app as it really is: the steps tap the same buttons a person would. A step that can't be done
+says so in steps.txt and leaves its picture out (nothing is drawn in its place).
+"""
+import json
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, ROOT)
+OUT = sys.argv[1] if len(sys.argv) > 1 else "demo-android"
+sys.argv = [sys.argv[0], OUT]
+import android_screens as ui  # noqa: E402  (adb helpers: tap by text, nodes, screenshots)
+
+PKG = ui.PKG
+SONGS = json.load(open(os.path.join(ROOT, "tools", "demo", "songs.json"), encoding="utf-8"))
+BY_TITLE = {s[0]: s for s in SONGS}
+PLAYLISTS = [
+    ("Road Trip", ["Golden Hour Drive", "Summer Static", "Electric Coast", "Coastline", "Afterglow", "Blue Arcade",
+                   "Neon Rain", "Level Up"]),
+    ("Chill Evenings", ["Low Tide", "Slow Bloom", "Night Garden", "Soft Light", "Moon Garden", "Paper Planes"]),
+    ("Focus Flow", ["Polar Signal", "Cold Air", "Paper Satellites", "Static Hearts"]),
+]
+DEEZER = "https://www.deezer.com/playlist/1234567"
+
+
+def shot(name, wait=2.0):
+    time.sleep(wait)
+    ui.clear_anr()
+    path = os.path.join(OUT, name + ".png")
+    with open(path, "wb") as f:
+        f.write(ui.adb("exec-out", "screencap", "-p"))
+    ui.note(f"picture {name}")
+
+
+def has(text):
+    return text.lower() in ui.texts()
+
+
+def wait_for(text, seconds=30):
+    end = time.time() + seconds
+    while time.time() < end:
+        if has(text):
+            return True
+        time.sleep(1.5)
+    return False
+
+
+def home():
+    """Back to the Home tab (Back only while the tab bar is hidden: Back on Home would leave the app)."""
+    ui.hide_keyboard()
+    for _ in range(4):
+        if ui.tap("Home", tries=1):
+            break
+        ui.back()
+    if PKG not in ui.sh("dumpsys window | grep mCurrentFocus"):
+        ui.sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+        time.sleep(4)
+    time.sleep(1.5)
+
+
+def open_link(uri, action="android.intent.action.VIEW"):
+    if action.endswith("SEND"):
+        ui.sh(f"am start -a {action} -t text/plain --es android.intent.extra.TEXT '{uri}' {PKG}")
+    else:
+        ui.sh(f"am start -a {action} -d '{uri}' {PKG}")
+    time.sleep(4)
+
+
+def step(name, fn):
+    ui.note(f"== {name}")
+    try:
+        fn()
+    except Exception as exc:          # one broken step must not lose the others
+        ui.note(f"!! {name} failed: {exc}")
+
+
+def first_start():
+    """The small welcome card, then the guide: Quick tour and the video."""
+    ui.sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    time.sleep(18)
+    ui.clear_anr()
+    if not wait_for("Quick tour", 20):
+        ui.note("!! no welcome card on the first start")
+        return
+    shot("welcome", 1)
+    ui.tap("Quick tour")
+    shot("tour_1", 2)
+    ui.tap("Next")
+    shot("tour_2", 1.5)
+    ui.tap("Video")
+    shot("tour_video_start", 1)
+    shot("tour_video_playing", 5)          # the controls have faded away by now
+    ui.tap("Close", tries=2)
+
+
+def show_origins():
+    """Settings → Content and display → Show where playlists came from (a person turns it on to see the colours)."""
+    home()
+    ui.open_settings("Content and display")
+    time.sleep(1.5)
+    shot("origins_setting", 1)
+    found = ui.nodes()
+    row = next((n for n in found if n[0] == "Show where playlists came from"), None)
+    if row:
+        sw = [n for n in found if abs(n[3] - row[3]) < 80 and n[2] > row[2] and not n[0]]
+        x, y = (sw[-1][2], sw[-1][3]) if sw else (1000, row[3])
+        ui.sh(f"input tap {x} {y}")
+        time.sleep(1)
+        shot("origins_setting_on", 1)
+    home()
+
+
+def playlists():
+    """A friend's shared playlists (sevbify:// links, opened like a person taps one), each saved with Import."""
+    from core import share_playlist
+    for k, (name, titles) in enumerate(PLAYLISTS):
+        songs = [{"title": t, "artist": BY_TITLE[t][1], "album": BY_TITLE[t][2]} for t in titles]
+        open_link(share_playlist.playlist_link(name, songs))
+        if k == 0:
+            shot("shared_link", 1)
+        ui.tap("Import", tries=3)
+        time.sleep(4)
+        if k == 0:
+            shot("playlist_saved", 1)
+    home()
+
+
+def search():
+    ui.tap("Search")
+    shot("search_a", 2)
+    ui.tap("What do you want to listen to?", tries=2)
+    time.sleep(1)
+    ui.sh("input text golden%shour")
+    time.sleep(6)
+    ui.hide_keyboard()
+    shot("search_b", 2)
+
+
+def preview():
+    rows = ui.song_rows()
+    if not rows:
+        ui.note("!! no song rows for the preview")
+        return
+    title, x, y = rows[0]
+    ui.long_press(x, y)
+    shot("preview_menu", 1)
+    if ui.tap("Preview (30 s)", tries=3):
+        shot("preview_a", 4)
+        shot("preview_b", 6)
+        ui.tap("Close", tries=2)
+
+
+def now_playing():
+    home()
+    ui.tap("Your Library")
+    time.sleep(2)
+    ui.tap("Road Trip", tries=3)
+    shot("nowplaying_a", 3)
+    ui.tap("Play", tries=3)
+    time.sleep(4)
+    shot("playing_playlist", 2)
+    ui.open_now_playing()
+    shot("nowplaying_b", 4)
+    ui.back()
+
+
+def saved():
+    home()
+    if ui.tap("Add to Liked Songs", tries=3):
+        time.sleep(2)
+        shot("saved_a", 1)
+    if ui.tap("Saved in…", tries=3):
+        shot("saved_b", 2)
+        ui.tap("Done", tries=2)
+
+
+def listen_a_while():
+    """Play through Road Trip for a few minutes (Made for you is made from what you play)."""
+    for _ in range(8):
+        time.sleep(35)
+        ui.sh("input keyevent 87")             # next song
+
+
+def discover():
+    home()
+    time.sleep(3)
+    shot("home", 1)
+    for _ in range(3):
+        if has("Made for you"):
+            break
+        ui.swipe_up()
+        time.sleep(1)
+    shot("discover_a", 1)
+    if ui.tap("Discover Weekly", exact=False, tries=2):
+        shot("discover_b", 4)
+        ui.back()
+
+
+def import_deezer():
+    """Share a Deezer playlist link to Sevbify (as from the Deezer app): Import, filled in."""
+    open_link(DEEZER, "android.intent.action.SEND")
+    shot("import_a", 2)
+    ui.tap("Import", tries=3)
+    if wait_for("Neon Nights", 40):
+        shot("import_b", 3)
+    home()
+
+
+def library():
+    ui.tap("Your Library")
+    shot("origins_a", 3)
+    ui.tap("Downloaded", tries=2)
+    shot("offline_a", 2)
+    ui.tap("Downloaded", tries=1)
+    ui.tap("Road Trip", tries=2)
+    shot("offline_b", 3)
+    home()
+
+
+def energy():
+    ui.tap("Your Library")
+    time.sleep(2)
+    ui.tap("Chill Evenings", tries=3)
+    time.sleep(2)
+    if not (ui.tap("More", tries=3) and ui.tap("Sort by energy…", tries=3)):
+        ui.note("!! no Sort by energy…")
+        return
+    shot("energy_a", 2)
+    ui.tap("Create sorted playlist", tries=3)
+    if wait_for("Measure now", 20):
+        shot("energy_ask", 1)
+        ui.tap("Measure now", tries=2)
+    shot("energy_running", 6)
+    end = time.time() + 240
+    while time.time() < end and not has("energetic to calm"):
+        time.sleep(4)
+    ui.tap("Your Library", tries=2)
+    time.sleep(2)
+    if has("energetic to calm"):
+        ui.tap("Chill Evenings · Energetic to calm", tries=2)
+        shot("energy_b", 3)
+    home()
+
+
+def blend():
+    """A friend's Blend link (their taste) opened on this phone: the Blend of both of you."""
+    from core import share_playlist
+    listens = [[s[1], s[0], 1764000000 + i * 600] for i, s in enumerate(SONGS) for _ in range(1 + i % 3)]
+    open_link(share_playlist.taste_link(listens, "Sam"))
+    shot("blend_a", 2)
+    ui.tap("Import", tries=2) or ui.tap("Blend", exact=False, tries=2)
+    shot("blend_b", 4)
+    home()
+    ui.tap("Create", tries=2)
+    shot("create_sheet", 1)
+    ui.back()
+
+
+def podcast():
+    ui.tap("Search")
+    ui.tap("Clear", tries=1)
+    ui.tap("What do you want to listen to?", tries=2)
+    ui.sh("input text the%squiet%shour")
+    time.sleep(5)
+    ui.hide_keyboard()
+    ui.tap("Podcasts", tries=2)
+    time.sleep(3)
+    shot("podcast_search", 1)
+    if ui.tap("The Quiet Hour", tries=3):
+        shot("podcast_a", 4)
+        ui.tap("Follow", tries=2)
+        time.sleep(1)
+        shot("podcast_followed", 1)
+    home()
+    ui.tap("Your Library")
+    ui.tap("Podcasts", tries=2)
+    shot("podcast_b", 2)
+    ui.tap("Podcasts", tries=1)
+    home()
+
+
+def pair_and_profile():
+    ui.open_settings("Your computer")
+    shot("pair_a", 3)
+    home()
+    ui.open_settings("Privacy and profile")
+    shot("profile_a", 2)
+    for _ in range(3):
+        if has("Export"):
+            break
+        ui.swipe_up()
+        time.sleep(1)
+    shot("profile_b", 1)
+    home()
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    step("first start", first_start)
+    step("playlists", playlists)
+    step("show origins", show_origins)
+    step("search", search)
+    step("preview", preview)
+    step("now playing", now_playing)
+    step("saved", saved)
+    step("listen", listen_a_while)
+    step("discover", discover)
+    step("import", import_deezer)
+    step("library", library)
+    step("energy", energy)
+    step("blend", blend)
+    step("podcast", podcast)
+    step("pair and profile", pair_and_profile)
+    ui.note("done")
+
+
+if __name__ == "__main__":
+    main()
