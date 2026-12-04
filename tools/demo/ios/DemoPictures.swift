@@ -49,15 +49,16 @@ final class DemoPictures: XCTestCase {
         repeat {
             // Menu items can't always say whether they're "hittable" (asking fails the test), so a button is tapped
             // when it's on screen; anything else only when XCTest can tap it.
+            // The last one first: a sheet or menu that's open is the newest part of the screen, on top of the rest.
             let buttons = app.buttons.matching(pred)
-            for i in 0..<min(buttons.count, 8) {
+            for i in stride(from: min(buttons.count, 12) - 1, through: 0, by: -1) {
                 let el = buttons.element(boundBy: i)
                 if el.exists && !el.frame.isEmpty && app.frame.contains(CGPoint(x: el.frame.midX, y: el.frame.midY)) {
                     el.press(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
                 }
             }
             let any = app.staticTexts.matching(pred)
-            for i in 0..<min(any.count, 8) {
+            for i in stride(from: min(any.count, 12) - 1, through: 0, by: -1) {
                 let el = any.element(boundBy: i)
                 if el.exists && !el.frame.isEmpty && app.frame.contains(CGPoint(x: el.frame.midX, y: el.frame.midY)) {
                     el.press(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
@@ -199,6 +200,7 @@ final class DemoPictures: XCTestCase {
                     snap("preview_a", wait: 4)
                     snap("preview_b", wait: 6)
                     tap("Close")
+                    if app.staticTexts["30-SECOND PREVIEW"].exists { app.swipeDown(velocity: .fast) }
                 }
             }
         }
