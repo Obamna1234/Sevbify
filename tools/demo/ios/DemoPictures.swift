@@ -1,0 +1,244 @@
+// Photographs the real iPhone app (the demo build: made-up music, covers and podcast) for each step of the how-to
+// video and the release pictures. A UI test that taps the same buttons a person would; it's added to the Xcode
+// project only in .github/workflows/demo-pictures.yml (never part of the published app).
+// The pictures go to the folder in the DEMO_OUT environment variable. A step that can't be done is written to
+// steps.txt and leaves its picture out: nothing is drawn in its place.
+import XCTest
+
+final class DemoPictures: XCTestCase {
+    let app = XCUIApplication()
+    var out = ProcessInfo.processInfo.environment["DEMO_OUT"] ?? NSTemporaryDirectory()
+    var log = ""
+
+    func note(_ s: String) {
+        log += s + "\n"
+        try? log.write(toFile: out + "/steps.txt", atomically: true, encoding: .utf8)
+    }
+
+    func snap(_ name: String, wait: Double = 1.5) {
+        Thread.sleep(forTimeInterval: wait)
+        let shot = XCUIScreen.main.screenshot()
+        try? shot.pngRepresentation.write(to: URL(fileURLWithPath: out + "/\(name).png"))
+        let a = XCTAttachment(screenshot: shot)              // also kept in the test results
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+        note("picture \(name)")
+    }
+
+    /// The first element with this label (button, text, cell, anything), waiting up to `timeout` seconds.
+    func find(_ label: String, timeout: Double = 6) -> XCUIElement? {
+        let q = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label))
+        let el = q.firstMatch
+        return el.waitForExistence(timeout: timeout) ? el : nil
+    }
+
+    @discardableResult
+    func tap(_ label: String, timeout: Double = 6) -> Bool {
+        guard let el = find(label, timeout: timeout), el.isHittable else { note("!! couldn't find '\(label)'"); return false }
+        el.tap()
+        note("tap '\(label)'")
+        Thread.sleep(forTimeInterval: 1)
+        return true
+    }
+
+    @discardableResult
+    func tapAny(_ labels: [String]) -> Bool {
+        for l in labels where find(l, timeout: 2) != nil { if tap(l, timeout: 1) { return true } }
+        note("!! none of \(labels)")
+        return false
+    }
+
+    func settings() {
+        tab("Home")
+        tapAny(["Settings", "gearshape", "Gear"])
+    }
+
+    func tab(_ name: String) {
+        let b = app.tabBars.buttons[name]
+        if b.waitForExistence(timeout: 4) { b.tap() } else { tap(name) }
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    func back() {
+        let b = app.navigationBars.buttons.element(boundBy: 0)
+        if b.exists && b.isHittable { b.tap(); Thread.sleep(forTimeInterval: 1) }
+    }
+
+    func step(_ name: String, _ body: () -> Void) {
+        note("== \(name)")
+        body()
+    }
+
+    func importLink(_ link: String, picture: String? = nil) {
+        tab("Your Library")
+        guard tap("Create") else { return }
+        guard tap("Import a playlist") else { return }
+        let field = app.textFields.firstMatch
+        guard field.waitForExistence(timeout: 5) else { note("!! no link field"); return }
+        field.tap()
+        field.typeText(link)
+        if let p = picture { snap(p) }
+        tap("Import")
+        Thread.sleep(forTimeInterval: 5)
+    }
+
+    func testDemoPictures() throws {
+        continueAfterFailure = true
+        try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
+        app.launch()
+        Thread.sleep(forTimeInterval: 15)                         // Python starts on the first launch
+
+        step("first start") {
+            snap("first_notice")
+            tap("Got it", timeout: 20)
+            if find("Quick tour", timeout: 10) != nil {
+                snap("welcome")
+                tap("Quick tour")
+                snap("tour_1", wait: 2)
+                tap("Next")
+                snap("tour_2")
+                tap("Video")
+                snap("tour_video_start", wait: 1)
+                snap("tour_video_playing", wait: 5)
+                tap("Close")
+            } else { note("!! no welcome card") }
+        }
+
+        let links = (ProcessInfo.processInfo.environment["DEMO_LINKS"] ?? "").split(separator: "\n").map(String.init)
+        step("playlists") {
+            for (k, l) in links.enumerated() where l.hasPrefix("sevbify://playlist") {
+                importLink(l, picture: k == 0 ? "shared_link" : nil)
+                if k == 0 { snap("playlist_saved", wait: 2) }
+            }
+        }
+
+        step("search") {
+            tab("Search")
+            snap("search_a")
+            let f = app.searchFields.firstMatch
+            if f.waitForExistence(timeout: 5) { f.tap(); f.typeText("golden hour\n") }
+            Thread.sleep(forTimeInterval: 6)
+            snap("search_b")
+        }
+
+        step("preview") {
+            let more = app.buttons.matching(identifier: "More").firstMatch
+            if more.waitForExistence(timeout: 5) {
+                more.tap()
+                snap("preview_menu")
+                if tap("Preview (30 s)") {
+                    snap("preview_a", wait: 4)
+                    snap("preview_b", wait: 6)
+                    tap("Close")
+                }
+            }
+        }
+
+        step("now playing") {
+            tab("Your Library")
+            tap("Road Trip")
+            snap("nowplaying_a", wait: 2)
+            tap("Play")
+            snap("playing_playlist", wait: 4)
+            let mini = app.staticTexts["Golden Hour Drive"].firstMatch
+            if mini.waitForExistence(timeout: 5) { mini.tap() }
+            snap("nowplaying_b", wait: 4)
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 1)
+        }
+
+        step("saved") {
+            if tap("Add to Liked Songs") { snap("saved_a") }
+            if tap("Saved in…") { snap("saved_b", wait: 2); tap("Done") }
+        }
+
+        step("listen") {
+            let mini = app.staticTexts["Golden Hour Drive"].firstMatch
+            if mini.waitForExistence(timeout: 3) { mini.tap() }
+            for _ in 0..<6 { Thread.sleep(forTimeInterval: 35); tap("Next", timeout: 2) }
+            app.swipeDown()
+        }
+
+        step("discover") {
+            tab("Home")
+            snap("home", wait: 2)
+            for _ in 0..<3 where find("Made for you", timeout: 1) == nil { app.swipeUp() }
+            snap("discover_a")
+        }
+
+        step("import") {
+            importLink("https://www.deezer.com/playlist/1234567", picture: "import_a")
+            snap("import_b", wait: 4)
+        }
+
+        step("origins") {
+            settings()
+            for _ in 0..<4 where find("Show where playlists came from", timeout: 1) == nil { app.swipeUp() }
+            let sw = app.switches["Show where playlists came from"]
+            if sw.waitForExistence(timeout: 3) {
+                snap("origins_setting")
+                if (sw.value as? String) != "1" { sw.tap() }
+                snap("origins_setting_on")
+            }
+            back()
+            tab("Your Library")
+            snap("origins_a", wait: 2)
+        }
+
+        step("offline") {
+            tab("Your Library")
+            tap("Downloaded")
+            snap("offline_a")
+            tap("Downloaded")
+        }
+
+        step("energy") {
+            tab("Your Library")
+            tap("Chill Evenings")
+            if tap("More") && tap("Sort by energy…") {
+                snap("energy_a", wait: 2)
+                tap("Create sorted playlist")
+                if find("Measure now", timeout: 15) != nil { snap("energy_ask"); tap("Measure now") }
+                snap("energy_running", wait: 6)
+                _ = find("Chill Evenings · Energetic to calm", timeout: 240)
+                snap("energy_b", wait: 2)
+            }
+            back()
+        }
+
+        step("blend") {
+            for l in links where l.hasPrefix("sevbify://taste") {
+                importLink(l, picture: "blend_a")
+                snap("blend_b", wait: 4)
+            }
+            tab("Your Library")
+            if tap("Create") { snap("create_sheet"); app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap() }
+        }
+
+        step("podcast") {
+            tab("Your Library")
+            tap("Podcasts")
+            snap("podcast_browse", wait: 3)
+            let f = app.searchFields.firstMatch
+            if f.waitForExistence(timeout: 5) { f.tap(); f.typeText("the quiet hour\n") }
+            Thread.sleep(forTimeInterval: 4)
+            if tap("The Quiet Hour") {
+                snap("podcast_a", wait: 3)
+                tap("Follow")
+                snap("podcast_followed")
+            }
+            back(); back()
+            snap("podcast_b")
+        }
+
+        step("pair and profile") {
+            settings()
+            for _ in 0..<8 where find("Your computer", timeout: 1) == nil { app.swipeUp() }
+            snap("pair_a")
+            for _ in 0..<8 where find("Export profile…", timeout: 1) == nil { app.swipeUp() }
+            snap("profile_b")
+        }
+        note("done")
+    }
+}
