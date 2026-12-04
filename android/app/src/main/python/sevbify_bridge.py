@@ -111,6 +111,8 @@ def setup(data_dir, cache_dir, online=True, lastfm_key="", version=""):
     if version:
         os.environ["SEVBIFY_VERSION"] = version
     os.makedirs(data_dir, exist_ok=True)
+    # the app's cache folder (the core's own is <cache>/online; Sort by energy samples are in <cache>/energy)
+    _state["app_cache"] = os.path.dirname(os.path.realpath(cache_dir)) if cache_dir else ""
     from core.online.net import NetClient
     from core.online.providers import OnlineMusic
     _state["online_on"] = bool(online)
@@ -844,15 +846,14 @@ def flow_measure(track_json, feat_json, pcm_path=""):
     """The song's details with its measured sound. pcm_path: the start of its preview decoded by the phone to
     16-bit mono samples at 22050 Hz (deleted afterwards); "" when it couldn't be fetched (not asked again)."""
     from core import audio_energy, flow_order
-    t = json.loads(track_json or "{}")
-    feat = json.loads(feat_json or "{}")
-    if not isinstance(t, dict) or not flow_order.valid(feat):
-        raise ValueError("Sort by energy needs the song's details")
     analysis = None
     if pcm_path:
         path = os.path.realpath(str(pcm_path))
         name = os.path.basename(path)
-        if not (name.startswith("energy-") and name.endswith(".pcm")):     # only the app's own sample files
+        folder = os.path.basename(os.path.dirname(path))
+        # Only the app's own sample files (<cache>/energy/energy-….pcm): anything else is neither read nor deleted.
+        if not (name.startswith("energy-") and name.endswith(".pcm") and folder == "energy"
+                and os.path.dirname(os.path.dirname(path)) == _state.get("app_cache")):
             raise ValueError("not a Sort by energy sample")
         try:
             if os.path.getsize(path) <= 4_000_000:
@@ -860,9 +861,13 @@ def flow_measure(track_json, feat_json, pcm_path=""):
                     analysis = audio_energy.analyse(f.read())
         finally:
             try:
-                os.remove(path)
+                os.remove(path)                       # always, even if the song's details below are wrong
             except OSError:
                 pass
+    t = json.loads(track_json or "{}")
+    feat = json.loads(feat_json or "{}")
+    if not isinstance(t, dict) or not flow_order.valid(feat):
+        raise ValueError("Sort by energy needs the song's details")
     store = _flow_store()
     out = flow_order.measured(t, feat, analysis, store)
     store.save()

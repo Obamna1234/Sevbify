@@ -176,9 +176,13 @@ object Library {
         private set
 
     private lateinit var file: File
+    /** Where photos picked as playlist covers are copied: the only folder a dropped cover may be deleted from. */
+    var coversDir: File? = null
+        private set
 
     fun load(context: Context) {
         file = File(context.filesDir, "library.json")
+        coversDir = File(context.filesDir, "covers")
         val o = try {
             JSONObject(file.readText())
         } catch (e: java.io.FileNotFoundException) {

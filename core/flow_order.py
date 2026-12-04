@@ -252,8 +252,13 @@ def measure_with_ffmpeg(t, feat, deezer, store=None, ffmpeg="ffmpeg", timeout=20
     if url:
         req = urllib.request.Request(url, headers={"Range": f"bytes=0-{audio_energy.BYTES_PER_SONG}"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
+            if not str(r.geturl()).startswith("https://"):       # a redirect away from https: not used
+                return measured(t, feat, None, store)
             data = r.read(audio_energy.BYTES_PER_SONG + 1)
-        p = subprocess.run([ffmpeg, "-v", "error", "-i", "pipe:0", "-t", str(audio_energy.SECONDS), "-ac", "1",
+        # Read only as MP3 (what Deezer's previews are) from the pipe: ffmpeg never guesses the format of what
+        # arrived, and never opens anything the data names.
+        p = subprocess.run([ffmpeg, "-v", "error", "-protocol_whitelist", "pipe", "-f", "mp3", "-i", "pipe:0",
+                            "-t", str(audio_energy.SECONDS), "-ac", "1",
                             "-ar", str(audio_energy.RATE), "-f", "s16le", "pipe:1"],
                            input=data, capture_output=True, timeout=timeout)
         analysis = audio_energy.analyse(p.stdout) if p.stdout else None

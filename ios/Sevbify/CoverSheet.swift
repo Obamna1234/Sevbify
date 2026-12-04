@@ -112,7 +112,10 @@ struct CoverSheetView: View {
     }
 
     private func deleteChosen(_ cover: String) {
-        let name = String(cover.dropFirst(6)).replacingOccurrences(of: "/", with: "")
+        // Only a copy made of a photo you picked (<playlist>-<time>.jpg in covers/) is ever deleted: a cover link
+        // from an imported profile or shared playlist can't point this at the folder itself or anything else.
+        let name = String(cover.dropFirst(6))
+        guard name.range(of: "^[A-Za-z0-9-]+-[0-9]+\\.jpg$", options: .regularExpression) != nil else { return }
         try? FileManager.default.removeItem(at: coversDir.appendingPathComponent(name))
     }
 

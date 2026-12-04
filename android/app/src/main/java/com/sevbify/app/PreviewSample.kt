@@ -60,7 +60,8 @@ object PreviewSample {
             var srcIndex = 0L
             var inputDone = false
             var outputDone = false
-            while (!outputDone && written < want) {
+            val deadline = System.currentTimeMillis() + 20_000          // a decoder that never finishes can't hold us
+            while (!outputDone && written < want && System.currentTimeMillis() < deadline) {
                 if (!inputDone) {
                     val i = codec.dequeueInputBuffer(10_000)
                     if (i >= 0) {

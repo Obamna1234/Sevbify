@@ -407,7 +407,6 @@ def main():
         for show in shows[:3]:
             ui.sh(f"input tap {show[2]} {show[3]}")
             time.sleep(8)
-            ui.adb("logcat", "-c")
             if not (ui.tap("Play", tries=2) or ui.tap("Play latest episode", exact=False, tries=1)):
                 tried.append(f"“{show[0]}”: no Play button")
             else:
@@ -502,6 +501,25 @@ def main():
         finally:
             srv.stop()
     run("Pair with a computer and receive a song", pair_with_computer, needs=["App opens"])
+
+    def random_tapping():
+        """Android's own "monkey": thousands of random taps, swipes and key presses inside Sevbify only (no Home,
+        power or volume keys), from a fixed seed so a crash can be repeated. Any crash or freeze fails it."""
+        import subprocess
+        taps = int(os.environ.get("SEVBIFY_MONKEY_EVENTS", "3000"))
+        ui.sh("am force-stop " + PKG)
+        r = subprocess.run(["adb", "shell", "monkey", "-p", PKG, "-s", "4122026", "--throttle", "60",
+                            "--pct-syskeys", "0", "--pct-appswitch", "2", "-v", str(taps)],
+                           capture_output=True, timeout=900)
+        out = r.stdout.decode(errors="replace")
+        with open(os.path.join(OUT, "monkey.txt"), "w", encoding="utf-8") as f:
+            f.write(out)
+        bad = [ln for ln in out.splitlines() if "// CRASH" in ln or "// NOT RESPONDING" in ln or ln.startswith("// Long Msg")]
+        if bad or "Monkey finished" not in out:
+            return "fail", ("; ".join(bad[:4]) or out[-400:])
+        done = re.search(r"Events injected: (\d+)", out)
+        return "pass", f"{done.group(1) if done else taps} random taps, swipes and key presses, no crash or freeze"
+    run("Random tapping (crash test)", random_tapping, needs=["App opens"])
 
     log = ui.adb("logcat", "-d").decode(errors="replace")
     crashes = log.count("FATAL EXCEPTION") + log.count("ANR in " + PKG)

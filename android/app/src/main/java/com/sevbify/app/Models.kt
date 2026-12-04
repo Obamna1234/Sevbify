@@ -90,9 +90,17 @@ data class Playlist(
         while (coverHistory.size > 3) {
             val dropped = coverHistory.removeAt(coverHistory.size - 1)
             // a photo you picked that's no longer the cover or one of the last 3: its copy can go
-            if (dropped.startsWith("file:")) runCatching { java.io.File(android.net.Uri.parse(dropped).path ?: "").delete() }
+            if (dropped.startsWith("file:")) runCatching { deletePickedCover(dropped) }
         }
         coverUrl = url
+    }
+
+    /** Only a copy Sevbify made of a photo you picked (covers/<playlist>-<time>.jpg) is ever deleted: a cover link
+     *  from an imported profile or shared playlist can't point this at any other file. */
+    private fun deletePickedCover(link: String) {
+        val dir = com.sevbify.app.Library.coversDir?.canonicalFile ?: return
+        val f = java.io.File(android.net.Uri.parse(link).path ?: return).canonicalFile
+        if (f.parentFile == dir && Regex("^[A-Za-z0-9_-]+-\\d+\\.jpg$").matches(f.name)) f.delete()
     }
 
     fun toJson(): JSONObject = JSONObject().apply {

@@ -157,7 +157,8 @@ def test_bridge_flow(bridge):
 def test_bridge_measures_a_songs_sound_and_deletes_the_sample(bridge, tmp_path):
     """Sort by energy on the phones: the app decodes a preview to energy-….pcm; flow_measure reads and deletes it."""
     from test_audio_energy import busy
-    f = tmp_path / "energy-1.pcm"
+    (tmp_path / "energy").mkdir()
+    f = tmp_path / "energy" / "energy-1.pcm"                 # <app cache>/energy/ (the bridge's cache is <app cache>/cache)
     f.write_bytes(busy())
     t = {"artist": "A", "title": "B", "genre": "folk"}
     feat = {"energy": 0.3, "family": "folk", "genre": "folk", "bpm": 0, "known": True, "prior": 0.3, "deezer_id": "1"}
@@ -167,3 +168,10 @@ def test_bridge_measures_a_songs_sound_and_deletes_the_sample(bridge, tmp_path):
     bad.write_text("x")
     res = json.loads(bridge.flow_measure(json.dumps(t), json.dumps(feat), str(bad)))
     assert not res["ok"] and bad.exists()            # only the app's own sample files are read or deleted
+    elsewhere = tmp_path / "energy-2.pcm"                  # the right name in the wrong folder
+    elsewhere.write_bytes(busy())
+    res = json.loads(bridge.flow_measure(json.dumps(t), json.dumps(feat), str(elsewhere)))
+    assert not res["ok"] and elsewhere.exists()
+    f.write_bytes(busy())
+    res = json.loads(bridge.flow_measure("not json", json.dumps(feat), str(f)))
+    assert not res["ok"] and not f.exists()          # the sample goes even when the song's details are junk

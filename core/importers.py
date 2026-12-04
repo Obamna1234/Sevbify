@@ -452,9 +452,12 @@ def split_line(line):
     return "", line
 
 
+MAX_LINE = 400            # longer than any real "Artist - Title": junk in a pasted or imported list
+
+
 def track_from_line(line):
     line = (line or "").strip()
-    if not line or line.startswith("#"):
+    if not line or line.startswith("#") or len(line) > MAX_LINE:
         return None
     artist, title = split_line(line)
     return OnlineTrack(title=title, artist=artist)
