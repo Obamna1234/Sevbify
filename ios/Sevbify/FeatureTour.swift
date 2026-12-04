@@ -48,7 +48,8 @@ final class Tour: ObservableObject {
     func showAgain() { fromSettings = true; startWithVideo = true; open = true }
 }
 
-/// The first start's small card, just above the mini player: nothing is covered and it can be ignored.
+/// The first start's small card, just above the mini player: nothing is covered and it can be ignored. Its ✕ is
+/// "Maybe later" (a third button doesn't fit beside the other two on a phone).
 struct WelcomeCard: View {
     @ObservedObject var tour = Tour.shared
 
@@ -78,9 +79,6 @@ struct WelcomeCard: View {
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .overlay(Capsule().stroke(Color(white: 0.45), lineWidth: 1))
                     }
-                    Spacer()
-                    Button("Maybe later") { tour.answerWelcome("later") }.font(.subheadline.bold()).foregroundColor(C.dim)
-                        .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 12)

@@ -144,17 +144,20 @@ def search():
 
 
 def preview():
-    rows = ui.song_rows()
-    if not rows:
-        ui.note("!! no song rows for the preview")
+    """A song that isn't on the phone yet (from the imported Deezer playlist): ⋮ → Preview (30 s)."""
+    ui.tap("Your Library")
+    time.sleep(2)
+    if not ui.tap("Neon Nights", tries=3):
         return
-    title, x, y = rows[0]
-    ui.long_press(x, y)
+    time.sleep(3)
+    if not ui.tap("More", index=1, tries=3):            # index 0 is the playlist's own ⋮
+        return
     shot("preview_menu", 1)
     if ui.tap("Preview (30 s)", tries=3):
         shot("preview_a", 4)
         shot("preview_b", 6)
         ui.tap("Close", tries=2)
+    home()
 
 
 def now_playing():
@@ -265,8 +268,11 @@ def blend():
 
 def podcast():
     ui.tap("Search")
-    ui.tap("Clear", tries=1)
-    ui.tap("What do you want to listen to?", tries=2)
+    if not ui.tap("What do you want to listen to?", tries=1):
+        ui.tap("golden hour", tries=2)                      # the box still has the last search: empty it
+        ui.sh("input keyevent KEYCODE_MOVE_END")
+        for _ in range(3):
+            ui.sh("input keyevent " + " ".join(["67"] * 12))
     ui.sh("input text the%squiet%shour")
     time.sleep(5)
     ui.hide_keyboard()
@@ -307,12 +313,12 @@ def main():
     step("playlists", playlists)
     step("show origins", show_origins)
     step("search", search)
-    step("preview", preview)
     step("now playing", now_playing)
     step("saved", saved)
     step("listen", listen_a_while)
     step("discover", discover)
     step("import", import_deezer)
+    step("preview", preview)
     step("library", library)
     step("energy", energy)
     step("blend", blend)

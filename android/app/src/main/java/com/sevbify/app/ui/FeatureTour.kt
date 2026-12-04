@@ -113,7 +113,8 @@ object Tour {
     fun showAgain() { fromSettings = true; startWithVideo = true; open = true }
 }
 
-/** The first start's small card, just above the mini player: nothing is covered and it can be ignored. */
+/** The first start's small card, just above the mini player: nothing is covered and it can be ignored. Its ✕ is
+ *  "Maybe later" (a third button doesn't fit beside the other two on a phone). */
 @Composable
 fun WelcomeCard(modifier: Modifier = Modifier) {
     if (!Tour.welcome) return
@@ -140,10 +141,6 @@ fun WelcomeCard(modifier: Modifier = Modifier) {
                 Text(tr("Quick tour"), color = C.Text, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                      modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0xFF727272), RoundedCornerShape(50))
                          .clickable { Tour.answerWelcome("tour") }.padding(horizontal = 16.dp, vertical = 8.dp))
-                Spacer(Modifier.weight(1f))
-                Text(tr("Maybe later"), color = C.Sub, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-                     modifier = Modifier.clip(RoundedCornerShape(50)).clickable { Tour.answerWelcome("later") }
-                         .padding(horizontal = 8.dp, vertical = 8.dp))
             }
         }
     }

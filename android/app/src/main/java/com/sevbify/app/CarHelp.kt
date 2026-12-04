@@ -34,7 +34,8 @@ object CarHelp {
     /** Called when Sevbify opens: maybe show the Android Auto tip. */
     fun check(context: Context) {
         val s = Library.settings
-        if (s.carTipShown || !androidAutoInstalled(context)) return
+        // Not on the very first start: that's the welcome card's moment (one thing at a time). Next time Sevbify opens.
+        if (s.carTipShown || !s.tourSeen || !androidAutoInstalled(context)) return
         if (PlaybackService.carConnected) { s.carTipShown = true; Library.changed(); return }
         Nav.carTip = true
     }
