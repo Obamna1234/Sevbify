@@ -507,6 +507,23 @@ def main():
     # Let any online request still in flight finish before Python exits.
     from ui.async_tasks import wait_for_all
     wait_for_all(5000)
+    if sys.platform == "win32":
+        # Everything is saved by now (the window saves when it closes). Python tearing down Qt and libVLC
+        # objects one by one can crash on Windows after a clean run (0xC0000005 at exit, seen in the start
+        # check), so leave straight away with the right exit code instead.
+        import logging
+        try:
+            from core import sevby_engine
+            sevby_engine.cleanup_tmp()
+        except Exception:
+            pass
+        logging.shutdown()
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                stream.flush()
+            except Exception:
+                pass
+        os._exit(code)
     sys.exit(code)
 
 

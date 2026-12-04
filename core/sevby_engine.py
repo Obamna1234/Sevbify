@@ -1129,6 +1129,13 @@ def _thumb_urls(info: dict | None) -> list[str]:
 _TMP = []
 
 
+def cleanup_tmp():
+    """Remove Sevbify's temporary folder now (for an exit that skips Python's own clean-up)."""
+    import shutil
+    for d in _TMP:
+        shutil.rmtree(d, True)
+
+
 def _tmp_path(name: str) -> str:
     """A file in Sevbify's own temporary folder (made fresh, only you can open it, removed on exit), so nobody
     else on the computer can swap a cover picture or point the name at one of your files."""
