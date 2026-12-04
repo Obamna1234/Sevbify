@@ -348,11 +348,21 @@ def main():
             if want not in shown:
                 return "fail", f"the Sort by energy sheet is missing “{want}”"
         ui.tap("Create sorted playlist", tries=3)
-        end = time.time() + 120
-        while time.time() < end and f"{title} · energetic to calm".lower() not in ui.texts():
+        # It asks first whether to listen to the songs (a little data each): a person says Measure now. The sorting
+        # then carries on in the background (the bar above the player), and the new playlist joins Your Library.
+        want = f"{title} · energetic to calm".lower()
+        asked, end = False, time.time() + 180
+        while time.time() < end and want not in ui.texts():
+            if not asked and "measure now" in ui.texts():
+                asked = ui.tap("Measure now", exact=True, tries=1)
             time.sleep(3)
-        if f"{title} · energetic to calm".lower() not in ui.texts():
-            return "fail", f"no “{title} · Energetic to calm” playlist after 2 minutes"
+        if want not in ui.texts():
+            back_to_home()
+            ui.tap("Your Library", tries=3)
+            time.sleep(3)
+        if want not in ui.texts():
+            return "fail", f"no “{title} · Energetic to calm” playlist after 3 minutes" + ("" if asked else
+                                                                                          " (and no “Measure how the songs sound?” question)")
         back_to_home()
         ui.tap("Your Library", tries=3)
         time.sleep(2)
