@@ -51,7 +51,7 @@ PAGES = [
      "Follow podcasts (with their video versions when they have one) and free audiobooks. Sevbify remembers where you "
      "stopped in each one."),
     ("pair.jpg", "Send music from your phone",
-     "Settings → Your phone → Pair. Scan the code with Sevbify on your phone, and send songs and folders straight "
+     "Settings → Your phone → Pair a phone…, then scan the code with Sevbify on your phone. Send songs and folders straight "
      "to this computer over your own Wi-Fi, encrypted. Nothing goes through the internet."),
     ("support.jpg", "Support the artist",
      "Right-click a song → Support the artist to buy their music straight from them: their own Bandcamp page or "
@@ -59,8 +59,8 @@ PAGES = [
     ("mini.jpg", "Mini player and full screen",
      "A small always-on-top player for while you work, and a full-screen view with lyrics that follow the song."),
     ("private.jpg", "Private session",
-     "Click your profile → Private session, and what you play isn't remembered. Sevbify never sends your listening "
-     "anywhere either way."),
+     "Click the lock at the top (or ••• → File → Private Session), and what you play isn't remembered. Sevbify never "
+     "sends your listening anywhere either way."),
     ("settings.jpg", "Make it yours",
      "Ctrl + and Ctrl − zoom the whole app, the equaliser shapes the sound, and Settings has crossfade, downloads, "
      "languages and more. You can open this tour again from Settings."),

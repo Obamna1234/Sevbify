@@ -71,6 +71,14 @@ def open_link(uri, action="android.intent.action.VIEW"):
     else:
         ui.sh(f"am start -a {action} -d '{uri}' {PKG}")
     time.sleep(4)
+    dismiss_tips()
+
+
+def dismiss_tips():
+    """One-time tips (e.g. Android Auto, on the second start): a person reads it and taps Later."""
+    if has("Sevbify on Android Auto"):
+        shot("car_tip", 0.5)
+        ui.tap("Later", tries=2)
 
 
 def step(name, fn):

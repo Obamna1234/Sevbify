@@ -50,8 +50,9 @@ final class DemoPictures: XCTestCase {
     }
 
     func settings() {
-        tab("Home")
-        tapAny(["Settings", "gearshape", "Gear"])
+        tab("Your Library")
+        toRoot()
+        tap("Settings")
     }
 
     func tab(_ name: String) {
@@ -70,16 +71,30 @@ final class DemoPictures: XCTestCase {
         body()
     }
 
+    /// Back to the first page of the current tab.
+    func toRoot() {
+        for _ in 0..<5 {
+            let b = app.navigationBars.buttons.element(boundBy: 0)
+            guard b.exists, b.isHittable, b.label != "Create", b.label != "Settings" else { return }
+            if app.navigationBars.buttons["Create"].exists { return }
+            b.tap(); Thread.sleep(forTimeInterval: 0.8)
+        }
+    }
+
     func importLink(_ link: String, picture: String? = nil) {
         tab("Your Library")
+        toRoot()
         guard tap("Create") else { return }
         guard tap("Import a playlist") else { return }
         let field = app.textFields.firstMatch
         guard field.waitForExistence(timeout: 5) else { note("!! no link field"); return }
         field.tap()
-        field.typeText(link)
+        field.typeText(link + "\n")                        // Return puts the keyboard away
+        Thread.sleep(forTimeInterval: 1)
         if let p = picture { snap(p) }
-        tap("Import")
+        let b = app.buttons["Import"]
+        for _ in 0..<4 where !(b.exists && b.isHittable) { app.swipeUp(); Thread.sleep(forTimeInterval: 0.5) }
+        if b.exists && b.isHittable { b.tap(); note("tap 'Import'") } else { note("!! no Import button") }
         Thread.sleep(forTimeInterval: 5)
     }
 
@@ -137,6 +152,7 @@ final class DemoPictures: XCTestCase {
 
         step("now playing") {
             tab("Your Library")
+            toRoot()
             tap("Road Trip")
             snap("nowplaying_a", wait: 2)
             tap("Play")
@@ -181,13 +197,14 @@ final class DemoPictures: XCTestCase {
                 if (sw.value as? String) != "1" { sw.tap() }
                 snap("origins_setting_on")
             }
-            back()
             tab("Your Library")
+            toRoot()
             snap("origins_a", wait: 2)
         }
 
         step("offline") {
             tab("Your Library")
+            toRoot()
             tap("Downloaded")
             snap("offline_a")
             tap("Downloaded")
@@ -195,6 +212,7 @@ final class DemoPictures: XCTestCase {
 
         step("energy") {
             tab("Your Library")
+            toRoot()
             tap("Chill Evenings")
             if tap("More") && tap("Sort by energy…") {
                 snap("energy_a", wait: 2)
@@ -218,6 +236,7 @@ final class DemoPictures: XCTestCase {
 
         step("podcast") {
             tab("Your Library")
+            toRoot()
             tap("Podcasts")
             snap("podcast_browse", wait: 3)
             let f = app.searchFields.firstMatch

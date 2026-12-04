@@ -152,6 +152,15 @@ def routes(ref="main"):
             f"<item><title>{t}</title><description>{d}</description><pubDate>{p}</pubDate><itunes:duration>{m}:00</itunes:duration>"
             f'<enclosure url="https://audio.example.org/ep{n}.mp3" type="audio/mpeg" length="1000"/><guid>ep{n}</guid></item>'
             for n, (t, d, p, m) in enumerate(eps)) + "</channel></rss>")
+    # Support the artist: the made-up artists' own (made-up) shop and website, on example.org
+    r["musicbrainz.org/ws/2/recording"] = {"recordings": []}
+    r["musicbrainz.org/ws/2/artist"] = {"artists": [{"id": f"demo-{i}", "name": a, "score": 100} for i, (_al, a) in enumerate(alb)]}
+    for i, (_al, a) in enumerate(alb):
+        slug = "".join(c for c in a.lower() if c.isalnum())
+        r[f"musicbrainz.org/ws/2/artist/demo-{i}"] = {"relations": [
+            {"type": "purchase for download", "url": {"resource": f"https://shop.{slug}.example.org/"}},
+            {"type": "purchase for mail-order", "url": {"resource": f"https://merch.{slug}.example.org/"}},
+            {"type": "official homepage", "url": {"resource": f"https://{slug}.example.org/"}}]}
     show = {"collectionName": "The Quiet Hour", "artistName": "Small Studio", "feedUrl": "https://feeds.example.org/quiet-hour.xml",
             "artworkUrl600": f"{base}podcast.jpg", "collectionId": 4242, "primaryGenreName": "Arts"}
     r["itunes.apple.com/search"] = {"resultCount": 1, "results": [show]}
