@@ -16,7 +16,7 @@ struct Settings: Codable {
     var noticeAccepted = false
     var lastAppCheck: Double = 0          // last daily check for a new Sevbify
     var updateAsked = ""                  // newest version already offered (asked once per version)
-    var tourSeen = false                  // the feature tour was closed with "Don't show this again"
+    var tourSeen = false                  // the first-start welcome card was answered
     var spotifyFull = false               // read whole Spotify playlists the web player's way (anonymous; off by default)
 
     init() {}

@@ -202,18 +202,18 @@ def main():
     sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
     time.sleep(15)                    # first start unpacks Python
     clear_anr()
-    if any(nd[0] == "Don't show this again" for nd in nodes()):    # the feature tour on the first start
+    if any(nd[0] == "Quick tour" for nd in nodes()):          # first start: the small welcome card above the player
+        shot("welcome", 1)
+        tap("Quick tour", tries=1)                                  # the guide, on its Quick tour
+        time.sleep(2)
         shot("tour", 1)
         tap("Next", tries=1)
         shot("tour_2", 1)
-        # Close it whichever page it's on ("Skip" on the others, "Done" on the last), so it isn't in every
-        # screenshot after this one.
-        for _ in range(12):
-            names = [nd[0] for nd in nodes()]
-            if "Don't show this again" not in names:
-                break
-            if not tap("Skip", tries=1) and not tap("Start listening", tries=1):
-                tap("Next", tries=1)
+        tap("Video", tries=1)                                       # the how-to video; its controls fade away
+        time.sleep(5)
+        shot("tour_video", 1)
+        tap("Close", tries=2)                                       # ✕: back to the app, not in every screenshot after this
+        time.sleep(1)
     shot("home", 4)
 
     def podcasts_chip():

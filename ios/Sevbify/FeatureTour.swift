@@ -1,13 +1,17 @@
 import SwiftUI
 import AVKit
 
-/// "How to use Sevbify": the short guide shown on the first start (and from Settings → About → How to use Sevbify),
-/// the same pages as Android. Swipe or tap Next; each page is one thing most people use and where to find it. The
-/// pictures are drawn symbols, so they never show anyone else's music. "Don't show this again" keeps it closed.
+/// "How to use Sevbify", the same as Android. On the first start only a small card above the player offers it
+/// (Watch the video / Quick tour / Maybe later); answering it in any way means it never comes back by itself.
+/// Settings → About → How to use Sevbify opens it any time. The guide has the how-to video and the Quick tour: swipe
+/// or tap Next; each page is one thing most people use and where to find it. The pictures are drawn symbols, so they
+/// never show anyone else's music.
 final class Tour: ObservableObject {
     static let shared = Tour()
     @Published var open = false
     @Published var fromSettings = false
+    @Published var welcome = false               // the small card on the first start
+    @Published var startWithVideo = true
 
     struct Page { let symbol: String; let colour: Color; let title: String; let text: String }
     let pages: [Page] = [
@@ -35,42 +39,86 @@ final class Tour: ObservableObject {
              text: "Nothing is sent to anyone. You can open this guide again from Settings → About."),
     ]
 
-    @MainActor func showOnFirstStart() { if !Library.shared.settings.tourSeen { fromSettings = false; open = true } }
-    func showAgain() { fromSettings = true; open = true }
+    @MainActor func showOnFirstStart() { if !Library.shared.settings.tourSeen { withAnimation(.easeOut) { welcome = true } } }
+    @MainActor func answerWelcome(_ choice: String) {
+        withAnimation(.easeOut) { welcome = false }
+        Library.shared.settings.tourSeen = true
+        if choice != "later" { startWithVideo = choice == "video"; fromSettings = false; open = true }
+    }
+    func showAgain() { fromSettings = true; startWithVideo = true; open = true }
 }
 
+/// The first start's small card, just above the mini player: nothing is covered and it can be ignored.
+struct WelcomeCard: View {
+    @ObservedObject var tour = Tour.shared
+
+    var body: some View {
+        if tour.welcome {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image("Logo").resizable().scaledToFill().frame(width: 28, height: 28).clipShape(Circle())
+                    Text("Welcome to Sevbify").font(.headline)
+                    Spacer()
+                    Button { tour.answerWelcome("later") } label: {
+                        Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundColor(C.dim)
+                            .frame(width: 32, height: 32)
+                    }
+                    .accessibilityLabel("Maybe later")
+                }
+                Text("New here? See how it all works in about a minute.").font(.subheadline).foregroundColor(C.dim)
+                HStack(spacing: 8) {
+                    Button { tour.answerWelcome("video") } label: {
+                        Text("▶  Watch the video").font(.subheadline.bold()).foregroundColor(.black)
+                            .padding(.horizontal, 16).padding(.vertical, 9).background(Capsule().fill(C.green))
+                    }
+                    Button { tour.answerWelcome("tour") } label: {
+                        Text("Quick tour").font(.subheadline.bold()).foregroundColor(.white)
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                            .overlay(Capsule().stroke(Color(white: 0.45), lineWidth: 1))
+                    }
+                    Spacer()
+                    Button("Maybe later") { tour.answerWelcome("later") }.font(.subheadline.bold()).foregroundColor(C.dim)
+                }
+            }
+            .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color(white: 0.165)))
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+}
+
+/// How to use Sevbify, full screen: the video, or the Quick tour's pages. ✕ closes it any time.
 struct FeatureTourView: View {
     @ObservedObject var tour = Tour.shared
     @State private var index = 0
-    @State private var never = true
+    @State private var video = Tour.shared.startWithVideo
 
-    @MainActor private func close() {
-        if !tour.fromSettings && never { Library.shared.settings.tourSeen = true }
-        tour.open = false
-    }
-
-    @State private var video = true
+    @MainActor private func close() { tour.open = false }
 
     var body: some View {
         let pages = tour.pages
         VStack(alignment: .leading, spacing: 12) {
-            // Watch the video, or step through the pages
-            HStack(spacing: 8) {
+            HStack {
+                Text("How to use Sevbify").font(.title2.bold())
+                Spacer()
+                Button { close() } label: {
+                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundColor(C.text)
+                        .frame(width: 36, height: 36)
+                }
+                .accessibilityLabel("Close")
+            }
+            HStack(spacing: 8) {                  // the video, or the Quick tour
                 ForEach([true, false], id: \.self) { v in
                     Button { video = v } label: {
-                        Text(v ? "▶  Watch the video" : "Step through").font(.subheadline.bold()).foregroundColor(video == v ? .black : .white)
-                            .padding(.horizontal, 14).padding(.vertical, 8)
+                        Text(v ? "Video" : "Quick tour").font(.subheadline.bold()).foregroundColor(video == v ? .black : .white)
+                            .padding(.horizontal, 16).padding(.vertical, 7)
                             .background(Capsule().fill(video == v ? Color.white : Color.white.opacity(0.13)))
                     }
                 }
-                Spacer()
-                Button("Close") { close() }.foregroundColor(C.text)
             }
             if video {
                 HowToVideo()
-                if !tour.fromSettings {
-                    Toggle("Don't show this again", isOn: $never).tint(C.green).font(.subheadline)
-                }
             } else {
             TabView(selection: $index) {
                 ForEach(pages.indices, id: \.self) { i in
@@ -101,11 +149,7 @@ struct FeatureTourView: View {
                 Spacer()
             }
             .animation(.easeInOut(duration: 0.25), value: index)
-            if !tour.fromSettings {
-                Toggle("Don't show this again", isOn: $never).tint(C.green).font(.subheadline)
-            }
             HStack {
-                if index < pages.count - 1 { Button("Skip") { close() }.foregroundColor(C.text) }
                 Spacer()
                 if index > 0 { Button("Back") { withAnimation(.easeInOut) { index -= 1 } }.foregroundColor(C.text).padding(.trailing, 8) }
                 Button(index == pages.count - 1 ? "Start listening" : "Next") {
@@ -124,11 +168,12 @@ struct FeatureTourView: View {
 }
 
 
-/// The how-to video for iPhone (howto.mp4 in the app): play/pause and seek on the video, its own volume below.
+/// The how-to video for iPhone (howto.mp4 in the app): iOS's own video controls (play/pause and the timeline; they
+/// fade away while it plays, tap to bring them back), and mute below; the iPhone's buttons set the volume.
 /// Your music pauses while it plays; leaving the app or closing the guide pauses / ends it.
 struct HowToVideo: View {
     @State private var player: AVPlayer? = Bundle.main.url(forResource: "howto", withExtension: "mp4").map { AVPlayer(url: $0) }
-    @State private var volume: Float = 0.7
+    @State private var muted = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -138,21 +183,23 @@ struct HowToVideo: View {
                 VideoPlayer(player: p)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                HStack(spacing: 10) {
-                    Image(systemName: "speaker.wave.2.fill").foregroundColor(C.dim)
-                    Slider(value: $volume, in: 0...1).tint(C.green)
-                        .onChange(of: volume) { v in p.volume = v }
-                        .accessibilityLabel("Video volume")
+                HStack {
+                    Text("Tap the video for play, pause and the timeline.").font(.caption).foregroundColor(C.dim)
+                    Spacer()
+                    Button { muted.toggle(); p.isMuted = muted } label: {
+                        Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill").foregroundColor(C.text)
+                            .frame(width: 36, height: 36)
+                    }
+                    .accessibilityLabel(muted ? "Unmute" : "Mute")
                 }
-                Text("Tap the video for play, pause and seek.").font(.caption).foregroundColor(C.dim)
             } else {
-                Text("The video isn't in this copy of the app. Choose Step through.").foregroundColor(C.dim)
+                Text("The video isn't in this copy of the app. Choose Quick tour.").foregroundColor(C.dim)
             }
             Spacer(minLength: 0)
         }
         .onAppear {
             Player.shared.pause()                         // your music doesn't play over the video
-            player?.volume = volume
+            player?.isMuted = muted
             player?.play()
         }
         .onDisappear { player?.pause(); player?.seek(to: .zero) }

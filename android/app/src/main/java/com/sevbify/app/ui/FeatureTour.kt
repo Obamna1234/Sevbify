@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Headphones
@@ -38,8 +40,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,15 +60,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sevbify.app.Library
+import com.sevbify.app.tr
 import kotlinx.coroutines.launch
 
-/** "How to use Sevbify": the short guide shown on the first start (and from Settings → About → How to use Sevbify).
- *  Watch the how-to video (its own play/pause, seek and volume; it pauses when you leave the app or close this), or
- *  step through the pages: swipe or tap Next; each page is one thing most people use, with where to find it. Pictures are drawn icons, so
- *  they look the same on every phone and never show anyone else's music. "Don't show this again" keeps it closed. */
+/** "How to use Sevbify". On the first start only a small card above the player offers it (Watch the video / Quick tour /
+ *  Maybe later); answering it in any way means it never comes back by itself. Settings → About → How to use Sevbify
+ *  opens it any time. The guide has two parts: the how-to video (it pauses when you leave the app or close this) and
+ *  the Quick tour: swipe or tap Next; each page is one thing most people use, with where to find it. Pictures are drawn
+ *  icons, so they look the same on every phone and never show anyone else's music. */
 object Tour {
     var open by mutableStateOf(false)
     var fromSettings by mutableStateOf(false)
+    var welcome by mutableStateOf(false)        // the small card on the first start
+    var startWithVideo by mutableStateOf(true)
 
     data class Page(val icon: ImageVector, val colour: Color, val title: String, val text: String)
 
@@ -95,45 +101,81 @@ object Tour {
             "Private session hides what you play. Nothing is sent to anyone. You can open this guide again from Settings → About."),
     )
 
-    fun showOnFirstStart() { if (!Library.settings.tourSeen) { fromSettings = false; open = true } }
-    fun showAgain() { fromSettings = true; open = true }
+    /** First start: only a small card above the player ("Watch the video" / "Quick tour" / "Maybe later"). */
+    fun showOnFirstStart() { if (!Library.settings.tourSeen) welcome = true }
+    fun answerWelcome(choice: String) {
+        welcome = false
+        Library.settings.tourSeen = true; Library.changed()
+        if (choice != "later") { startWithVideo = choice == "video"; fromSettings = false; open = true }
+    }
+    fun showAgain() { fromSettings = true; startWithVideo = true; open = true }
 }
 
-/** Full screen over the app (not a separate window), so it sits between the status bar and the navigation bar. */
+/** The first start's small card, just above the mini player: nothing is covered and it can be ignored. */
+@Composable
+fun WelcomeCard(modifier: Modifier = Modifier) {
+    if (!Tour.welcome) return
+    androidx.compose.animation.AnimatedVisibility(visible = Tour.welcome, modifier = modifier,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 }) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF2A2A2A)).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.sevbify.app.R.drawable.sevbify_logo),
+                    null, Modifier.size(28.dp).clip(CircleShape))
+                Spacer(Modifier.width(10.dp))
+                Text(tr("Welcome to Sevbify"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
+                     modifier = Modifier.weight(1f))
+                IconButton(onClick = { Tour.answerWelcome("later") }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Filled.Close, tr("Maybe later"), tint = C.Sub, modifier = Modifier.size(18.dp))
+                }
+            }
+            Text(tr("New here? See how it all works in about a minute."), color = C.Sub,
+                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("▶  " + tr("Watch the video"), color = Color.Black, fontWeight = FontWeight.Bold,
+                     modifier = Modifier.clip(RoundedCornerShape(50)).background(C.Green)
+                         .clickable { Tour.answerWelcome("video") }.padding(horizontal = 16.dp, vertical = 9.dp))
+                Text(tr("Quick tour"), color = C.Text, fontWeight = FontWeight.Bold,
+                     modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0xFF727272), RoundedCornerShape(50))
+                         .clickable { Tour.answerWelcome("tour") }.padding(horizontal = 16.dp, vertical = 8.dp))
+                Spacer(Modifier.weight(1f))
+                Text(tr("Maybe later"), color = C.Sub, fontWeight = FontWeight.Bold,
+                     modifier = Modifier.clip(RoundedCornerShape(50)).clickable { Tour.answerWelcome("later") }
+                         .padding(horizontal = 8.dp, vertical = 8.dp))
+            }
+        }
+    }
+}
+
+/** How to use Sevbify, full screen over the app: the video, or the Quick tour's pages. ✕ closes it any time. */
 @Composable
 fun FeatureTourDialog() {
     if (!Tour.open) return
     val pages = Tour.pages
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
-    var never by remember { mutableStateOf(true) }
-    fun close() {
-        if (!Tour.fromSettings && never) { Library.settings.tourSeen = true; Library.changed() }
-        Tour.open = false
-    }
-    var video by remember { mutableStateOf(true) }
+    fun close() { Tour.open = false }
+    var video by remember { mutableStateOf(Tour.startWithVideo) }
     BackHandler { if (!video && pager.currentPage > 0) scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } else close() }
     Box(Modifier.fillMaxSize().background(C.Bg)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}   // nothing behind is tapped
         .systemBarsPadding()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
-            // Watch the video, or step through the pages
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(true to "▶  Watch the video", false to "Step through").forEach { (v, label) ->
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("How to use Sevbify"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                     modifier = Modifier.weight(1f))
+                IconButton(onClick = { close() }) { Icon(Icons.Filled.Close, tr("Close"), tint = C.Text) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                listOf(true to "Video", false to "Quick tour").forEach { (v, label) ->
                     val on = video == v
-                    Text(label, color = if (on) Color.Black else C.Text, fontWeight = FontWeight.Bold,
+                    Text(tr(label), color = if (on) Color.Black else C.Text, fontWeight = FontWeight.SemiBold,
                          modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Color.White else Color(0x22FFFFFF))
-                             .clickable { video = v }.padding(horizontal = 16.dp, vertical = 8.dp))
+                             .clickable { video = v }.padding(horizontal = 16.dp, vertical = 7.dp))
                 }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { close() }) { Text("Close", color = C.Text) }
             }
             if (video) {
                 HowToVideo(Modifier.weight(1f).fillMaxWidth())
-                if (!Tour.fromSettings) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = never, onCheckedChange = { never = it })
-                    Text("Don't show this again", style = MaterialTheme.typography.bodyMedium)
-                }
                 return@Column
             }
             HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth()) { i ->
@@ -159,13 +201,8 @@ fun FeatureTourDialog() {
                     Box(Modifier.height(8.dp).width(w).clip(CircleShape).background(c))
                 }
             }
-            if (!Tour.fromSettings) Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = never, onCheckedChange = { never = it })
-                Text("Don't show this again", style = MaterialTheme.typography.bodyMedium)
-            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val last = pager.currentPage == pages.size - 1
-                if (!last) TextButton(onClick = { close() }) { Text("Skip", color = C.Text) }
                 Spacer(Modifier.weight(1f))
                 if (pager.currentPage > 0) TextButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }) {
                     Text("Back", color = C.Text)
@@ -178,7 +215,6 @@ fun FeatureTourDialog() {
         }
     }
 }
-
 
 /** The how-to video for phones (res/raw/howto.mp4): play/pause and seek on the video, its own volume below.
  *  Your music pauses while it plays; leaving the app or closing the guide pauses / ends it. */
@@ -206,16 +242,26 @@ private fun HowToVideo(modifier: Modifier) {
         onDispose { owner.lifecycle.removeObserver(watch); exo.release() }
     }
     Column(modifier, verticalArrangement = Arrangement.Center) {
+        // Android's own video controls, kept simple: play/pause and the timeline only, and they fade away while it
+        // plays (tap the video to bring them back). Volume: the phone's buttons, or mute below.
         androidx.compose.ui.viewinterop.AndroidView(
-            factory = { androidx.media3.ui.PlayerView(it).apply { player = exo; useController = true; keepScreenOn = true } },
+            factory = { androidx.media3.ui.PlayerView(it).apply {
+                player = exo; useController = true; keepScreenOn = true
+                controllerShowTimeoutMs = 2500; controllerHideOnTouch = true; controllerAutoShow = true
+                setShowNextButton(false); setShowPreviousButton(false)
+                setShowRewindButton(false); setShowFastForwardButton(false)
+                setShowSubtitleButton(false); setShowShuffleButton(false)
+                setBackgroundColor(android.graphics.Color.BLACK)
+            } },
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)))
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(androidx.compose.material.icons.Icons.Filled.Equalizer, "Video volume", tint = C.Sub, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            androidx.compose.material3.Slider(volume, { volume = it; exo.volume = it }, modifier = Modifier.weight(1f),
-                colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = C.Green))
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Tap the video for play, pause and the timeline."), color = C.Sub,
+                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            IconButton(onClick = { val m = volume > 0f; volume = if (m) 0f else 0.7f; exo.volume = volume }) {
+                Icon(if (volume > 0f) androidx.compose.material.icons.Icons.AutoMirrored.Filled.VolumeUp
+                     else androidx.compose.material.icons.Icons.AutoMirrored.Filled.VolumeOff,
+                     tr(if (volume > 0f) "Mute" else "Unmute"), tint = C.Text)
+            }
         }
-        Text("Tap the video for play, pause and seek. Phone volume buttons work too.", color = C.Sub,
-             style = MaterialTheme.typography.bodySmall)
     }
 }

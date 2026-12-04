@@ -135,9 +135,10 @@ enum Smoke {
     @MainActor static func runIfAsked() {
         if let tab = value("-SEVTab") {
             Library.shared.settings.noticeAccepted = true
-            Library.shared.settings.tourSeen = !args.contains("-SEVTour")     // screenshots: the tour only when asked
+            Library.shared.settings.tourSeen = !args.contains("-SEVTour") && !args.contains("-SEVWelcome")  // screenshots: only when asked
             Nav.current?.tab = tab == "search" ? .search : (tab == "library" ? .library : .home)
             if args.contains("-SEVTour") { Tour.shared.showAgain() }
+            if args.contains("-SEVWelcome") { Tour.shared.showOnFirstStart() }
             if let r = value("-SEVRoute"), r == "settings" || r == "pair" { Nav.current?.go(.settings) }
         }
         if value("-SEVPlay") != nil { Task { await playFirstSearchResult() } }

@@ -34,7 +34,7 @@ def start_app():
     for _ in range(3):                                   # first-start screens of any version: say yes / skip
         # "Play full songs": beta.48 and older ask this on first start (beta.49 dropped the question).
         # "Later": beta.48's Android Auto tip on first start.
-        for label in ("Play full songs", "Later", "Got it", "Skip", "Start listening", "Done", "Not now", "Allow"):
+        for label in ("Play full songs", "Maybe later", "Later", "Got it", "Skip", "Start listening", "Done", "Not now", "Allow"):
             ui.tap(label, tries=1)
         time.sleep(1)
 

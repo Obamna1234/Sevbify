@@ -215,6 +215,7 @@ private fun BottomArea() {
                .background(Brush.verticalGradient(listOf(C.Bg, C.Black)))
                .navigationBarsPadding()) {
         EnergySortBar()                                     // Sort by energy carries on here
+        WelcomeCard()                                       // first start only: a small offer of the guide
         if (Player.current != null) MiniPlayer()
         Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem(tr("Home"), Icons.Filled.Home, Icons.Outlined.Home, Nav.tab == Tab.HOME) { Nav.switch(Tab.HOME) }
