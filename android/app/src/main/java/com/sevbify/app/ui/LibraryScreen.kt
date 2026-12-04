@@ -19,6 +19,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
@@ -89,8 +93,25 @@ fun LibraryScreen() {
                 IconButton(onClick = { createOpen = true }) { Icon(Icons.Filled.Add, "Create") }
             }
         if (filter != null) {
-                OutlinedTextField(filter ?: "", { filter = it }, singleLine = true, placeholder = { Text(tr("Search in Your Library")) },
-                                  modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                // The same search box as the Search tab's: dark grey, rounded, a green cursor, an X to clear.
+                val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+                LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(44.dp).clip(RoundedCornerShape(6.dp))
+                        .background(C.Card).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Search, null, tint = C.Sub, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.weight(1f)) {
+                        if (filter.isNullOrEmpty()) Text(tr("Search in Your Library"), color = C.Sub,
+                                                         style = MaterialTheme.typography.bodyLarge)
+                        androidx.compose.foundation.text.BasicTextField(filter ?: "", { filter = it }, singleLine = true,
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(C.Green),
+                            textStyle = androidx.compose.ui.text.TextStyle(color = C.Text, fontSize = 16.sp, fontFamily = Figtree),
+                            modifier = Modifier.fillMaxWidth().focusRequester(focus))
+                    }
+                    if (!filter.isNullOrEmpty()) IconButton(onClick = { filter = "" }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Filled.Close, "Clear", tint = C.Text)
+                    }
+                }
         }
             LazyRow(Modifier.padding(vertical = 10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {

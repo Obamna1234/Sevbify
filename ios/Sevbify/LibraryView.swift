@@ -83,7 +83,8 @@ struct LibraryView: View {
                     Button { Sharing.shared.shareTaste() } label: { Label("Blend with a friend", systemImage: "person.2") }
                 } label: { Image(systemName: "plus").font(.title3) }.accessibilityLabel("Create")
             }
-            ToolbarItem(placement: .navigationBarLeading) {
+            ToolbarItem(placement: .navigationBarLeading) { ProfileLogo() }
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button { nav.go(.settings) } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings")
             }
         }

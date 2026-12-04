@@ -200,7 +200,12 @@ fun SearchScreen() {
         item {
             if (!active) {
                 Column(Modifier.statusBarsPadding().padding(16.dp)) {
-                    Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
+                    // The Sevbify logo opens the side menu (profile, settings, Wrapped…), like on Home and Your Library.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SettingsBadge()
+                        Spacer(Modifier.width(12.dp))
+                        Text(tr("Search"), style = MaterialTheme.typography.headlineMedium)
+                    }
                     Gap(12.dp)
                     // Looks like the search box, but is a button: tapping opens the search page (like Spotify).
                     Row(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(6.dp)).background(Color.White)

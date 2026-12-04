@@ -82,6 +82,7 @@ struct SearchView: View {
         }
         .background(C.bg.ignoresSafeArea())
         .navigationTitle("Search")
+        .toolbar { ToolbarItem(placement: .navigationBarLeading) { ProfileLogo() } }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "What do you want to listen to?")
         .autocorrectionDisabled()
         .onChange(of: query) { _ in schedule() }
@@ -307,5 +308,17 @@ struct GenrePage: View {
             }
             loading = false
         }
+    }
+}
+
+
+/// The Sevbify logo in a tab's top corner: tap it for the side menu (your profile, settings, Your Wrapped…),
+/// the same as on Home.
+struct ProfileLogo: View {
+    @EnvironmentObject var nav: Nav
+    var body: some View {
+        Button { withAnimation(.easeOut(duration: 0.25)) { nav.drawer = true } } label: {
+            Image("Logo").resizable().frame(width: 30, height: 30).clipShape(Circle())
+        }.accessibilityLabel("Profile and settings")
     }
 }

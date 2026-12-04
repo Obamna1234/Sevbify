@@ -511,7 +511,9 @@ def wrapped(listens_json="[]", period="This year"):
     """Your listening stats (core/wrapped.py), worked out on the phone."""
     from core import wrapped as W
     listens = [x for x in json.loads(listens_json or "[]") if isinstance(x, list)][-5000:]
-    return W.stats(listens, period if period in W.PERIODS else "This year")
+    st = W.stats(listens, period if period in W.PERIODS else "This year")
+    st["story"] = W.story(st)                       # the full-screen cards, the same as on the computer
+    return st
 
 
 @_call

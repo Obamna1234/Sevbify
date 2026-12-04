@@ -192,7 +192,7 @@ struct ProfileMenu: View {
             item("gearshape", "Settings and privacy") { open(.settings) }
             Spacer()
         }
-        .sheet(isPresented: $wrapped) { WrappedView() }
+        .fullScreenCover(isPresented: $wrapped) { WrappedView() }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(C.elevated.ignoresSafeArea())
         .foregroundColor(C.text)
