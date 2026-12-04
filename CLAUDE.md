@@ -34,3 +34,5 @@ These apply to every Claude session that works in this repository.
 - App rules: no tracking, no ads, nothing sold; never sign in to anyone's Spotify; never write the owner's name, email or
   location anywhere; only CC/openly licensed music and no photos of real people in tests and demos; every feature on PC,
   Android and iPhone; no servers.
+- Don't change the look unless the owner asks: the beta.51 look (beta.49 plus the owner's fixes) is the baseline. Before a
+  release, photograph every screen and dialog, compare them with the last release, and show the owner the pictures.
