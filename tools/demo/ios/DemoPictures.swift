@@ -5,6 +5,12 @@
 // steps.txt and leaves its picture out: nothing is drawn in its place.
 import XCTest
 
+extension XCUIElement {
+    /// A tap at the element's centre: never fails the test (XCTest's own tap does when it thinks the element is
+    /// covered, which stops the rest of the pictures).
+    func press() { coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+}
+
 final class DemoPictures: XCTestCase {
     let app = XCUIApplication()
     var out = ProcessInfo.processInfo.environment["DEMO_OUT"] ?? NSTemporaryDirectory()
@@ -47,14 +53,14 @@ final class DemoPictures: XCTestCase {
             for i in 0..<min(buttons.count, 8) {
                 let el = buttons.element(boundBy: i)
                 if el.exists && !el.frame.isEmpty && app.frame.contains(CGPoint(x: el.frame.midX, y: el.frame.midY)) {
-                    el.tap(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
+                    el.press(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
                 }
             }
             let any = app.staticTexts.matching(pred)
             for i in 0..<min(any.count, 8) {
                 let el = any.element(boundBy: i)
                 if el.exists && !el.frame.isEmpty && app.frame.contains(CGPoint(x: el.frame.midX, y: el.frame.midY)) {
-                    el.tap(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
+                    el.press(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
                 }
             }
             Thread.sleep(forTimeInterval: 0.5)
@@ -78,20 +84,32 @@ final class DemoPictures: XCTestCase {
 
     func tab(_ name: String) {
         let b = app.tabBars.buttons[name]
-        if b.waitForExistence(timeout: 4) { b.tap() } else { tap(name) }
+        if b.waitForExistence(timeout: 4) { b.press() } else { tap(name) }
         Thread.sleep(forTimeInterval: 1)
     }
 
     func back() {
         let b = app.navigationBars.buttons.element(boundBy: 0)
-        if b.exists && b.isHittable { b.tap(); Thread.sleep(forTimeInterval: 1) }
+        if b.exists && b.isHittable { b.press(); Thread.sleep(forTimeInterval: 1) }
+    }
+
+    /// Open Now playing from the mini player (the lowest text on screen with the song's name).
+    func openNowPlaying() {
+        let q = app.staticTexts.matching(NSPredicate(format: "label == %@", "Golden Hour Drive"))
+        var best: XCUIElement? = nil
+        for i in 0..<min(q.count, 10) {
+            let el = q.element(boundBy: i)
+            if el.exists && (best == nil || el.frame.midY > best!.frame.midY) { best = el }
+        }
+        if let b = best { b.press() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.855)).tap() }
+        Thread.sleep(forTimeInterval: 1)
     }
 
     /// Close Now playing (its ⌄ is at the top: scroll back up first).
     func closeNowPlaying() {
         for _ in 0..<4 {
             let c = app.buttons["Close"]
-            if c.exists && c.isHittable { c.tap(); Thread.sleep(forTimeInterval: 1); return }
+            if c.exists && c.isHittable { c.press(); Thread.sleep(forTimeInterval: 1); return }
             app.swipeDown()
             Thread.sleep(forTimeInterval: 0.6)
         }
@@ -107,7 +125,7 @@ final class DemoPictures: XCTestCase {
         for _ in 0..<5 {
             if app.buttons["Create"].exists && app.buttons["Create"].isHittable { return }
             let back = app.navigationBars.buttons.element(boundBy: 0)
-            if back.exists && back.isHittable && back.label != "Settings" { back.tap() }
+            if back.exists && back.isHittable && back.label != "Settings" { back.press() }
             else {                                          // iOS's own swipe back from the left edge
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
                     .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
@@ -123,13 +141,13 @@ final class DemoPictures: XCTestCase {
         guard tap("Import a playlist") else { return }
         let field = app.textFields.firstMatch
         guard field.waitForExistence(timeout: 5) else { note("!! no link field"); return }
-        field.tap()
+        field.press()
         field.typeText(link + "\n")                        // Return puts the keyboard away
         Thread.sleep(forTimeInterval: 1)
         if let p = picture { snap(p) }
         let b = app.buttons["Import"]
         for _ in 0..<4 where !(b.exists && b.isHittable) { app.swipeUp(); Thread.sleep(forTimeInterval: 0.5) }
-        if b.exists && b.isHittable { b.tap(); note("tap 'Import'") } else { note("!! no Import button") }
+        if b.exists && b.isHittable { b.press(); note("tap 'Import'") } else { note("!! no Import button") }
         Thread.sleep(forTimeInterval: 5)
     }
 
@@ -167,7 +185,7 @@ final class DemoPictures: XCTestCase {
             tab("Search")
             snap("search_a")
             let f = app.searchFields.firstMatch
-            if f.waitForExistence(timeout: 5) { f.tap(); f.typeText("golden hour\n") }
+            if f.waitForExistence(timeout: 5) { f.press(); f.typeText("golden hour\n") }
             Thread.sleep(forTimeInterval: 6)
             snap("search_b")
         }
@@ -175,7 +193,7 @@ final class DemoPictures: XCTestCase {
         step("preview") {
             let more = app.buttons.matching(identifier: "More").firstMatch
             if more.waitForExistence(timeout: 5) {
-                more.tap()
+                more.press()
                 snap("preview_menu")
                 if tap("Preview (30 s)") {
                     snap("preview_a", wait: 4)
@@ -192,8 +210,7 @@ final class DemoPictures: XCTestCase {
             snap("nowplaying_a", wait: 2)
             tap("Play")
             snap("playing_playlist", wait: 4)
-            let mini = app.staticTexts["Golden Hour Drive"].firstMatch
-            if mini.waitForExistence(timeout: 5) { mini.tap() }
+            openNowPlaying()
             snap("nowplaying_b", wait: 4)
             closeNowPlaying()
         }
@@ -204,8 +221,7 @@ final class DemoPictures: XCTestCase {
         }
 
         step("listen") {
-            let mini = app.staticTexts["Golden Hour Drive"].firstMatch
-            if mini.waitForExistence(timeout: 3) { mini.tap() }
+            openNowPlaying()
             for _ in 0..<6 { Thread.sleep(forTimeInterval: 35); tap("Next", timeout: 2) }
             closeNowPlaying()
         }
@@ -276,7 +292,7 @@ final class DemoPictures: XCTestCase {
             snap("podcast_browse", wait: 3)
             var f = app.searchFields.firstMatch
             if !f.waitForExistence(timeout: 3) { f = app.textFields.firstMatch }
-            if f.waitForExistence(timeout: 3) { f.tap(); Thread.sleep(forTimeInterval: 1); f.typeText("the quiet hour\n") }
+            if f.waitForExistence(timeout: 3) { f.press(); Thread.sleep(forTimeInterval: 1); f.typeText("the quiet hour\n") }
             Thread.sleep(forTimeInterval: 5)
             snap("podcast_search")
             if tap("The Quiet Hour") {
