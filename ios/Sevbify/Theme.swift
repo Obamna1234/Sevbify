@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Spotify-like dark look, same colours as the other Sevbify apps.
 enum C {
@@ -60,10 +61,15 @@ struct Cover: View {
     var corner: CGFloat = 4
     var body: some View {
         Group {
-            if let u = safeImageURL(url), !url.isEmpty {
+            if let u = safeImageURL(url), !url.isEmpty, u.isFileURL {
+                // A cover on this iPhone (your song's own picture): read straight away. AsyncImage could give up on
+                // these on Home's sliding rows and leave a grey note.
+                if let img = LocalCovers.image(u) { Image(uiImage: img).resizable().scaledToFill() } else { placeholder }
+            } else if let u = safeImageURL(url), !url.isEmpty {
                 AsyncImage(url: u, transaction: Transaction(animation: .easeIn(duration: 0.15))) { phase in
                     if let img = phase.image { img.resizable().scaledToFill() } else { placeholder }
                 }
+                .id(url)
             } else { placeholder }
         }
         .frame(width: size, height: size)
@@ -106,6 +112,7 @@ struct PlaylistCover: View {
     var size: CGFloat
     @EnvironmentObject var lib: Library
     var body: some View {
+        let _ = lib.localSongs.count                 // drawn again when the song scan finds your copies' covers
         let covers = playlist.covers
         ZStack {
             if covers.count == 4 {
@@ -391,3 +398,14 @@ struct AddToPlaylistSheet: View {
 
 /// "1 song", "8 songs".
 func songCount(_ n: Int) -> String { n == 1 ? "1 song" : "\(n) songs" }
+
+/// Covers stored on this iPhone, read once and kept (a few hundred small pictures at most).
+enum LocalCovers {
+    private static let cache = NSCache<NSURL, UIImage>()
+    static func image(_ u: URL) -> UIImage? {
+        if let hit = cache.object(forKey: u as NSURL) { return hit }
+        guard let img = UIImage(contentsOfFile: u.path) else { return nil }
+        cache.setObject(img, forKey: u as NSURL)
+        return img
+    }
+}

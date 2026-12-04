@@ -13,6 +13,9 @@ struct HomeView: View {
     }
 
     var body: some View {
+        // Covers of songs from links come from your own copies, found by the song scan: drawn again once it's done
+        // (Home was drawn before the scan finished and kept grey notes).
+        let _ = lib.localSongs.count
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
