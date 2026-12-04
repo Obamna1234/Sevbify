@@ -33,7 +33,7 @@ data class Track(
     val matchKey get() = key.ifEmpty { matchKeyOf(artist, title) }
     /** The cover to show: this song's own, else (a song from a link or a Blend with no cover of its own) the cover of
      *  your copy of it on the phone, like Spotify showing the album art everywhere. */
-    val art get() = localArt.ifEmpty { coverUrl }.ifEmpty { if (isLocal) "" else Library.localFor(this)?.localArt.orEmpty() }
+    val art get() = localArt.ifEmpty { coverUrl }.ifEmpty { Library.localArtFor(matchKey) }
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("title", title); put("artist", artist); put("album", album); put("duration_ms", durationMs)

@@ -15,6 +15,8 @@ on:
 permissions:
   contents: read
 
+concurrency: demo-pictures          # one run at a time (they all write the same branch)
+
 jobs:
   android:
     runs-on: ubuntu-latest

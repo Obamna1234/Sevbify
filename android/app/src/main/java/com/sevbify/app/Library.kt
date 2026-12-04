@@ -170,6 +170,13 @@ object Library {
         changed()
     }
     var localSongs by mutableStateOf<List<Track>>(emptyList())
+    /** Covers of your songs by matching key, made once per list (a song from a link shows your copy's cover). */
+    private var artIndex: Pair<List<Track>, Map<String, String>> = emptyList<Track>() to emptyMap()
+    fun localArtFor(key: String): String {
+        val songs = localSongs
+        if (artIndex.first !== songs) artIndex = songs to songs.filter { it.localArt.isNotEmpty() }.associate { it.matchKey to it.localArt }
+        return artIndex.second[key].orEmpty()
+    }
     var privateSession by mutableStateOf(false)
     /** Bumped on every change, so screens that read it redraw. */
     var changes by mutableIntStateOf(0)

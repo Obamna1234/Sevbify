@@ -7,7 +7,7 @@ name: Health check
 
 on:
   schedule:
-    - cron: "17 21 * * *"        # 05:17 in Perth
+    - cron: "17 21 * * *"        # 21:17 UTC every day
   workflow_dispatch:
 
 permissions:

@@ -12,7 +12,7 @@ on:
   push:
   workflow_dispatch:
   schedule:
-    - cron: "41 20 3 * *"        # the 4th of each month, early morning in Perth
+    - cron: "41 20 3 * *"        # the 4th of each month, 20:41 UTC
 
 # Read-only by default; only the Release job can publish.
 permissions:
