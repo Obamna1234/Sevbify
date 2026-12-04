@@ -209,8 +209,13 @@ final class DemoPictures: XCTestCase {
                 if tap("Preview (30 s)") {
                     snap("preview_a", wait: 4)
                     snap("preview_b", wait: 6)
-                    tap("Close")
-                    if app.staticTexts["30-SECOND PREVIEW"].exists { app.swipeDown(velocity: .fast) }
+                    tapMenu("Close")                                   // the card's own Close button (the newest)
+                    for _ in 0..<3 where app.buttons["Play full song"].exists {
+                        note("preview still open: pulling the card down")
+                        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+                            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+                        Thread.sleep(forTimeInterval: 1.5)
+                    }
                 }
             }
         }
