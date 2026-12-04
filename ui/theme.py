@@ -51,7 +51,8 @@ def load_fonts():
         f = app.font()
         # Figtree covers Latin; these fill in Cyrillic, Greek, Japanese, etc. per system.
         f.setFamilies([FONT_FAMILY, "Segoe UI", "Yu Gothic UI", "Helvetica Neue", "Hiragino Sans",
-                       "Noto Sans", "Noto Sans CJK JP", "DejaVu Sans"])
+                       "Noto Sans", "Noto Sans CJK JP", "DejaVu Sans", "Segoe UI Symbol",
+                       "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji"])          # ♪ ⬇ ✓ and friends
         app.setFont(f)
     return FONT_FAMILY
 
