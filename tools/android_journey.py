@@ -218,7 +218,7 @@ def main():
             found = ui.nodes()
             if ui.clear_anr(found):
                 continue
-            texts = {n[0] for n in found}
+            texts = {n[0] for n in found} | {n[1] for n in found}      # the welcome card's ✕ is "Maybe later"
             choice = next((t for t in ("Maybe later", "Skip", "Later", "Not now", "No thanks", "OK", "Got it") if t in texts), None)
             if not choice:
                 break
