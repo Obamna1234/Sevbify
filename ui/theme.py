@@ -83,11 +83,9 @@ def base_stylesheet():
     QMenu::separator {{ height: 1px; background: #3e3e3e; margin: 4px 0; }}
     QInputDialog QLineEdit, QDialog QLineEdit {{ background: #2a2a2a; color: {TEXT}; border: 1px solid #3e3e3e;
         border-radius: 4px; padding: 8px; }}
-    QMessageBox QPushButton, QInputDialog QPushButton, QDialogButtonBox QPushButton {{ color: {TEXT};
-        background: transparent; border: 1px solid {DIM}; border-radius: 16px; padding: 6px 18px; font-weight: 700;
-        min-height: 20px; }}
-    QMessageBox QPushButton:hover, QInputDialog QPushButton:hover, QDialogButtonBox QPushButton:hover {{
-        border-color: {TEXT}; }}
+    QDialog QPushButton {{ color: {TEXT}; background: transparent; border: 1px solid {DIM}; border-radius: 16px;
+        padding: 6px 18px; font-weight: 700; min-height: 20px; }}
+    QDialog QPushButton:hover {{ border-color: {TEXT}; }}
     QMessageBox QLabel, QInputDialog QLabel {{ color: {TEXT}; }}
     """
 

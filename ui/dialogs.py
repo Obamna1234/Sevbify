@@ -67,7 +67,7 @@ def confirm(parent, title, text, ok_text="Delete", cancel_text="Cancel", safe_de
     ok.setDefault(not safe_default)
     ok.setFixedHeight(48)                       # a full pill, like Spotify's (Qt drops a radius over half the height)
     ok.setStyleSheet(f"QPushButton {{ color: #000000; background: #1ed760; border: none; border-radius: 24px;"
-                     f" font-size: 15px; font-weight: 700; padding: 0 32px; }}"
+                     f" font-size: 15px; font-weight: 700; padding: 0 32px; min-height: 48px; max-height: 48px; }}"
                      f" QPushButton:hover {{ background: #3be477; }}")
     cancel.clicked.connect(d.reject)
     ok.clicked.connect(d.accept)
@@ -131,7 +131,10 @@ class _CoverButton(QPushButton):
         self.setToolTip("Choose photo")
         self._pm = pixmap if pixmap is not None and not pixmap.isNull() else None
         self._hover = False
-        self.setStyleSheet("QPushButton { background: transparent; border: none; }")
+        # min/max sizes in the style too: the dialogs' button style (min-height) would otherwise let the layout
+        # squash the cover into a strip.
+        self.setStyleSheet("QPushButton { background: transparent; border: none; padding: 0; min-width: 180px;"
+                           " max-width: 180px; min-height: 180px; max-height: 180px; }")
 
     def enterEvent(self, e):
         self._hover = True
@@ -191,7 +194,8 @@ def edit_details(parent, title, name, pixmap=None, can_change_cover=True, name_l
     x.setFixedSize(32, 32)
     x.setCursor(Qt.CursorShape.PointingHandCursor)
     x.setStyleSheet(f"QPushButton {{ color: {theme.SUBDUED}; background: transparent; border: none; font-size: 16px;"
-                    f" border-radius: 16px; padding: 0; }} QPushButton:hover {{ background: #3e3e3e; color: white; }}")
+                    f" border-radius: 16px; padding: 0; min-height: 32px; max-height: 32px; min-width: 32px; max-width: 32px; }}"
+                    f" QPushButton:hover {{ background: #3e3e3e; color: white; }}")
     x.clicked.connect(d.reject)
     head.addWidget(x)
     d.body.addLayout(head)
@@ -251,14 +255,15 @@ def edit_details(parent, title, name, pixmap=None, can_change_cover=True, name_l
     save.setCursor(Qt.CursorShape.PointingHandCursor)
     save.setFixedHeight(48)
     save.setStyleSheet("QPushButton { color: black; background: white; border: none; border-radius: 24px;"
-                       " font-size: 15px; font-weight: 700; padding: 0 32px; }"
+                       " font-size: 15px; font-weight: 700; padding: 0 32px;"
+                       " min-height: 48px; max-height: 48px; }"
                        " QPushButton:hover { background: #f0f0f0; }")
     save.clicked.connect(d.accept)
     edit.returnPressed.connect(d.accept)
     btn_row.addWidget(save)
     d.body.addLayout(btn_row)
-    note = QLabel("By choosing a photo you confirm you're allowed to use it. Your music files are never renamed or "
-                  "changed.")
+    note = QLabel(("By choosing a photo you confirm you're allowed to use it. " if can_change_cover else "")
+                  + "Your music files are never renamed or changed.")
     note.setWordWrap(True)
     note.setStyleSheet("color: #ffffff; font-size: 11px; font-weight: 600;")
     d.body.addWidget(note)

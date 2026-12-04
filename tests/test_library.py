@@ -119,7 +119,7 @@ def test_playlist_page_and_menu(window, qapp):
     assert any("Remove from this playlist" in t for t in labels)
     assert not next(a for a in menu.actions() if "Move up" in a.text()).isEnabled()
     window.delete_playlist(pl)
-    assert window.stack.currentWidget() is window.playlists_page
+    assert window.stack.currentWidget() is window.home_page          # like Spotify: back Home
 
 
 # --------------------------------------------------------------------- search

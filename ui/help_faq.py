@@ -148,7 +148,8 @@ def show(parent):
     close.setCursor(Qt.CursorShape.PointingHandCursor)
     close.setFixedHeight(40)
     close.setStyleSheet("QPushButton { color: black; background: white; border: none; border-radius: 20px;"
-                        " font-weight: 700; font-size: 14px; padding: 0 24px; } QPushButton:hover { background: #f0f0f0; }")
+                        " font-weight: 700; font-size: 14px; padding: 0 24px; min-height: 40px; max-height: 40px; }"
+                        " QPushButton:hover { background: #f0f0f0; }")
     close.clicked.connect(d.accept)
     row.addWidget(close)
     v.addLayout(row)

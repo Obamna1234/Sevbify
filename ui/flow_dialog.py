@@ -142,7 +142,8 @@ class FlowDialog(QDialog):
         self.go.setCursor(Qt.CursorShape.PointingHandCursor)
         self.go.setFixedHeight(48)
         self.go.setStyleSheet("QPushButton { background: #1ed760; color: #000000; font-weight: 800; font-size: 15px;"
-                              " border: none; border-radius: 24px; } QPushButton:hover { background: #3be477; }")
+                              " border: none; border-radius: 24px; padding: 0; min-height: 48px; max-height: 48px; }"
+                              " QPushButton:hover { background: #3be477; }")
         self.go.clicked.connect(self.accept)
         lay.addSpacing(4)
         lay.addWidget(self.go)

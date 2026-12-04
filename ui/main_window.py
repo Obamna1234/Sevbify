@@ -1137,7 +1137,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         self._remove_generated_cover(playlist.cover_path)
         if self.open_playlist is playlist:
             self.open_playlist = None
-            self.show_playlists()
+            self.show_home()                    # like Spotify: deleting the open playlist goes Home
         self._playlists_changed()
 
     def add_to_playlist(self, playlist, songs) -> int:
@@ -8154,7 +8154,7 @@ class MainWindow(ShowsMixin, QMainWindow):
                     self.show_home()
             else:
                 {"home": self.show_home, "search": lambda: self.show_search(select=False),
-                 "library": self.show_library, "playlists": self.show_playlists,
+                 "library": self.show_library, "playlists": self.show_library,
                  "saved": self.show_saved, "radio": self.show_radio_page, "settings": self.open_settings,
                  "podcasts": self.show_podcasts, "audiobooks": self.show_audiobooks,
                  "show": lambda: (self.stack.setCurrentWidget(self.show_page) if self._show_ctx
