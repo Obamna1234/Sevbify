@@ -62,6 +62,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.sevbify.app.Bridge
 import com.sevbify.app.Library
 import com.sevbify.app.Track
+import com.sevbify.app.tr
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 import kotlin.math.cos
@@ -184,7 +185,7 @@ private fun StoryCard(c: JSONObject, modifier: Modifier, key: String) {
             }
         }
         val e = enter.value
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 90.dp, start = 8 * u, end = 8 * u, bottom = 100.dp)
+        Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 90.dp, start = u * 8, end = u * 8, bottom = 100.dp)
                 .graphicsLayer { alpha = e; translationY = (1 - e) * 60f },
                verticalArrangement = if (c.optString("kind") in listOf("intro", "big")) Arrangement.Center else Arrangement.Top) {
             val kind = c.optString("kind")
@@ -212,7 +213,7 @@ private fun StoryCard(c: JSONObject, modifier: Modifier, key: String) {
                         val row = items!!.getJSONObject(i)
                         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${i + 1}", color = accent, fontSize = (9f * u.value).sp, fontWeight = FontWeight.Black,
-                                 modifier = Modifier.width(12 * u))
+                                 modifier = Modifier.width(u * 12))
                             Column {
                                 Text(row.optString("title"), color = fg, fontSize = (5.6f * u.value).sp, fontWeight = FontWeight.Bold,
                                      maxLines = 1, overflow = TextOverflow.Ellipsis)
