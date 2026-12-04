@@ -41,15 +41,20 @@ final class DemoPictures: XCTestCase {
         let pred = NSPredicate(format: "label == %@ OR identifier == %@ OR label BEGINSWITH %@", label, label, label + ",")
         let end = Date().addingTimeInterval(timeout)
         repeat {
-            for q in [app.buttons.matching(pred), app.descendants(matching: .any).matching(pred)] {
-                for i in 0..<min(q.count, 8) {
-                    let el = q.element(boundBy: i)
-                    if el.exists && el.isHittable {
-                        el.tap()
-                        note("tap '\(label)'")
-                        Thread.sleep(forTimeInterval: 1)
-                        return true
-                    }
+            // Menu items can't always say whether they're "hittable" (asking fails the test), so a button is tapped
+            // when it's on screen; anything else only when XCTest can tap it.
+            let buttons = app.buttons.matching(pred)
+            for i in 0..<min(buttons.count, 8) {
+                let el = buttons.element(boundBy: i)
+                if el.exists && !el.frame.isEmpty && app.frame.contains(CGPoint(x: el.frame.midX, y: el.frame.midY)) {
+                    el.tap(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
+                }
+            }
+            let any = app.staticTexts.matching(pred)
+            for i in 0..<min(any.count, 8) {
+                let el = any.element(boundBy: i)
+                if el.exists && !el.frame.isEmpty && app.frame.contains(CGPoint(x: el.frame.midX, y: el.frame.midY)) {
+                    el.tap(); note("tap '\(label)'"); Thread.sleep(forTimeInterval: 1); return true
                 }
             }
             Thread.sleep(forTimeInterval: 0.5)

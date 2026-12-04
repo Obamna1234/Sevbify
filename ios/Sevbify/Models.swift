@@ -32,8 +32,8 @@ struct Track: Codable, Hashable, Identifiable {
     /// of your copy of it on the iPhone, like Spotify showing the album art everywhere.
     var art: String {
         if !localArt.isEmpty { return localArt }
-        if !coverUrl.isEmpty || isLocal { return coverUrl }
-        return LocalArt.byKey[matchKey] ?? ""
+        if !coverUrl.isEmpty { return coverUrl }
+        return LocalArt.byKey[matchKey] ?? ""          // also a song of yours remembered without its cover (Recently played)
     }
 
     init(title: String, artist: String) { self.title = title; self.artist = artist }
