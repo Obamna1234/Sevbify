@@ -89,6 +89,20 @@ def match_key(artist: str, title: str) -> str:
     return f"{normalise_text(first_artist)}|{normalise_text(title)}"
 
 
+UNKNOWN_ARTISTS = ("", "unknown artist", "<unknown>", "unknown")
+
+
+def local_key(artist: str, title: str) -> str:
+    """match_key for a song file: one with no artist tag but named "Artist - Title" (often with a track number in
+    front) is matched by that name, the way the computer does (build_match_index)."""
+    if (artist or "").strip().casefold() in UNKNOWN_ARTISTS:
+        name = re.sub(r"^\d+\s*[-.]\s*", "", title or "")
+        if " - " in name:
+            a, t = name.split(" - ", 1)
+            return match_key(a, t)
+    return match_key(artist, title)
+
+
 def find_local_match(track: OnlineTrack, songs, index=None):
     """Return the library Song that is the same recording as `track`, or None.
 

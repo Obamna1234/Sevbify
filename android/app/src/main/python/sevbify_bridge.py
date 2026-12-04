@@ -509,6 +509,18 @@ def made_for_you(listens_json="[]", known_json="[]"):
 
 
 @_call
+def match_keys(pairs_json="[]"):
+    """The matching key of each [artist, title] (core/online/models.local_key), so a song on the phone and the same
+    song imported from a link are known to be one song, exactly as on the computer."""
+    from core.online.models import local_key
+    pairs = json.loads(pairs_json or "[]")
+    if not isinstance(pairs, list):
+        raise ValueError("a list of [artist, title]")
+    return [local_key(str(p[0])[:300], str(p[1])[:400]) if isinstance(p, list) and len(p) >= 2 else ""
+            for p in pairs[:50000]]
+
+
+@_call
 def wrapped(listens_json="[]", period="This year"):
     """Your listening stats (core/wrapped.py), worked out on the phone."""
     from core import wrapped as W

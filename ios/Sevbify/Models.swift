@@ -78,22 +78,30 @@ struct Track: Codable, Hashable, Identifiable {
     func fresh() -> Track { var t = self; t.uid = UUID(); return t }
 
     /// Same idea as core/online/models.match_key: first artist + title, lower-case, without versions.
-    static func matchKey(_ artist: String, _ title: String) -> String {
-        func norm(_ t: String) -> String {
-            var s = t.lowercased()
-            s = s.replacingOccurrences(of: #"\s*[\(\[](feat|ft|with|remaster|live|radio edit|official)[^)\]]*[\)\]]"#,
-                                       with: "", options: .regularExpression)
-            s = s.replacingOccurrences(of: #"\s+-\s+(remaster|live|radio edit).*$"#, with: "", options: .regularExpression)
-            s = s.replacingOccurrences(of: "&", with: " and ")
-            s = s.replacingOccurrences(of: #"[^\p{L}\p{N}\s]"#, with: " ", options: .regularExpression)
-            s = s.replacingOccurrences(of: #"^the\s+"#, with: "", options: .regularExpression)
-            s = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-            return s.trimmingCharacters(in: .whitespaces)
-        }
-        let first = artist.components(separatedBy: CharacterSet(charactersIn: ",;&")).first ?? artist
-        let cleaned = first.replacingOccurrences(of: #"\s+(x|feat\.?|ft\.?)\s+.*$"#, with: "", options: .regularExpression)
-        return "\(norm(cleaned))|\(norm(title))"
+    /// core/online/models.normalise_text, line for line (the core's own key is used whenever it's available).
+    static func normalise(_ text: String) -> String {
+        var s = text.precomposedStringWithCompatibilityMapping.lowercased()
+        let rx: [String] = [#"\s*[(\[](feat\.?|ft\.?|featuring|with)\b[^)\]]*[)\]]"#,
+                            #"\s+-\s+(\d{4}\s+)?(remaster(ed)?|single version|radio edit|original mix|mono|stereo)\b.*$"#,
+                            #"\s*[(\[][^)\]]*(remaster(ed)?|version|edit|mix)\b[^)\]]*[)\]]"#]
+        for r in rx { s = s.replacingOccurrences(of: r, with: "", options: [.regularExpression, .caseInsensitive]) }
+        s = s.decomposedStringWithCompatibilityMapping.unicodeScalars
+            .filter { !CharacterSet.nonBaseCharacters.contains($0) }.map(String.init).joined()
+        s = s.replacingOccurrences(of: "&", with: " and ")
+        s = s.replacingOccurrences(of: #"[^\p{L}\p{N}_\s]"#, with: " ", options: .regularExpression)
+        s = s.trimmingCharacters(in: .whitespaces)
+        s = s.replacingOccurrences(of: #"^the\s+"#, with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+        return s.trimmingCharacters(in: .whitespaces)
     }
+
+    /// Same as core/online/models.match_key: first artist + title, without featuring and version notes.
+    static func matchKey(_ artist: String, _ title: String) -> String {
+        let first = artist.replacingOccurrences(of: #"\s*(,|;| x | feat\.? | ft\.? |&)\s*.*$"#, with: "",
+                                                options: [.regularExpression, .caseInsensitive])
+        return "\(normalise(first))|\(normalise(title))"
+    }
+
 }
 
 struct Playlist: Codable, Identifiable, Hashable {

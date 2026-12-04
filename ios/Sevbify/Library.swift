@@ -264,6 +264,7 @@ final class Library: ObservableObject {
                 let rel = path.hasPrefix(root.path) ? String(path.dropFirst(root.path.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/")) : path
                 t.localPath = prefix + rel
                 if let a = d["art"] as? String, !a.isEmpty { t.localArt = URL(fileURLWithPath: a).absoluteString }
+                if let k = d["key"] as? String, !k.isEmpty { t.key = k }      // the computer's matching key (core)
                 found.append(t)
             }
         }

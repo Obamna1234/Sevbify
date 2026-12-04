@@ -191,7 +191,7 @@ def edit_details(parent, title, name, pixmap=None, can_change_cover=True, name_l
     x.setFixedSize(32, 32)
     x.setCursor(Qt.CursorShape.PointingHandCursor)
     x.setStyleSheet(f"QPushButton {{ color: {theme.SUBDUED}; background: transparent; border: none; font-size: 16px;"
-                    f" border-radius: 16px; }} QPushButton:hover {{ background: #3e3e3e; color: white; }}")
+                    f" border-radius: 16px; padding: 0; }} QPushButton:hover {{ background: #3e3e3e; color: white; }}")
     x.clicked.connect(d.reject)
     head.addWidget(x)
     d.body.addLayout(head)

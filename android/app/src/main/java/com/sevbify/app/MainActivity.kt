@@ -96,13 +96,29 @@ class MainActivity : ComponentActivity() {
     fun rescan(cloud: Boolean = true) {
         lifecycleScope.launch {
             val songs = withContext(Dispatchers.IO) {
-                val phone = LocalMusic.scan(this@MainActivity)
+                val phone = withCoreKeys(LocalMusic.scan(this@MainActivity))
                 val keys = phone.map { it.matchKey }.toHashSet()
-                if (cloud || CloudFolders.cached == null) CloudFolders.cached = CloudFolders.scan(this@MainActivity)
+                if (cloud || CloudFolders.cached == null) CloudFolders.cached = withCoreKeys(CloudFolders.scan(this@MainActivity))
                 phone + CloudFolders.cached.orEmpty().filter { it.matchKey !in keys }   // phone copy first
             }
             Library.localSongs = songs
             Library.changed(save = false)
+        }
+    }
+
+    /** Each song file gets the core's matching key (core/online/models.local_key), the same one songs imported from
+     *  a link carry, so a downloaded song is recognised in every playlist (the green ↓). If the core isn't
+     *  ready, the phone's own copy of the rule (Track.matchKeyOf) is used. */
+    private suspend fun withCoreKeys(songs: List<Track>): List<Track> {
+        if (songs.isEmpty()) return songs
+        return try {
+            val pairs = org.json.JSONArray().also { a -> songs.forEach { a.put(org.json.JSONArray().put(it.artist).put(it.title)) } }
+            val keys = Bridge.arr("match_keys", pairs.toString())
+            if (keys.length() != songs.size) songs
+            else songs.mapIndexed { i, t -> keys.optString(i).takeIf { it.isNotEmpty() }?.let { t.copy(key = it) } ?: t }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            songs
         }
     }
 

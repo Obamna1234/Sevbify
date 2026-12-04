@@ -53,15 +53,26 @@ data class Track(
             localUri = o.optString("local_uri"), localArt = o.optString("local_art"),
         )
 
-        /** Same idea as core/online/models.match_key: first artist + title, lower-case, without versions. */
+        private val FEAT = Regex("""\s*[(\[](feat\.?|ft\.?|featuring|with)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
+        private val SUFFIX = Regex("""\s+-\s+(\d{4}\s+)?(remaster(ed)?|single version|radio edit|original mix|mono|stereo)\b.*$""",
+                                   RegexOption.IGNORE_CASE)
+        private val BRACKETED = Regex("""\s*[(\[][^)\]]*(remaster(ed)?|version|edit|mix)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
+        private val SPLIT = Regex("""\s*(,|;| x | feat\.? | ft\.? |&)\s*""", RegexOption.IGNORE_CASE)
+
+        /** core/online/models.normalise_text, line for line (the core's own key is used whenever it's available). */
+        fun normalise(text: String): String {
+            var t = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).lowercase()
+            t = FEAT.replace(t, ""); t = SUFFIX.replace(t, ""); t = BRACKETED.replace(t, "")
+            t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFKD).replace(Regex("""\p{M}+"""), "")
+            t = t.replace("&", " and ").replace(Regex("""[^\p{L}\p{N}_\s]"""), " ")
+            t = t.trim().replace(Regex("""^the\s+"""), "")
+            return t.replace(Regex("""\s+"""), " ").trim()
+        }
+
+        /** Same as core/online/models.match_key: first artist + title, without featuring and version notes. */
         fun matchKeyOf(artist: String, title: String): String {
-            fun norm(t: String) = t.lowercase()
-                .replace(Regex("""\s*[\(\[](feat|ft|with|remaster|live|radio edit|official)[^)\]]*[\)\]]"""), "")
-                .replace(Regex("""\s+-\s+(remaster|live|radio edit).*$"""), "")
-                .replace("&", " and ").replace(Regex("""[^\p{L}\p{N}\s]"""), " ")
-                .replace(Regex("""^the\s+"""), "").replace(Regex("""\s+"""), " ").trim()
-            val first = artist.split(Regex("""\s*(,|;| x | feat\.? | ft\.? |&)\s*"""), 2).first()
-            return "${norm(first)}|${norm(title)}"
+            val first = artist.split(SPLIT, 2).first()
+            return "${normalise(first)}|${normalise(title)}"
         }
     }
 }

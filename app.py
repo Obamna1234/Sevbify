@@ -524,8 +524,10 @@ def main():
         # check), so leave straight away with the right exit code instead.
         import logging
         try:
+            import shutil
             from core import sevby_engine
-            sevby_engine.cleanup_tmp()
+            for d in list(getattr(sevby_engine, "_TMP", [])):      # its temporary folder (normally removed at exit)
+                shutil.rmtree(d, True)
         except Exception:
             pass
         logging.shutdown()

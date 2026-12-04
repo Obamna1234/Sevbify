@@ -103,6 +103,11 @@ def read_tags(path):
     if not info["artist"] and " - " in info["title"]:
         info["artist"], info["title"] = [p.strip() for p in info["title"].split(" - ", 1)]
     info["artist"] = info["artist"] or "Unknown Artist"
+    try:                                    # the same matching key as the computer's (core/online/models.py)
+        from core.online.models import local_key
+        info["key"] = local_key(info["artist"], info["title"])
+    except Exception:
+        pass
     return info
 
 
