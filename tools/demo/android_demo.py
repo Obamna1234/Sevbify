@@ -289,7 +289,9 @@ def blend():
 
 def podcast():
     ui.tap("Search")
-    ui.tap("Clear", tries=1)                              # the box empties and keeps the keyboard
+    ui.tap("Clear", tries=1)                              # the box empties
+    time.sleep(1)
+    ui.tap("What do you want to listen to?", tries=2)
     time.sleep(1)
     ui.sh("input text the%squiet%shour")
     time.sleep(5)

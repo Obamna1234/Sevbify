@@ -37,11 +37,25 @@ final class DemoPictures: XCTestCase {
 
     @discardableResult
     func tap(_ label: String, timeout: Double = 6) -> Bool {
-        guard let el = find(label, timeout: timeout), el.isHittable else { note("!! couldn't find '\(label)'"); return false }
-        el.tap()
-        note("tap '\(label)'")
-        Thread.sleep(forTimeInterval: 1)
-        return true
+        // The first one that can be tapped: a menu's buttons, then anything with that label (a row's label starts with it)
+        let pred = NSPredicate(format: "label == %@ OR identifier == %@ OR label BEGINSWITH %@", label, label, label + ",")
+        let end = Date().addingTimeInterval(timeout)
+        repeat {
+            for q in [app.buttons.matching(pred), app.descendants(matching: .any).matching(pred)] {
+                for i in 0..<min(q.count, 8) {
+                    let el = q.element(boundBy: i)
+                    if el.exists && el.isHittable {
+                        el.tap()
+                        note("tap '\(label)'")
+                        Thread.sleep(forTimeInterval: 1)
+                        return true
+                    }
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date() < end
+        note("!! couldn't find '\(label)'")
+        return false
     }
 
     @discardableResult
@@ -209,7 +223,8 @@ final class DemoPictures: XCTestCase {
             let sw = app.switches["Show where playlists came from"]
             if sw.waitForExistence(timeout: 3) {
                 snap("origins_setting")
-                if (sw.value as? String) != "1" { sw.tap() }
+                if (sw.value as? String) != "1" { sw.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
+                Thread.sleep(forTimeInterval: 1)
                 snap("origins_setting_on")
             }
             tab("Your Library")
@@ -234,7 +249,7 @@ final class DemoPictures: XCTestCase {
                 tap("Create sorted playlist")
                 if find("Measure now", timeout: 15) != nil { snap("energy_ask"); tap("Measure now") }
                 snap("energy_running", wait: 6)
-                _ = find("Chill Evenings · Energetic to calm", timeout: 240)
+                _ = find("Chill Evenings · Energetic to calm", timeout: 150)
                 snap("energy_b", wait: 2)
             }
             back()
@@ -254,9 +269,11 @@ final class DemoPictures: XCTestCase {
             toRoot()
             tap("Podcasts")
             snap("podcast_browse", wait: 3)
-            let f = app.searchFields.firstMatch
-            if f.waitForExistence(timeout: 5) { f.tap(); f.typeText("the quiet hour\n") }
-            Thread.sleep(forTimeInterval: 4)
+            var f = app.searchFields.firstMatch
+            if !f.waitForExistence(timeout: 3) { f = app.textFields.firstMatch }
+            if f.waitForExistence(timeout: 3) { f.tap(); Thread.sleep(forTimeInterval: 1); f.typeText("the quiet hour\n") }
+            Thread.sleep(forTimeInterval: 5)
+            snap("podcast_search")
             if tap("The Quiet Hour") {
                 snap("podcast_a", wait: 3)
                 tap("Follow")
