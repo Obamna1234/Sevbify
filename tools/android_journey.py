@@ -245,6 +245,21 @@ def main():
         return ("pass" if held and ok else "fail"), f"paused: state={s2}, held={held}; resumed: {how}"
     run("Pause and resume", pause_resume, needs=[playing])
 
+    def skip_from_another_app():
+        """A car's steering wheel / headphones' Next while another app (Maps) is in front: the next song must play,
+        not sit paused (beta.50: it paused, because the player left the foreground while the next song was found)."""
+        _, _, before = session()
+        ui.sh("am start -W -a android.settings.SETTINGS")      # another app in front, Sevbify in the background
+        time.sleep(20)                                        # long past any "just tapped" allowance
+        ui.sh("input keyevent 87")                            # media next (steering wheel / Bluetooth)
+        ok, how = plays(seconds=5, wait=60)
+        _, _, after = session()
+        ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
+        time.sleep(3)
+        moved = after != before
+        return ("pass" if ok and moved else "fail"), f"{before!r} → {after!r}; {how}"
+    run("Next song from another app (car / Bluetooth)", skip_from_another_app, needs=["Pause and resume"])
+
     # --- The newer screens: checked by tapping through them like a person, every build ---------------------------
     def song_menu(query, i=0):
         """Search, then long-press the i-th song row: the song's menu (Add to playlist, Preview…)."""

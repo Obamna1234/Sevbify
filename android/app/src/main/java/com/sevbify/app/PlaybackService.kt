@@ -122,6 +122,7 @@ class PlaybackService : MediaLibraryService() {
                                                  .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                                              PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session = MediaLibrarySession.Builder(this, player, CarLibrary()).setSessionActivity(open).build()
+        running = java.lang.ref.WeakReference(this)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -194,12 +195,21 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Media3 leaves the foreground as soon as the player pauses. Skipping pauses the old song while the next one is
+     *  found (seconds, over the network), and on Android 12+ a service that has left the foreground may not come back
+     *  to it while another app is in front: a steering-wheel Next then stopped on a paused song. So the service stays
+     *  in the foreground while a song is being found, like it does while one plays. */
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        super.onUpdateNotification(session, startInForegroundRequired || Player.loading)
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         val p = session?.player
         if (p == null || !p.playWhenReady || p.mediaItemCount == 0) stopSelf()
     }
 
     override fun onDestroy() {
+        if (running?.get() === this) running = null
         Eq.release()
         session?.run { player.release(); release() }
         session = null
@@ -210,6 +220,19 @@ class PlaybackService : MediaLibraryService() {
 
     companion object {
         const val ANDROID_AUTO = "com.google.android.projection.gearhead"
+        private var running: java.lang.ref.WeakReference<PlaybackService>? = null
+
+        /** Finding a song ended (it plays, or it couldn't be found): work out again whether to stay in the foreground. */
+        fun refreshForeground() {
+            val main = android.os.Handler(android.os.Looper.getMainLooper())
+            main.post {
+                val svc = running?.get() ?: return@post
+                val s = svc.session ?: return@post
+                val p = s.player
+                svc.onUpdateNotification(s, p.playWhenReady && p.playbackState != MediaPlayer.STATE_IDLE &&
+                                            p.playbackState != MediaPlayer.STATE_ENDED)
+            }
+        }
 
         /** Android Auto really is Google's app: built into the phone, or installed from the Play Store. An app
          *  sideloaded under the same name (possible only when Android Auto isn't installed) can't see your library. */

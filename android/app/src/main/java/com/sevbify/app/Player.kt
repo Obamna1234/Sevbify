@@ -33,8 +33,17 @@ import java.io.File
 object Player {
     var current by mutableStateOf<Track?>(null)
     var isPlaying by mutableStateOf(false)
-    /** A song is being found / buffered after you picked it: shown as playing (like Spotify), not as paused. */
-    var loading by mutableStateOf(false)
+    /** A song is being found / buffered after you picked it: shown as playing (like Spotify), not as paused.
+     *  Meanwhile the player service stays in the foreground (PlaybackService.onUpdateNotification): skipping with a
+     *  steering wheel or headphones while another app is in front (Maps) must not lose the right to play again. */
+    private var loadingState by mutableStateOf(false)
+    var loading: Boolean
+        get() = loadingState
+        set(v) {
+            if (loadingState == v) return
+            loadingState = v
+            if (!v) PlaybackService.refreshForeground()      // nothing more coming: the service may leave the foreground
+        }
     val showPlaying: Boolean get() = isPlaying || loading
     var position by mutableLongStateOf(0L)
     var duration by mutableLongStateOf(0L)
