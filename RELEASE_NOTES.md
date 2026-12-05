@@ -2,13 +2,13 @@
 <p align="center"><img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/search.jpg" width="32%" alt="Search"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/nowplaying.jpg" width="32%" alt="Now playing"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/import.jpg" width="32%" alt="Import playlists"><br><img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/energy.jpg" width="32%" alt="Sort by energy"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/offline.jpg" width="32%" alt="Offline"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/profile.jpg" width="32%" alt="Your profile"></p>
 
 **What's new**
-- Windows: fixed Sevbify closing straight after it opened, or crashing as it closed, on some PCs
-- Your Wrapped: full-screen cards like Spotify's, with your minutes, top artists, top songs and what kind of listener you are
-- How to use Sevbify: watch a short video for your device, or step through the pages
-- Import SoundCloud playlists and albums, and see each playlist's source written under its name
-- Sort by energy listens to each song for a truer order (it asks first), and keeps going in the background
-- Cover picture: go back to any of your last 3 covers, or use an album cover from the playlist
-- Phones: a quick-scroll handle, instant tab switching, the Sevbify menu on the Search tab, and the playlist you're playing from turns green
+- Fixes for beta.50: the look is back to beta.49's, with the boxes that were squashed or square fixed (Edit details, Delete, Sort by energy)
+- Windows: a dark top bar like Spotify's, with − □ ✕ (drag it to move the window, double-click to maximise, drag any edge to resize)
+- First start: a small welcome card instead of a big window. Watch the video or take the Quick tour, or close it
+- How-to videos and Quick tour pictures made from the real app on each system
+- Phones: songs on your phone show the green download arrow in imported playlists, and their covers and lengths in shared playlists and Blends
+- Android: Next on a car's steering wheel or Bluetooth headphones now plays the next song when another app (like Maps) is in front, instead of leaving it paused
+- Android: "Saved in" no longer ticks Liked Songs by itself, and the Android Auto tip waits until your second start
 
 **Download:** [Windows installer](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Windows-Setup.exe) · [Windows zip](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Windows.zip) · [Mac](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Mac.dmg) · [Linux](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Linux.tar.gz) · [Android](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Android.apk) · [iPhone](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-iOS.ipa)
 
