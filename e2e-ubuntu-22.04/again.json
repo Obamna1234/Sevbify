@@ -1,0 +1,54 @@
+{
+ "info": {
+  "system": "Linux 6.8.0-1073-azure (#82~22.04.1-Ubuntu SMP Tue Oct 27 22:13:07 UTC 2026)",
+  "python": "3.12.16",
+  "frozen": true,
+  "seconds": 7,
+  "yt_dlp": "2026.11.23"
+ },
+ "steps": [
+  {
+   "step": "App opens again",
+   "status": "pass",
+   "detail": "window open, 0 songs in the library",
+   "seconds": 0.0,
+   "screenshot": "01-app-opens-again.png"
+  },
+  {
+   "step": "Everything is still there after a restart",
+   "status": "pass",
+   "detail": "playlists ['Journey playlist', 'Journey mine'], podcasts ['NPR News Now'], 0 songs in the library",
+   "seconds": 0.0,
+   "screenshot": "02-everything-is-still-there-after-a-restart.png"
+  },
+  {
+   "step": "Play the downloaded song",
+   "status": "skipped",
+   "detail": "no downloaded song to play",
+   "seconds": 0.0,
+   "screenshot": "03-play-the-downloaded-song.png"
+  },
+  {
+   "step": "Play the downloaded episode",
+   "status": "pass",
+   "detail": "\u201c2am ET, December 05 | The latest headlines from NPR\u201d: position moved 5588 ms in 6 s; played from the downloaded file",
+   "seconds": 6.2,
+   "screenshot": "04-play-the-downloaded-episode.png"
+  },
+  {
+   "step": "A deleted song is remembered and can be downloaded again",
+   "status": "pass",
+   "detail": "shown as \u201cCandlepower   \u2b07\u201d (missing), remembered as Chris Zabriskie - Candlepower, Download again queued 1",
+   "seconds": 0.7,
+   "screenshot": "05-a-deleted-song-is-remembered-and-can-be-downloaded-again.png"
+  },
+  {
+   "step": "No windows flashing up",
+   "status": "pass",
+   "detail": "none",
+   "seconds": null,
+   "screenshot": ""
+  }
+ ],
+ "dialogs": []
+}

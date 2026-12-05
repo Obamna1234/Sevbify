@@ -1,0 +1,79 @@
+{
+ "steps": [
+  {
+   "step": "Update from the last release keeps your library",
+   "status": "pass",
+   "detail": "made \u201cMy Playlist #1\u201d with \u201cMonkeys Spinning Monkeys\u201d in the last release; still there after installing this build over it"
+  },
+  {
+   "step": "App opens",
+   "status": "pass",
+   "detail": "on screen: Settings, All, Music, Podcasts, Audiobooks, \u266a, Your Songs, Popular right now, Dracula (with JENNIE), Tame Impala, Boston, STELLA LEFTY, Choosin' Texas, Ella Langley, Welcome to Sevbify. Search for a song, make a playlist with Create (+), or import one from Spotify under Your Library. Songs on your phone show up in Your Songs., Home, Home, Search, Search, Your Library, Your Library, Create, Create"
+  },
+  {
+   "step": "Stream a song (Bandcamp)",
+   "status": "blocked",
+   "detail": "the website refused this cloud computer; never playing within 90 s (state=0, title=) | connected=true  playing=false  playWhenReady=false  state=IDLE  out=This phone&#10;07:52:16  full song not found: YouTube is blocking this connection for now (try again later or on another network)&#10;&#10;YouTube doesn't seem to be working with Sevbify right now. It may have changed something on its side; an update usually fixes this within days (Settings \u2192 About \u2192 Check for updates). Your own music files and downloa / Candlepower / Chris Zabriskie / Home / Search / Your Library / Create"
+  },
+  {
+   "step": "Stream a song (YouTube)",
+   "status": "pass",
+   "detail": "playing \u201cMonkeys Spinning Monkeys, Kevin MacLeod, Monkeys Spinning Monkeys\u201d, position moved 6053 ms in 6 s"
+  },
+  {
+   "step": "Pause and resume",
+   "status": "pass",
+   "detail": "paused: state=2, held=True; resumed: playing \u201cMonkeys Spinning Monkeys, Kevin MacLeod, Monkeys Spinning Monkeys\u201d, position moved 6106 ms in 4 s"
+  },
+  {
+   "step": "Next song from another app (car / Bluetooth)",
+   "status": "pass",
+   "detail": "'Monkeys Spinning Monkeys, Kevin MacLeod, Monkeys Spinning Monkeys' \u2192 'Monkeys Spinning Monkeys, Kevin MacLeod, 25 Years (Volume 2)'; playing \u201cMonkeys Spinning Monkeys, Kevin MacLeod, 25 Years (Volume 2)\u201d, position moved 6051 ms in 5 s"
+  },
+  {
+   "step": "Preview a song (30 s)",
+   "status": "pass",
+   "detail": "card shown, your song paused (state 2) and carried on after Close (state 3)"
+  },
+  {
+   "step": "Saved in (like Spotify's \u2713)",
+   "status": "pass",
+   "detail": "\u2295 saved it to Liked Songs; \u2713 opened Saved in with Liked Songs ticked; Done closed it"
+  },
+  {
+   "step": "Sort by energy (a sorted copy)",
+   "status": "pass",
+   "detail": "made \u201cMy Playlist #2 \u00b7 Energetic to calm\u201d; \u201cMy Playlist #2\u201d is still in Your Library"
+  },
+  {
+   "step": "Canvas / Cover switch",
+   "status": "blocked",
+   "detail": "this song has no Canvas loop (no music video found within a minute)"
+  },
+  {
+   "step": "Play a podcast episode",
+   "status": "pass",
+   "detail": "The Daily: playing \u201cThe Public Interrogation of Jensen Huang, The Daily, The Daily\u201d, position moved 5932 ms in 6 s"
+  },
+  {
+   "step": "Open Settings",
+   "status": "pass",
+   "detail": "Settings \u2192 Playback shown"
+  },
+  {
+   "step": "Pair with a computer and receive a song",
+   "status": "pass",
+   "detail": "paired as \u201csdk_gphone64_x86_64\u201d over the network, received \u201cCI tone.wav\u201d in Music/Sevbify (no self-test line)"
+  },
+  {
+   "step": "Random tapping (crash test)",
+   "status": "pass",
+   "detail": "3000 random taps, swipes and key presses, no crash or freeze"
+  },
+  {
+   "step": "No crashes",
+   "status": "pass",
+   "detail": "0 crash(es) / not-responding in the log"
+  }
+ ]
+}

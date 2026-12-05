@@ -1,0 +1,117 @@
+{
+ "info": {
+  "system": "Windows 2022Server (10.0.20348)",
+  "python": "3.12.10",
+  "frozen": true,
+  "seconds": 60,
+  "yt_dlp": "2026.10.26"
+ },
+ "steps": [
+  {
+   "step": "App opens",
+   "status": "pass",
+   "detail": "window open, 0 songs in the library",
+   "seconds": 0.0,
+   "screenshot": "01-app-opens.png"
+  },
+  {
+   "step": "Search the web",
+   "status": "pass",
+   "detail": "1 results, first: Chris Zabriskie - Candlepower",
+   "seconds": 0.8,
+   "screenshot": "02-search-the-web.png"
+  },
+  {
+   "step": "Stream a song (Bandcamp)",
+   "status": "blocked",
+   "detail": "refused by the website: not found on Bandcamp, YouTube or SoundCloud (Bandcamp link search failed: ERROR: [Bandcamp] candlepower: Got client challenge webpage response with chrome-152:windows-10; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U; YouTube link search failed: ERROR: [youtube] iTvbUtT8Ivk: Sign in to confirm you\u2019re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://git; SoundCloud link search failed: ERROR: [soundcloud] 1911733823: This video is DRM protected)",
+   "seconds": 11.3,
+   "screenshot": "03-stream-a-song--bandcamp.png"
+  },
+  {
+   "step": "Stream a song (YouTube)",
+   "status": "blocked",
+   "detail": "YouTube refused this computer (ERROR: [youtube] LrM_Y39Gmhk: Sign in to confirm you\u2019re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat); played from SoundCloud instead",
+   "seconds": 14.0,
+   "screenshot": "04-stream-a-song--youtube.png"
+  },
+  {
+   "step": "Pause, resume and seek",
+   "status": "pass",
+   "detail": "pause held, resumed, seek to 1:00 worked",
+   "seconds": 3.8,
+   "screenshot": "05-pause--resume-and-seek.png"
+  },
+  {
+   "step": "Make a playlist",
+   "status": "pass",
+   "detail": "playlist \u201cJourney playlist\u201d with 1 song(s)",
+   "seconds": 0.0,
+   "screenshot": "06-make-a-playlist.png"
+  },
+  {
+   "step": "Download a song",
+   "status": "blocked",
+   "detail": "refused by the website (Bandcamp asked this test computer to prove it's a browser; home connections aren't asked):  /   Bandcamp download failed: Bandcamp page: Bandcamp asked this connection to prove it's a browser (a Client Challenge); yt-dlp: ERROR: [Bandcamp] candlepower: Got client challenge webpage response with chrome-152:windows-10; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U",
+   "seconds": 4.7,
+   "screenshot": "07-download-a-song.png"
+  },
+  {
+   "step": "Find, follow and play a podcast",
+   "status": "pass",
+   "detail": "NPR News Now: 4 episodes, followed: True, latest episode: position moved 5850 ms in 6 s",
+   "seconds": 9.3,
+   "screenshot": "08-find--follow-and-play-a-podcast.png"
+  },
+  {
+   "step": "Podcast filter, search and sort",
+   "status": "pass",
+   "detail": "4 episodes; in progress: 1; '2am' finds 2; oldest-first sort: True",
+   "seconds": 2.3,
+   "screenshot": "09-podcast-filter--search-and-sort.png"
+  },
+  {
+   "step": "Download a podcast episode",
+   "status": "pass",
+   "detail": "\u201c2am ET, December 05 | The latest headlines from NPR\u201d saved as 2026-12-05 - 2am ET, December 05  The latest headlines from NPR.opus (1666 KB), in the Podcasts folder: True",
+   "seconds": 6.7,
+   "screenshot": "10-download-a-podcast-episode.png"
+  },
+  {
+   "step": "Your own music plays",
+   "status": "pass",
+   "detail": "Chris Zabriskie - Candlepower: position moved 4899 ms in 5 s",
+   "seconds": 5.5,
+   "screenshot": "11-your-own-music-plays.png"
+  },
+  {
+   "step": "Open Settings",
+   "status": "pass",
+   "detail": "settings page shown",
+   "seconds": 0.4,
+   "screenshot": "12-open-settings.png"
+  },
+  {
+   "step": "Zoom instantly",
+   "status": "pass",
+   "detail": "zoomed live to 110% (pixel ratio 1.1) and back; window size kept",
+   "seconds": 0.2,
+   "screenshot": "13-zoom-instantly.png"
+  },
+  {
+   "step": "Activity log is written",
+   "status": "pass",
+   "detail": "53 lines, links shortened: True",
+   "seconds": 0.0,
+   "screenshot": "14-activity-log-is-written.png"
+  },
+  {
+   "step": "No windows flashing up",
+   "status": "pass",
+   "detail": "none",
+   "seconds": null,
+   "screenshot": ""
+  }
+ ],
+ "dialogs": []
+}
