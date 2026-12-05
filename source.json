@@ -1,0 +1,36 @@
+{
+  "name": "Sevbify",
+  "identifier": "com.obamna1234.sevbify.source",
+  "subtitle": "A private, ad-free music player.",
+  "website": "https://github.com/Obamna1234/Sevbify",
+  "iconURL": "https://raw.githubusercontent.com/Obamna1234/Sevbify/main/assets/branding/sevbify_icon_512.png",
+  "tintColor": "1ed760",
+  "apps": [
+    {
+      "name": "Sevbify",
+      "bundleIdentifier": "com.obamna1234.sevbify",
+      "developerName": "Sevbify",
+      "subtitle": "Your music, podcasts and audiobooks. No account, no ads, no tracking.",
+      "localizedDescription": "Sevbify plays your own music and streams songs you don't have yet, with podcasts, audiobooks, radios and lyrics. Nothing you do is sold or tracked.",
+      "iconURL": "https://raw.githubusercontent.com/Obamna1234/Sevbify/main/assets/branding/sevbify_icon_512.png",
+      "tintColor": "1ed760",
+      "category": "entertainment",
+      "versions": [
+        {
+          "version": "5.0.0",
+          "buildVersion": "51",
+          "date": "2026-12-05T08:11:20Z",
+          "localizedDescription": "Sevbify 5.0.0-beta.51\n\n<p align=\"center\"><img src=\"https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/banner.jpg\" width=\"100%\" alt=\"Sevbify on a computer, Android and iPhone\"></p>\n<p align=\"center\"><img src=\"https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/search.jpg\" width=\"32%\" alt=\"Search\"> <img src=\"https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/nowplaying.jpg\" width=\"32%\" alt=\"Now playing\"> <img src=\"https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/import.jpg\" width=\"32%\" alt=\"Import playlists\"><br><img src=\"https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/energy.jpg\" width=\"32%\" alt=\"Sort by energy\"> <img src=\"https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/offline.jpg\" width=\"32%\" alt=\"Offline\"> <img src=\"https://raw.githubusercontent.com/Obamna1234/Sevbify/main/docs/screens/profile.jpg\" width=\"32%\" alt=\"Your profile\"></p>\n\n**What's new**\n- Fixes for beta.50: the look is back to beta.49's, with the boxes that were squashed or square fixed (Edit details, Delete, Sort by energy)\n- Windows: a dark top bar like Spotify's, with − □ ✕ (drag it to move the window, double-click to maximise, drag any edge to resize)\n- First start: a small welcome card instead of a big window. Watch the video or take the Quick tour, or close it\n- How-to videos and Quick tour pictures made from the real app on each system\n- Phones: songs on your phone show the green download arrow in imported playlists, and their covers and lengths in shared playlists and Blends\n- Android: Next on a car's steering wheel or Bluetooth headphones now plays the next song when another app (like Maps) is in front, instead of leaving it paused\n- Android: \"Saved in\" no longer ticks Liked Songs by itself, and the Android Auto tip waits until your second start\n\n**Download:** [Windows installer](https://github.com/Obamna1234/Sevbify/releases/download/v5.0.0-beta.51/Sevbify-Windows-Setup.exe) · [Windows zip](https://github.com/Obamna1234/Sevbify/releases/download/v5.0.0-beta.51/Sevbify-Windows.zip) · [Mac](https://github.com/Obamna1234/Sevbify/releases/download/v5.0.0-beta.51/Sevbify-Mac.dmg) · [Linux](https://github.com/Obamna1234/Sevbify/releases/download/v5.0.0-beta.51/Sevbify-Linux.tar.gz) · [Android](https://github.com/Obamna1234/Sevbify/releases/download/v5.0.0-beta.51/Sevbify-Android.apk) · [iPhone](https://github.com/Obamna1234/Sevbify/releases/download/v5.0.0-beta.51/Sevbify-iOS.ipa)\n\nFirst time? Windows: More info → Run anyway. Mac: right-click Sevbify → Open. Linux: install VLC first. iPhone: install with SideStore or AltStore. Updating keeps your playlists and settings.\n\n<sub>Beta. Only download music you have the right to. Not affiliated with any music service.</sub>",
+          "downloadURL": "https://github.com/Obamna1234/Sevbify/releases/download/v5.0.0-beta.51/Sevbify-iOS.ipa",
+          "size": 28566020,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
