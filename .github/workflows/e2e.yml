@@ -366,9 +366,9 @@ jobs:
         if: steps.version.outputs.release == 'true'
         run: |
           ls -la artifacts
-          extra=$(cd artifacts && ls -A | grep -vxE 'Sevbify-(Windows|macOS)\.zip|Sevbify-Linux\.tar\.gz|Sevbify-Android\.apk|Sevbify-iOS\.ipa|Sevbify-Windows-Setup\.exe|Sevbify-Mac\.dmg' || true)
+          extra=$(cd artifacts && ls -A | grep -vxE 'Sevbify-(Windows|macOS)\.zip|Sevbify-Linux\.tar\.gz|Sevbify-Android(-32bit)?\.apk|Sevbify-iOS\.ipa|Sevbify-Windows-Setup\.exe|Sevbify-Mac\.dmg' || true)
           if [ -n "$extra" ]; then echo "::error title=Release::unexpected files: $extra"; exit 1; fi
-          if [ ! -f artifacts/Sevbify-Android.apk ]; then
+          if [ ! -f artifacts/Sevbify-Android.apk ] || [ ! -f artifacts/Sevbify-Android-32bit.apk ]; then
             echo "::error title=Release::No release-signed Android app: add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets."
             exit 1
           fi
@@ -397,6 +397,10 @@ jobs:
           "$SIGNER" lineage --in artifacts/Sevbify-Android.apk --print-certs -v > /tmp/lineage.txt
           grep -qi "$LAST" /tmp/lineage.txt && grep -qi "$NEW" /tmp/lineage.txt \
             || { echo "::error title=Signing::the lineage doesn't list both keys"; exit 1; }
+          # The 32-bit car head-unit app: exactly the same two keys.
+          [ "$(cert --min-sdk-version 26 --max-sdk-version 27 artifacts/Sevbify-Android-32bit.apk)" = "$OLD" ] \
+            && [ "$(cert --min-sdk-version 28 artifacts/Sevbify-Android-32bit.apk)" = "$NEW" ] \
+            || { echo "::error title=Signing::the 32-bit app isn't signed like the usual one"; exit 1; }
       # Signed updates (core/update_sign.py): the computer app only installs files signed with this key. The key
       # is a GitHub secret (and the owner's offline backup), never in the code. No key, no release.
       - name: Sign the downloads for the in-app updater

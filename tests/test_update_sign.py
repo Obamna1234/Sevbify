@@ -96,3 +96,17 @@ def test_installers_are_never_picked_by_the_updater(monkeypatch):
                 {"name": "Sevbify-macOS.zip", "browser_download_url": "https://x/mac.zip"}]}]
     assert updates.check_app(Net(), current="5.0.0-beta.1", plat="windows")["url"] == "https://x/win.zip"
     assert updates.check_app(Net(), current="5.0.0-beta.1", plat="macos")["url"] == "https://x/mac.zip"
+
+
+def test_phones_and_32_bit_car_head_units_each_get_their_own_apk():
+    from core import updates
+
+    class Net:
+        def get_json(self, *a, **k):
+            return [{"tag_name": "v9.9.9", "prerelease": True, "assets": [
+                {"name": "Sevbify-Android-32bit.apk", "browser_download_url": "https://x/a32.apk"},
+                {"name": "Sevbify-Android.apk", "browser_download_url": "https://x/a.apk"},
+                {"name": "Sevbify-iOS.ipa", "browser_download_url": "https://x/i.ipa"}]}]
+    assert updates.check_app(Net(), current="5.0.0-beta.1", plat="android")["url"] == "https://x/a.apk"
+    assert updates.check_app(Net(), current="5.0.0-beta.1", plat="android32")["url"] == "https://x/a32.apk"
+    assert updates.check_app(Net(), current="5.0.0-beta.1", plat="ios")["url"] == "https://x/i.ipa"

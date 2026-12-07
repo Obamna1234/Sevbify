@@ -15,6 +15,9 @@ val repoRoot: File = rootProject.projectDir.parentFile
 val sharedPython = layout.buildDirectory.dir("shared-python").get().asFile
 val sharedRes = layout.buildDirectory.dir("shared-res").get().asFile
 val sharedAssets = layout.buildDirectory.dir("shared-assets").get().asFile
+// gradle assembleRelease -Pcar32: the 32-bit app for car head units (app-car32-release.apk, next to the usual one).
+val car32 = project.hasProperty("car32")
+if (car32) base.archivesName.set("app-car32")
 
 fun syncShared() {
     delete(sharedPython)
@@ -68,8 +71,9 @@ android {
         targetSdk = 35
         versionName = appVersion
         versionCode = versionCodeOf(appVersion)
-        // armeabi-v7a: many Android car head units (car stereos) are 32-bit; x86_64: the test emulators.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        // x86_64: the test emulators. `-Pcar32` builds the 32-bit app instead (armeabi-v7a, for the many Android car
+        // head units that are 32-bit): Python 3.12 has no 32-bit Android build, so that one uses Python 3.11.
+        ndk { abiFilters += if (car32) listOf("armeabi-v7a") else listOf("arm64-v8a", "x86_64") }
     }
 
     // The release key is never in the repository: the automatic build gets it from the GitHub secrets
@@ -117,7 +121,7 @@ android {
 
 chaquopy {
     defaultConfig {
-        version = "3.12"
+        version = if (car32) "3.11" else "3.12"
         pip {
             // Exact versions with their SHA-256 (phone-requirements.txt): nothing changed on PyPI gets in.
             options("--require-hashes")

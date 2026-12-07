@@ -90,7 +90,7 @@ def update_ytdlp(download=None):
 
 def check_app(net, current=None, plat="", fresh=False, include_pre=None):
     """{"current", "latest", "newer", "page", "url", "sha256", "size", "checked", "message"} for Sevbify itself.
-    `url` is the download for `plat` (this computer by default; "android" / "ios" from the phones).
+    `url` is the download for `plat` (this computer by default; "android" / "android32" / "ios" from the phones).
     `fresh` skips the cache (for a manual "Check for updates", so a just-published release shows at once).
     `include_pre` offers pre-releases (betas); None = auto (on when the running version is itself a beta)."""
     e = downloader.engine()
@@ -112,6 +112,17 @@ def check_app(net, current=None, plat="", fresh=False, include_pre=None):
         data = [dict(r, assets=[a for a in (r.get("assets") or []) if isinstance(a, dict)
                                 and not str(a.get("name") or "").lower().endswith((".exe", ".dmg"))])
                 if isinstance(r, dict) else r for r in (data if isinstance(data, list) else [])]
+    # Android: the usual app, or (plat "android32", from a 32-bit car head unit) the 32-bit one. Each gets only its
+    # own .apk, never the other (a 32-bit device can't install the 64-bit app, and the reverse).
+    if plat in ("android", "android32"):
+        want32 = plat == "android32"
+
+        def _fits(a):
+            name = str(a.get("name") or "").lower()
+            return not name.endswith(".apk") or (("-32bit" in name) == want32)
+        data = [dict(r, assets=[a for a in (r.get("assets") or []) if isinstance(a, dict) and _fits(a)])
+                if isinstance(r, dict) else r for r in (data if isinstance(data, list) else [])]
+        plat = "android"
     best = e.app_pick_release(data, include_pre, plat)
     if not best:
         result["message"] = ("No official release yet — turn on beta updates to get test builds."

@@ -73,6 +73,7 @@ If you're a rights holder with a concern about this project, please open an issu
 - **Linux:** `tar xzf Sevbify-Linux.tar.gz`, then run `Sevbify/Sevbify`. Install VLC with your package manager
   (for example `sudo apt install vlc`).
 - **Android:** install `Sevbify-Android.apk` (allow installing from your browser or file manager when asked).
+- **Android car head unit** (a car stereo running Android, not Android Auto): `Sevbify-Android.apk` too. If it says "App not installed", the unit is 32-bit: install `Sevbify-Android-32bit.apk` instead. It streams over any internet the unit has (a phone hotspot, its own Wi-Fi or a SIM / USB dongle); downloaded songs play with none.
 - **iPhone:** install `Sevbify-iOS.ipa` with SideStore or AltStore (steps on the release page); after that, Settings →
   Sevbify updates adds the update source.
 
