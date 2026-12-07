@@ -4,6 +4,7 @@
 **What's new**
 - Android car stereos: Sevbify now also installs on 32-bit Android head units (download "Android, 32-bit car stereos"); it works on their wide screens and over a phone hotspot, the unit's Wi-Fi or a SIM
 - iPhone: skipping from CarPlay, the steering wheel or headphones while another app (like Maps) is in front now starts the next song (Android got this fix in beta.51)
+- Android: pressing play after the song has been paused for a while (up to 10 minutes) carries on straight away, even with another app in front
 - Less mobile data: on mobile data or a hotspot, Canvas loops are only fetched while Now Playing is on screen (and on the computer, not while it's minimised). Same loops, same sound quality
 - Pictures and how-to videos for Windows, Mac and Linux show only Sevbify's real window
 - Install help: what to do when Windows says "Windows protected your PC", and the macOS 15 "Open Anyway" step
