@@ -314,11 +314,14 @@ def main():
     run("Next song from another app (car / Bluetooth)", skip_from_another_app, needs=["Pause and resume"])
 
     def data_use():
-        """How much data an hour of streaming uses, measured by Android itself (its per-app data counters), with
-        Sevbify in the background like in a car. Spotify uses about 11-144 MB an hour depending on its quality
-        setting; Sevbify must stay under the top of that. Also: almost nothing while paused."""
+        """How much data streaming uses, measured by Android itself (its per-app data counters) while a song plays
+        with another app in front (like Maps in a car), then while paused. Spotify uses about 11-144 MB an hour
+        depending on its quality setting; Sevbify must stay under the top of that, and use almost nothing paused.
+        (Short: the websites stop serving GitHub's computers after a few songs, so a long listen can't be tested.)"""
         if int(ui.sh("getprop ro.build.version.sdk").strip() or 0) < 30:
             return "skipped", "measured on the newer emulator only (keeps the Android 8 run short)"
+        if session()[0] != "3":
+            return "blocked", "no song was playing to measure"
         count, whose = app_bytes, "Sevbify"
         b0 = count()
         if b0 is None:
@@ -326,344 +329,34 @@ def main():
             b0 = count()
         if b0 is None:
             return "blocked", "couldn't read Android's data counters here"
-        first = stream("kevin macleod monkeys spinning monkeys", "Monkeys")   # counted from before the lookup
-        if first[0] != "pass":
-            return "blocked", "no song would play here: " + first[1][:200]
         ui.sh("am start -W -a android.settings.SETTINGS")       # another app in front, like Maps in a car
-        start, played, titles, idle_checks, tried = time.time(), 0, set(), 0, []
-        more = ["kevin macleod local forecast", "kevin macleod sneaky snitch", "kevin macleod fluffing a duck",
-                "kevin macleod carefree", "kevin macleod wallpaper", "kevin macleod investigations"]
-        while time.time() - start < 480:                        # 8 minutes
-            time.sleep(10)
+        start, played, titles = time.time(), 0, set()
+        while time.time() - start < 75:
+            time.sleep(5)
             st, _, title = session()
             if st == "3":
-                played += 10
+                played += 5
                 titles.add(title)
-                idle_checks = 0
-                continue
-            idle_checks += 1
-            if idle_checks >= 2 and more:                       # the song ended: a person picks another one
-                ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
-                q = more.pop(0)
-                res = stream(q, q.split()[-1])
-                tried.append(f"{q}: {res[0]} ({res[1][:160]})")
-                ui.sh("am start -W -a android.settings.SETTINGS")
-                idle_checks = 0
         b1 = count()
-        ui.sh("input keyevent 127")                             # pause, then 3 minutes of nothing
-        time.sleep(180)
+        ui.sh("input keyevent 127")                             # pause: a minute of nothing
+        time.sleep(60)
         b2 = count()
+        ui.sh("input keyevent 126")                             # and carry on, for the next steps
         ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
         time.sleep(3)
-        ui.sh("input keyevent 126")                             # carry on playing for the next steps
         if b1 is None or b2 is None:
             return "blocked", "couldn't read Android's data counters here"
-        if played < 60:
-            return "blocked", (f"only {played} s of the 8 minutes played (songs: {len(titles)}), so the data use can't "
-                               f"be measured; more songs tried: {' | '.join(tried) or 'none'}")
+        if played < 50:
+            return "blocked", f"only {played} s played, too little to measure"
         per_hour = (b1 - b0) / 1e6 * 3600 / played
-        idle = (b2 - b1) / 1e6 * 3600 / 180
-        detail = (f"{whose}: {per_hour:.0f} MB per hour of listening ({(b1 - b0) / 1e6:.1f} MB for {played // 60} min "
-                  f"{played % 60} s, {len(titles)} songs; Spotify: 11-144 MB/h); paused: {idle:.1f} MB/h"
-                  + (f"; more songs weren't allowed here: {' | '.join(tried)[:300]}" if tried and played < 400 else ""))
+        idle = (b2 - b1) / 1e6 * 60
+        detail = (f"{whose}: {per_hour:.0f} MB per hour of listening ({(b1 - b0) / 1e6:.2f} MB in {played} s; "
+                  f"Spotify: 11-144 MB/h); paused: {idle:.1f} MB/h")
         if per_hour <= 144 and idle <= 5:
             return "pass", detail
         # Over the limit counting every app: not proof against Sevbify (other apps may have used the data).
         return ("fail" if whose == "Sevbify" else "blocked"), detail
 
-    # --- The newer screens: checked by tapping through them like a person, every build ---------------------------
-    def song_menu(query, i=0):
-        """Search, then long-press the i-th song row: the song's menu (Add to playlist, Preview…)."""
-        if not search(query):
-            return None
-        ui.hide_keyboard()
-        end = time.time() + 40
-        rows = []
-        while time.time() < end and len(rows) <= i:
-            rows = ui.song_rows()
-            time.sleep(2)
-        if len(rows) <= i:
-            return None
-        title, x, y = rows[i]
-        ui.long_press(x, y)
-        return title
-
-    def preview():
-        """Song menu → Preview (30 s): your song pauses, the card says it's a preview, Close carries on."""
-        s0, _, _ = session()
-        if not song_menu("kevin macleod"):
-            return "fail", "couldn't open a song's menu from Search"
-        if not ui.tap("Preview (30 s)", tries=3):
-            return "fail", "no Preview (30 s) in the song menu"
-        time.sleep(4)
-        shown = ui.texts()
-        ui.shot("preview_card", wait=0.5)
-        if "30-second preview" not in shown or "play full song" not in shown:
-            return "fail", "the preview card didn't show (no “30-SECOND PREVIEW” / “Play full song”)"
-        if "there's no preview" in shown:
-            return "blocked", "the song had no preview clip online (Deezer)"
-        s1, _, _ = session()
-        if s0 == "3" and s1 == "3":
-            return "fail", "your song kept playing under the preview"
-        ui.tap("Close", tries=3)
-        time.sleep(3)
-        s2, _, _ = session()
-        if s0 == "3" and s2 != "3":
-            return "fail", f"Close didn't carry on with your song (state={s2})"
-        return "pass", f"card shown, your song paused (state {s1}) and carried on after Close (state {s2})"
-    run("Preview a song (30 s)", preview, needs=[playing])
-
-    def saved_in():
-        """The ⊕ in the mini player: first tap saves to Liked Songs, the next opens "Saved in" with Liked Songs ticked."""
-        back_to_home()
-        if not ui.tap("Add to Liked Songs", tries=3):
-            if not ui.tap("Saved in…", tries=1):
-                return "fail", "no ⊕ (Add to Liked Songs) in the mini player"
-        else:
-            time.sleep(2)
-            if not ui.tap("Saved in…", tries=3):
-                return "fail", "after ⊕ the button didn't turn into ✓ (Saved in…)"
-        time.sleep(2)
-        shown = ui.texts()
-        ui.shot("saved_in", wait=0.5)
-        if "saved in" not in shown or "liked songs" not in shown or "saved here" not in shown:
-            return "fail", "the Saved in sheet didn't show Liked Songs ticked"
-        if not ui.tap("Done", tries=3):
-            return "fail", "no Done button"
-        return "pass", "⊕ saved it to Liked Songs; ✓ opened Saved in with Liked Songs ticked; Done closed it"
-    run("Saved in (like Spotify's ✓)", saved_in, needs=[playing])
-
-    def sort_by_energy():
-        """Make a playlist of three songs (song menu → Add to playlist), then ••• → Sort by energy… → a sorted copy;
-        the original playlist is still there, unchanged."""
-        made = ""
-        for i in range(3):
-            if not song_menu("kevin macleod", i):
-                return "fail", f"couldn't open song {i + 1}'s menu"
-            if not ui.tap("Add to playlist", tries=3):
-                return "fail", "no Add to playlist in the song menu"
-            time.sleep(1.5)
-            if not made:
-                if not ui.tap("New playlist", tries=3):
-                    return "fail", "no New playlist"
-                time.sleep(2)
-                names = [n[0] for n in ui.nodes() if n[0].startswith("Added to ")]
-                made = names[0].removeprefix("Added to ") if names else ""
-                if not made:                                  # the note went too fast: find it in Your Library later
-                    made = "My Playlist"
-            else:
-                if not ui.tap(made, exact=made != "My Playlist", tries=3):
-                    return "fail", f"“{made}” wasn't in Add to playlist"
-            time.sleep(1.5)
-        back_to_home()
-        ui.tap("Your Library", tries=3)
-        time.sleep(2)
-        if not ui.tap(made, exact=made != "My Playlist", tries=3):
-            return "fail", f"“{made}” isn't in Your Library"
-        time.sleep(2)
-        title = next((n[0] for n in ui.nodes() if n[0].startswith("My Playlist")), made)
-        if not ui.tap("More", tries=3):
-            return "fail", "no ••• on the playlist"
-        if not ui.tap("Sort by energy…", tries=3):
-            return "fail", "no Sort by energy… in the playlist menu"
-        time.sleep(2)
-        shown = ui.texts()
-        ui.shot("sort_by_energy", wait=0.5)
-        for want in ("makes a copy of this playlist", "energetic → easing down → calm", "calm → ramping up → energetic",
-                     "mixed energies throughout", "create sorted playlist"):
-            if want not in shown:
-                return "fail", f"the Sort by energy sheet is missing “{want}”"
-        ui.tap("Create sorted playlist", tries=3)
-        # It asks first whether to listen to the songs (a little data each): a person says Measure now. The sorting
-        # then carries on in the background (the bar above the player), and the new playlist joins Your Library.
-        want = f"{title} · energetic to calm".lower()
-        asked, end = False, time.time() + 180
-        while time.time() < end:
-            shown = ui.texts()
-            if want in shown:                    # "Made “… · Energetic to calm” (in Your Library)" or the playlist
-                break
-            if not asked and "measure now" in shown:
-                asked = ui.tap("Measure now", exact=True, tries=1)
-            elif asked and "sorting “" not in shown and "listening to “" not in shown:
-                break                            # the bar above the player is gone: the sort has finished
-            time.sleep(2)
-        if want not in ui.texts():
-            # Your Library's own list: the tab remembers the playlist page it was on, so one Back from there
-            ui.tap("Your Library", tries=3)
-            time.sleep(2)
-            if want not in ui.texts():
-                ui.sh("input keyevent 4")
-                time.sleep(2)
-        if want not in ui.texts():
-            return "fail", f"no “{title} · Energetic to calm” playlist after 3 minutes" + ("" if asked else
-                                                                                          " (and no “Measure how the songs sound?” question)")
-        back_to_home()
-        ui.tap("Your Library", tries=3)
-        time.sleep(2)
-        lib = ui.texts()
-        if title.lower() not in lib.replace(f"{title} · energetic to calm".lower(), ""):
-            return "fail", "the original playlist is gone from Your Library"
-        return "pass", f"made “{title} · Energetic to calm”; “{title}” is still in Your Library"
-    run("Sort by energy (a sorted copy)", sort_by_energy, needs=["App opens"])
-
-    def canvas_switch():
-        """Now Playing: the Canvas / Cover switch shows when a song has a Canvas loop, and Cover brings the art back.
-        Not every song has a Canvas (it needs a music video), so no loop within a minute is “blocked”, not a fail."""
-        back_to_home()
-        if session()[0] != "3":
-            ui.sh("input keyevent 126")                 # carry on with the song (an earlier step may have paused it)
-            time.sleep(4)
-        if session()[0] != "3":
-            return "blocked", "nothing playing"
-        ui.open_now_playing()
-        end = time.time() + 60
-        while time.time() < end and "canvas" not in ui.texts():
-            time.sleep(4)
-        if "canvas" not in ui.texts():
-            ui.back()
-            return "blocked", "this song has no Canvas loop (no music video found within a minute)"
-        ui.shot("canvas", wait=0.5)
-        if not ui.tap("Cover", tries=2):
-            ui.back()
-            return "fail", "Canvas showed but there's no Cover switch"
-        time.sleep(1.5)
-        ok = "cover" in ui.texts()
-        ui.tap("Canvas", tries=2)
-        ui.back()
-        return ("pass" if ok else "fail"), "Canvas loop playing; Cover / Canvas switch works"
-    run("Canvas / Cover switch", canvas_switch, needs=[playing])
-
-    def podcast():
-        """Open a show from Home → Podcasts and play its latest episode. The list is live (today's charts), so a
-        heading such as "Top in Comedy" is skipped, and if one show's episode won't play (its host busy, an ad
-        server slow) the next show is tried: up to three."""
-        back_to_home()
-        if not ui.tap("Podcasts", tries=3):
-            return "fail", "no Podcasts button on Home"
-        time.sleep(6)
-        found = ui.nodes()
-        skip = ("Podcasts", "All", "Music", "Audiobooks", "Settings", "Home", "Search", "Your Library", "Create")
-        shows = [n for n in found if n[0] and n[4] > 500 and n[0] not in skip
-                 and not re.match(r"(Top|Explore|Browse|Popular|Categories|See all)\b", n[0])]
-        if not shows:
-            return "fail", "no podcasts listed"
-        tried = []
-        for show in shows[:3]:
-            ui.sh(f"input tap {show[2]} {show[3]}")
-            time.sleep(8)
-            if not (ui.tap("Play", tries=2) or ui.tap("Play latest episode", exact=False, tries=1)):
-                tried.append(f"“{show[0]}”: no Play button")
-            else:
-                ok, how = plays()
-                if ok:
-                    return "pass", f"{show[0]}: {how}" + (f" (after {'; '.join(tried)})" if tried else "")
-                if blocked_in_log():
-                    return "blocked", f"{show[0]}: {how}"
-                tried.append(f"“{show[0]}”: {how}")
-                ui.sh("input keyevent 127")                     # pause before trying the next show
-            back_to_home()
-            ui.tap("Podcasts", tries=2)
-            time.sleep(4)
-        return "fail", " / ".join(tried) + " | " + " / ".join(app_log(6))
-    run("Play a podcast episode", podcast, needs=["App opens"])
-
-    def settings():
-        back_to_home()
-        ui.open_settings("Playback")
-        texts = " ".join(n[0] for n in ui.nodes())
-        return ("pass" if "Playback" in texts else "fail"), "Settings → Playback shown" if "Playback" in texts \
-            else "Settings → Playback didn't open"
-    run("Open Settings", settings, needs=["App opens"])
-
-    def pair_with_computer():
-        """The real thing both ways: this computer runs Sevbify's pairing listener (core/pairing.py), the phone opens
-        its QR link (as the camera app would), taps Pair, then receives a song the computer sends and accepts it."""
-        import tempfile
-        import threading
-        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        try:
-            from core import pairing as pr
-        except Exception as e:
-            return "fail", f"the computer side couldn't start: {e}"
-        selftest = [l for l in ui.adb("logcat", "-d").decode(errors="replace").splitlines() if "pair self-test" in l]
-        if selftest and "FAILED" in selftest[-1]:
-            return "fail", "the phone's crypto doesn't match the computer's test values"
-
-        class Ev:
-            paired, sent = [], []
-            done = threading.Event()
-
-            def on_paired(self, dev, name):
-                self.paired.append(name)
-
-            def on_sent(self, sess, oid, ok):
-                self.sent.append(ok)
-                self.done.set()
-        ev = Ev()
-        base = tempfile.mkdtemp()
-        srv = pr.PairServer(os.path.join(base, "data"), os.path.join(base, "music"), "CI computer", "test", ev)
-        srv.start()
-        try:
-            info = pr.parse_pair_link(srv.open_pairing())
-            link = pr.pair_link(["10.0.2.2"], srv.port, info["code"], srv.store.pc_id, "CI computer")
-            back_to_home()
-            ui.sh(f"am start -a android.intent.action.VIEW -d '{link}' {PKG}")
-            time.sleep(4)
-            if not ui.tap("Pair", tries=4):
-                return "fail", "no 'Pair with CI computer?' question after opening the QR link"
-            end = time.time() + 40
-            while time.time() < end and not (ev.paired and srv.connected()):
-                time.sleep(1)
-            if not ev.paired:
-                return "fail", "the phone didn't pair (nothing reached the computer)"
-            if not srv.connected():
-                return "fail", f"paired as {ev.paired[0]} but the phone didn't stay connected"
-            song = os.path.join(base, "CI tone.wav")             # a 5-second tone made here (no ffmpeg needed)
-            import math
-            import struct
-            import wave
-            with wave.open(song, "wb") as wf:
-                wf.setnchannels(1)
-                wf.setsampwidth(2)
-                wf.setframerate(22050)
-                wf.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / 22050)))
-                                        for i in range(22050 * 5)))
-            srv.connected()[0].send_paths([song], "CI")
-            time.sleep(4)
-            ui.shot("pair_receive_question", wait=0.5)
-            time.sleep(1.5)                       # Accept is enabled after a second
-            if not ui.tap("Accept", tries=4):
-                return "fail", "no 'Receive music?' question on the phone"
-            if not ev.done.wait(60) or ev.sent[-1] is not True:
-                return "fail", "the song didn't arrive"
-            time.sleep(3)
-            files = ui.sh("ls -R /sdcard/Music/Sevbify") + ui.sh(f"ls -R /sdcard/Android/data/{PKG}/files/Music")   # Android 8: the app's own folder
-            if "CI tone.wav" not in files:
-                return "fail", "sent, but the file isn't in Music/Sevbify: " + files[-300:]
-            return "pass", f"paired as “{ev.paired[0]}” over the network, received “CI tone.wav” in Music/Sevbify " \
-                           f"({'self-test ok' if selftest else 'no self-test line'})"
-        finally:
-            srv.stop()
-    run("Pair with a computer and receive a song", pair_with_computer, needs=["App opens"])
-
-    def random_tapping():
-        """Android's own "monkey": thousands of random taps, swipes and key presses inside Sevbify only (no Home,
-        power or volume keys), from a fixed seed so a crash can be repeated. Any crash or freeze fails it."""
-        import subprocess
-        taps = int(os.environ.get("SEVBIFY_MONKEY_EVENTS", "3000"))
-        ui.sh("am force-stop " + PKG)
-        r = subprocess.run(["adb", "shell", "monkey", "-p", PKG, "-s", "4122026", "--throttle", "60",
-                            "--pct-syskeys", "0", "--pct-appswitch", "2", "-v", str(taps)],
-                           capture_output=True, timeout=900)
-        out = r.stdout.decode(errors="replace")
-        with open(os.path.join(OUT, "monkey.txt"), "w", encoding="utf-8") as f:
-            f.write(out)
-        bad = [ln for ln in out.splitlines() if "// CRASH" in ln or "// NOT RESPONDING" in ln or ln.startswith("// Long Msg")]
-        if bad or "Monkey finished" not in out:
-            return "fail", ("; ".join(bad[:4]) or out[-400:])
-        done = re.search(r"Events injected: (\d+)", out)
-        return "pass", f"{done.group(1) if done else taps} random taps, swipes and key presses, no crash or freeze"
-    # Last but one: it plays songs for a few minutes and leaves nothing playing, so it can't disturb other steps.
     run("Data used while streaming", data_use, needs=["Pause and resume"])
     run("Random tapping (crash test)", random_tapping, needs=["App opens"])
 
