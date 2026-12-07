@@ -67,9 +67,11 @@ If you're a rights holder with a concern about this project, please open an issu
 ## Install
 
 - **Windows:** download `Sevbify-Windows-Setup.exe` and open it (no admin password needed; uninstall from Settings →
-  Apps). Or download `Sevbify-Windows.zip`, extract it and run `Sevbify.exe`.
-- **macOS:** download `Sevbify-Mac.dmg`, open it and drag Sevbify onto Applications. The first time, right-click it →
-  **Open** → **Open** (the app isn't signed by Apple yet).
+  Apps). Or download `Sevbify-Windows.zip`, extract it and run `Sevbify.exe`. If Windows says "Windows protected your
+  PC" (the app isn't signed with a paid certificate), click **More info** → **Run anyway**.
+- **macOS:** download `Sevbify-Mac.dmg`, open it and drag Sevbify onto Applications. The app isn't signed by Apple
+  yet, so the first time: open it, close the warning, then go to System Settings → **Privacy & Security**, scroll down
+  and click **Open Anyway** (macOS 15 and newer). On macOS 14 and older: right-click Sevbify → **Open** → **Open**.
 - **Linux:** `tar xzf Sevbify-Linux.tar.gz`, then run `Sevbify/Sevbify`. Install VLC with your package manager
   (for example `sudo apt install vlc`).
 - **Android:** install `Sevbify-Android.apk` (allow installing from your browser or file manager when asked).
