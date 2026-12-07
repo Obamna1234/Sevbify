@@ -1,0 +1,140 @@
+screenshot screens/01_welcome.png
+tap 'Quick tour' at 265,443
+screenshot screens/02_tour.png
+tap 'Next' at 967,508
+screenshot screens/03_tour_2.png
+tap 'Video' at 53,101
+screenshot screens/04_tour_video.png
+tap 'Close' at 984,50
+screenshot screens/05_home.png
+tap 'Podcasts' at 223,64
+screenshot screens/06_home_podcasts.png
+tap 'Audiobooks' at 323,64
+screenshot screens/07_home_audiobooks.png
+tap 'All' at 80,64
+tap 'Search' at 384,504
+screenshot screens/08_search_browse.png
+tap 'What do you want to listen to?' at 172,112
+screenshot screens/09_search_results.png
+tap first song 'Kevin MacLeod'
+screenshot screens/10_after_tapping_song.png
+!! couldn't find 'Play full songs'
+answered 'Not now' to: A fix for YouTube may be available
+screenshot screens/11_playing_mini_player.png
+open now playing via 'Kevin MacLeod'
+screenshot screens/12_now_playing.png
+screenshot screens/13_now_playing_later.png
+screenshot screens/14_now_playing_scrolled.png
+tap 'Queue' at 980,504
+screenshot screens/15_queue.png
+tap 'More' at 980,52
+screenshot screens/16_now_playing_menu.png
+tap 'Share' at 932,504
+screenshot screens/17_share_sheet.png
+tap 'Connect to a device' at 44,504
+screenshot screens/18_connect_sheet.png
+screenshot screens/19_lyrics_card.png
+!! couldn't find 'Show lyrics'
+screenshot screens/20_after_closing_now_playing.png
+tap 'Search' at 384,504
+tap 'Search' at 384,504
+!! couldn't find 'Chris Zabriskie'
+tap 'Clear' at 988,60
+!! couldn't find 'Rock'
+screenshot screens/21_genre_page.png
+tap 'Your Library' at 640,504
+screenshot screens/22_library.png
+tap 'Your Songs' at 132,234
+screenshot screens/23_your_songs.png
+!! couldn't find 'More'
+tap 'To download' at 137,314
+screenshot screens/24_to_download.png
+!! couldn't find 'Create'
+screenshot screens/25_create_sheet.png
+!! couldn't find 'Playlist'
+screenshot screens/26_import_from_share.png
+!! couldn't find 'Import'
+screenshot screens/27_import_result.png
+!! couldn't find 'Download'
+tap 'Home' at 128,504
+tap 'Podcasts' at 223,64
+!! couldn't find 'The Daily'
+tap 'All' at 80,64
+tap 'Home' at 128,504
+tap 'Settings' at 32,64
+screenshot screens/28_profile_menu.png
+tap 'Settings and privacy' at 128,403
+screenshot screens/29_settings.png
+tap 'Privacy and profile' at 123,272
+screenshot screens/30_settings_privacy.png
+tap 'Playback' at 89,334
+screenshot screens/31_settings_playback.png
+tap 'Home' at 128,504
+tap 'Settings' at 32,64
+tap 'Settings and privacy' at 128,403
+tap 'Privacy and profile' at 123,272
+tap 'Search' at 384,504
+screenshot screens/32_offline_search.png
+tap 'Home' at 128,504
+tap 'Settings' at 32,64
+tap 'Settings and privacy' at 128,403
+tap 'Privacy and profile' at 123,272
+screenshot screens/33_notification_controls.png
+screenshot screens/34_reopened_after_kill.png
+tap 'Home' at 128,504
+tap 'Audiobooks' at 323,64
+open book 'Home'
+screenshot screens/35_audiobook_page.png
+tap 'All' at 80,64
+tap 'Home' at 128,504
+tap 'Podcasts' at 223,64
+!! couldn't find 'The Daily'
+tap 'All' at 80,64
+tap 'Home' at 128,504
+tap 'Settings' at 32,64
+tap 'Settings and privacy' at 128,403
+tap 'Media quality' at 106,458
+screenshot screens/36_settings_quality.png
+tap 'Data-saving and offline' at 141,396
+screenshot screens/37_settings_offline.png
+tap 'Search' at 384,504
+!! couldn't find 'Clear'
+tap 'What do you want to listen to?' at 172,112
+tap 'Search' at 384,504
+tap 'Clear' at 988,60
+screenshot screens/38_recent_searches.png
+!! couldn't find 'What do you want to listen to?'
+!! couldn't find 'Chris Zabriskie'
+tap 'Search' at 384,504
+tap 'Clear' at 988,60
+!! couldn't find 'Rock'
+tap 'Home' at 128,504
+tap 'Podcasts' at 223,64
+screenshot screens/39_podcasts_explore.png
+screenshot screens/40_podcasts_explore_more.png
+tap 'Audiobooks' at 323,64
+screenshot screens/41_audiobooks_explore.png
+tap 'All' at 80,64
+!! couldn't find 'Create'
+!! couldn't find 'Folder'
+tap 'Your Library' at 640,504
+tap 'Home' at 128,504
+tap 'Settings' at 32,64
+tap 'Settings and privacy' at 128,403
+tap 'Privacy and profile' at 123,272
+screenshot screens/42_settings_profile.png
+tap 'Home' at 128,504
+screenshot screens/43_home_swiped_to_music.png
+tap 'Your Library' at 640,504
+tap 'Show as grid' at 996,178
+screenshot screens/44_library_grid.png
+tap 'Show as list' at 996,178
+tap 'Recents' at 65,178
+screenshot screens/45_sort_by_sheet.png
+screenshot screens/46_landscape.png
+tap 'Search' at 384,504
+tap 'Home' at 128,504
+tap 'Settings' at 32,64
+tap 'Settings and privacy' at 128,403
+!! couldn't find 'Your computer'
+screenshot screens/47_settings_computer.png

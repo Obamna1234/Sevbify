@@ -1,0 +1,377 @@
+  bash arg: -p
+  bash arg: com.obamna1234.sevbify
+  bash arg: --throttle
+  bash arg: 250
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --ignore-crashes
+  bash arg: --ignore-timeouts
+  bash arg: -s
+  bash arg: 42
+  bash arg: -v
+  bash arg: 1500
+args: [-p, com.obamna1234.sevbify, --throttle, 250, --pct-syskeys, 0, --pct-appswitch, 0, --ignore-crashes, --ignore-timeouts, -s, 42, -v, 1500]
+ arg: "-p"
+ arg: "com.obamna1234.sevbify"
+ arg: "--throttle"
+ arg: "250"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--ignore-crashes"
+ arg: "--ignore-timeouts"
+ arg: "-s"
+ arg: "42"
+ arg: "-v"
+ arg: "1500"
+data="com.obamna1234.sevbify"
+arg="--throttle" mCurArgData="null" mNextArg=3 argwas="--throttle" nextarg="250"
+data="250"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=5 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=7 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--ignore-crashes" mCurArgData="null" mNextArg=9 argwas="--ignore-crashes" nextarg="--ignore-timeouts"
+arg="--ignore-timeouts" mCurArgData="null" mNextArg=10 argwas="--ignore-timeouts" nextarg="-s"
+data="42"
+:Monkey: seed=42 count=1500
+:AllowPackage: com.obamna1234.sevbify
+:IncludeCategory: android.intent.category.LAUNCHER
+:IncludeCategory: android.intent.category.MONKEY
+// Event percentages:
+//   0: 15.624999%
+//   1: 10.416666%
+//   2: 2.0833333%
+//   3: 15.624999%
+//   4: -0.0%
+//   5: -0.0%
+//   6: 26.041666%
+//   7: 15.624999%
+//   8: -0.0%
+//   9: -0.0%
+//   10: 1.0416666%
+//   11: 13.541666%
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.obamna1234.sevbify/com.sevbify.app.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.obamna1234.sevbify/com.sevbify.app.MainActivity } in package com.obamna1234.sevbify
+:Sending Touch (ACTION_DOWN): 0:(699.0,44.0)
+:Sending Touch (ACTION_UP): 0:(696.3496,59.64258)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(162.0,493.0)
+:Sending Touch (ACTION_UP): 0:(126.87598,511.79883)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(53.0,129.0)
+:Sending Touch (ACTION_UP): 0:(63.98535,128.44336)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(631.0,475.0)
+:Sending Touch (ACTION_UP): 0:(610.0752,400.85547)
+:Sending Touch (ACTION_DOWN): 0:(509.0,167.0)
+:Sending Touch (ACTION_UP): 0:(508.1377,170.99707)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(676.0,133.0)
+:Sending Touch (ACTION_UP): 0:(671.0166,122.46387)
+    //[calendar_time:2026-12-07 14:24:07.999  system_uptime:943899]
+    // Sending event #100
+    //[calendar_time:2026-12-07 14:24:08.262  system_uptime:944151]
+    // Sending event #100
+:Sending Touch (ACTION_DOWN): 0:(829.0,133.0)
+:Sending Touch (ACTION_UP): 0:(829.89746,127.48828)
+:Sending Touch (ACTION_DOWN): 0:(318.0,453.0)
+:Sending Touch (ACTION_UP): 0:(299.16797,465.37695)
+:Sending Touch (ACTION_DOWN): 0:(266.0,510.0)
+:Sending Touch (ACTION_UP): 0:(275.1875,515.8291)
+:Sending Touch (ACTION_DOWN): 0:(966.0,241.0)
+:Sending Touch (ACTION_UP): 0:(1024.0,269.3916)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(611.0,221.0)
+:Sending Touch (ACTION_UP): 0:(620.2578,221.80469)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(590.0,324.0)
+    //[calendar_time:2026-12-07 14:24:15.819  system_uptime:951708]
+    // Sending event #200
+:Sending Touch (ACTION_UP): 0:(632.167,269.98145)
+:Sending Touch (ACTION_DOWN): 0:(628.0,347.0)
+:Sending Touch (ACTION_UP): 0:(642.2881,371.2754)
+:Sending Touch (ACTION_DOWN): 0:(180.0,443.0)
+:Sending Touch (ACTION_UP): 0:(179.41113,476.94727)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(274.0,427.0)
+:Sending Touch (ACTION_UP): 0:(273.63574,424.33594)
+:Sending Touch (ACTION_DOWN): 0:(11.0,408.0)
+:Sending Touch (ACTION_UP): 0:(0.0,409.37402)
+:Sending Touch (ACTION_DOWN): 0:(758.0,86.0)
+:Sending Touch (ACTION_UP): 0:(750.07324,107.853516)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(115.0,151.0)
+:Sending Touch (ACTION_UP): 0:(118.75488,155.20801)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(759.0,343.0)
+:Sending Touch (ACTION_UP): 0:(752.03516,332.35156)
+    //[calendar_time:2026-12-07 14:24:21.043  system_uptime:956933]
+    // Sending event #300
+:Sending Touch (ACTION_DOWN): 0:(372.0,362.0)
+:Sending Touch (ACTION_UP): 0:(349.81836,357.10254)
+:Sending Touch (ACTION_DOWN): 0:(523.0,455.0)
+:Sending Touch (ACTION_UP): 0:(585.6953,385.35938)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(204.0,264.0)
+:Sending Touch (ACTION_UP): 0:(214.6748,262.6953)
+:Sending Touch (ACTION_DOWN): 0:(629.0,347.0)
+:Sending Touch (ACTION_UP): 0:(676.0137,342.4043)
+:Sending Touch (ACTION_DOWN): 0:(337.0,51.0)
+:Sending Touch (ACTION_UP): 0:(348.5039,52.243164)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(274.0,265.0)
+:Sending Touch (ACTION_UP): 0:(225.36719,203.78027)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+    //[calendar_time:2026-12-07 14:24:26.569  system_uptime:962459]
+    // Sending event #400
+    //[calendar_time:2026-12-07 14:24:26.821  system_uptime:962711]
+    // Sending event #400
+:Sending Touch (ACTION_DOWN): 0:(974.0,107.0)
+:Sending Touch (ACTION_UP): 0:(975.2832,113.78906)
+:Sending Touch (ACTION_DOWN): 0:(888.0,255.0)
+:Sending Touch (ACTION_UP): 0:(977.22266,183.96582)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(982.0,12.0)
+:Sending Touch (ACTION_UP): 0:(961.79297,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(737.0,261.0)
+:Sending Touch (ACTION_UP): 0:(728.3096,265.69434)
+:Sending Touch (ACTION_DOWN): 0:(427.0,473.0)
+:Sending Touch (ACTION_UP): 0:(433.38672,475.5)
+:Sending Touch (ACTION_DOWN): 0:(389.0,310.0)
+:Sending Touch (ACTION_UP): 0:(384.81055,305.2422)
+:Sending Touch (ACTION_DOWN): 0:(905.0,198.0)
+:Sending Touch (ACTION_UP): 0:(916.458,194.41113)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,3.0)
+    //[calendar_time:2026-12-07 14:24:33.487  system_uptime:969377]
+    // Sending event #500
+:Sending Touch (ACTION_DOWN): 0:(418.0,44.0)
+:Sending Touch (ACTION_UP): 0:(404.23047,43.067383)
+:Sending Touch (ACTION_DOWN): 0:(430.0,248.0)
+:Sending Touch (ACTION_UP): 0:(437.1416,252.56055)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(568.0,427.0)
+:Sending Touch (ACTION_UP): 0:(493.24414,483.7412)
+:Sending Touch (ACTION_DOWN): 0:(839.0,383.0)
+:Sending Touch (ACTION_UP): 0:(715.9238,504.08887)
+    //[calendar_time:2026-12-07 14:24:37.176  system_uptime:973066]
+    // Sending event #600
+    //[calendar_time:2026-12-07 14:24:37.427  system_uptime:973316]
+    // Sending event #600
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(644.0,516.0)
+:Sending Touch (ACTION_UP): 0:(637.39844,510.7754)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(989.0,259.0)
+:Sending Touch (ACTION_UP): 0:(986.9658,255.19531)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(830.0,102.0)
+:Sending Touch (ACTION_UP): 0:(863.77734,102.14746)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+    //[calendar_time:2026-12-07 14:24:41.146  system_uptime:977035]
+    // Sending event #700
+:Sending Touch (ACTION_DOWN): 0:(214.0,209.0)
+:Sending Touch (ACTION_UP): 0:(74.49902,146.56152)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(958.0,280.0)
+:Sending Touch (ACTION_UP): 0:(932.11816,388.70605)
+:Sending Touch (ACTION_DOWN): 0:(26.0,13.0)
+:Sending Touch (ACTION_UP): 0:(26.291992,15.916016)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(335.0,162.0)
+:Sending Touch (ACTION_UP): 0:(296.45312,213.82324)
+:Sending Touch (ACTION_DOWN): 0:(970.0,537.0)
+:Sending Touch (ACTION_UP): 0:(966.29395,540.0)
+:Sending Touch (ACTION_DOWN): 0:(930.0,225.0)
+:Sending Touch (ACTION_UP): 0:(941.8174,219.7207)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(948.0,18.0)
+:Sending Touch (ACTION_UP): 0:(1016.5713,74.18457)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+    //[calendar_time:2026-12-07 14:24:46.896  system_uptime:982786]
+    // Sending event #800
+    //[calendar_time:2026-12-07 14:24:47.149  system_uptime:983039]
+    // Sending event #800
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,4.0)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(777.0,144.0)
+:Sending Touch (ACTION_UP): 0:(780.86426,140.01758)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(748.0,38.0)
+:Sending Touch (ACTION_UP): 0:(703.5928,15.580078)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(361.0,217.0)
+:Sending Touch (ACTION_UP): 0:(354.49805,218.39746)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(209.0,13.0)
+    //[calendar_time:2026-12-07 14:24:51.938  system_uptime:987828]
+    // Sending event #900
+:Sending Touch (ACTION_UP): 0:(242.84961,25.360352)
+:Sending Touch (ACTION_DOWN): 0:(583.0,349.0)
+:Sending Touch (ACTION_UP): 0:(489.60547,424.00488)
+:Sending Touch (ACTION_DOWN): 0:(633.0,355.0)
+:Sending Touch (ACTION_UP): 0:(747.0254,450.08105)
+:Sending Touch (ACTION_DOWN): 0:(838.0,123.0)
+:Sending Touch (ACTION_UP): 0:(817.4756,108.109375)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(722.0,88.0)
+:Sending Touch (ACTION_UP): 0:(755.6328,85.85742)
+:Sending Touch (ACTION_DOWN): 0:(163.0,387.0)
+:Sending Touch (ACTION_UP): 0:(113.12891,441.62695)
+:Sending Touch (ACTION_DOWN): 0:(239.0,445.0)
+:Sending Touch (ACTION_UP): 0:(252.66406,437.58105)
+    // Allowing start of Intent { cmp=com.obamna1234.sevbify/com.sevbify.app.MainActivity } in package com.obamna1234.sevbify
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(373.0,170.0)
+:Sending Touch (ACTION_UP): 0:(375.34473,160.58789)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-5.0)
+    //[calendar_time:2026-12-07 14:24:57.018  system_uptime:992907]
+    // Sending event #1000
+:Sending Touch (ACTION_DOWN): 0:(107.0,76.0)
+:Sending Touch (ACTION_UP): 0:(98.00195,45.725586)
+:Sending Touch (ACTION_DOWN): 0:(334.0,348.0)
+:Sending Touch (ACTION_UP): 0:(443.52148,251.60352)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(446.0,399.0)
+:Sending Touch (ACTION_UP): 0:(505.53027,458.625)
+:Sending Touch (ACTION_DOWN): 0:(720.0,207.0)
+:Sending Touch (ACTION_UP): 0:(732.9668,216.97363)
+:Sending Touch (ACTION_DOWN): 0:(384.0,73.0)
+:Sending Touch (ACTION_UP): 0:(325.50586,27.646484)
+:Sending Touch (ACTION_DOWN): 0:(686.0,471.0)
+:Sending Touch (ACTION_UP): 0:(684.45215,471.15234)
+:Sending Touch (ACTION_DOWN): 0:(945.0,322.0)
+:Sending Touch (ACTION_UP): 0:(952.96387,312.0244)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(520.0,71.0)
+    //[calendar_time:2026-12-07 14:25:00.989  system_uptime:996878]
+    // Sending event #1100
+:Sending Touch (ACTION_UP): 0:(562.39844,88.94922)
+:Sending Touch (ACTION_DOWN): 0:(771.0,103.0)
+:Sending Touch (ACTION_UP): 0:(751.21387,75.69629)
+:Sending Touch (ACTION_DOWN): 0:(203.0,464.0)
+:Sending Touch (ACTION_UP): 0:(201.82422,466.6709)
+:Sending Touch (ACTION_DOWN): 0:(247.0,54.0)
+:Sending Touch (ACTION_UP): 0:(249.80957,60.166016)
+:Sending Touch (ACTION_DOWN): 0:(1014.0,383.0)
+:Sending Touch (ACTION_UP): 0:(1024.0,301.87402)
+:Sending Touch (ACTION_DOWN): 0:(670.0,364.0)
+:Sending Touch (ACTION_UP): 0:(659.3994,341.6963)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(252.0,228.0)
+:Sending Touch (ACTION_UP): 0:(250.3457,225.65234)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(270.0,477.0)
+:Sending Touch (ACTION_UP): 0:(270.5879,466.52246)
+:Sending Touch (ACTION_DOWN): 0:(795.0,156.0)
+:Sending Touch (ACTION_UP): 0:(796.6328,155.38379)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(591.0,202.0)
+:Sending Touch (ACTION_UP): 0:(667.9043,238.54883)
+    // Rejecting start of Intent { act=com.android.intent.action.SHOW_BRIGHTNESS_DIALOG cmp=com.android.systemui/.settings.brightness.BrightnessDialog } in package com.android.systemui
+    //[calendar_time:2026-12-07 14:25:06.570  system_uptime:1002459]
+    // Sending event #1200
+:Sending Touch (ACTION_DOWN): 0:(992.0,319.0)
+:Sending Touch (ACTION_UP): 0:(982.0635,318.98828)
+:Sending Touch (ACTION_DOWN): 0:(675.0,106.0)
+:Sending Touch (ACTION_UP): 0:(672.4121,105.23926)
+:Sending Touch (ACTION_DOWN): 0:(417.0,121.0)
+:Sending Touch (ACTION_UP): 0:(431.7246,110.36719)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(785.0,205.0)
+:Sending Touch (ACTION_UP): 0:(783.0342,221.03711)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(97.0,454.0)
+:Sending Touch (ACTION_UP): 0:(90.06055,531.55664)
+:Sending Touch (ACTION_DOWN): 0:(266.0,182.0)
+:Sending Touch (ACTION_UP): 0:(219.54395,234.29492)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(363.0,202.0)
+:Sending Touch (ACTION_UP): 0:(320.51074,182.49512)
+:Sending Touch (ACTION_DOWN): 0:(1017.0,131.0)
+:Sending Touch (ACTION_UP): 0:(1011.83496,129.46191)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+    //[calendar_time:2026-12-07 14:25:13.993  system_uptime:1009882]
+    // Sending event #1300
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(205.0,124.0)
+:Sending Touch (ACTION_UP): 0:(195.94629,128.53809)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(750.0,145.0)
+:Sending Touch (ACTION_UP): 0:(734.43555,146.75781)
+:Sending Touch (ACTION_DOWN): 0:(273.0,91.0)
+:Sending Touch (ACTION_UP): 0:(228.96582,123.85547)
+:Sending Touch (ACTION_DOWN): 0:(456.0,294.0)
+:Sending Touch (ACTION_UP): 0:(463.7246,290.1455)
+:Sending Touch (ACTION_DOWN): 0:(190.0,128.0)
+:Sending Touch (ACTION_UP): 0:(189.83008,126.35547)
+:Sending Touch (ACTION_DOWN): 0:(541.0,122.0)
+:Sending Touch (ACTION_UP): 0:(525.0879,132.10449)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+    //[calendar_time:2026-12-07 14:25:19.154  system_uptime:1015043]
+    // Sending event #1400
+:Sending Touch (ACTION_DOWN): 0:(276.0,520.0)
+:Sending Touch (ACTION_UP): 0:(279.49902,508.83008)
+:Sending Touch (ACTION_DOWN): 0:(49.0,82.0)
+:Sending Touch (ACTION_UP): 0:(50.80957,67.706055)
+:Sending Touch (ACTION_DOWN): 0:(455.0,74.0)
+:Sending Touch (ACTION_UP): 0:(442.8418,76.62891)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(883.0,314.0)
+:Sending Touch (ACTION_UP): 0:(881.8447,311.59082)
+:Sending Touch (ACTION_DOWN): 0:(546.0,440.0)
+:Sending Touch (ACTION_UP): 0:(564.3867,372.93945)
+:Sending Touch (ACTION_DOWN): 0:(241.0,225.0)
+:Sending Touch (ACTION_UP): 0:(226.18555,178.75195)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.contacts/com.android.contacts.activities.PeopleActivity } in package com.google.android.contacts
+:Sending Touch (ACTION_DOWN): 0:(811.0,255.0)
+:Sending Touch (ACTION_UP): 0:(838.1133,238.58008)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(1013.0,393.0)
+:Sending Touch (ACTION_UP): 0:(1012.55176,393.61816)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(314.0,3.0)
+:Sending Touch (ACTION_UP): 0:(271.7588,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,1.0)
+Events injected: 1500
+:Sending rotation degree=0, persist=false
+:Dropped: keys=0 pointers=0 trackballs=0 flips=4 rotations=0
+## Network stats: elapsed time=81584ms (0ms mobile, 0ms wifi, 81584ms not connected)
+// Monkey finished

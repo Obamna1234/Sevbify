@@ -1,0 +1,158 @@
+12-07 14:10:18.017  5053  5053 W DefaultDispatch: type=1400 audit(0.0:52): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/zlib.cpython-312.so" dev="dm-40" ino=336257 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:18.029   337  5113 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-07 14:10:18.029   337  5113 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x73b08d0277b0
+12-07 14:10:18.030   337  5112 I resolv  : res_nsend: used send_dg 256 terrno: 0
+12-07 14:10:18.034  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.041   523  1731 D ActivityManager: sync unfroze 3430 com.android.traceur for 7
+12-07 14:10:18.042  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.043  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.043  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.044  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.044  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.044  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.045  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.045  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.045  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.045  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.046  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.046  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.046  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.046  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.046  1003  1003 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-07 14:10:18.047  1003  5096 D NetworkMonitor/100: PROBE_DNS www.google.com 80ms OK 142.251.150.119,142.251.153.119,142.251.155.119,142.251.157.119,142.251.156.119,142.251.151.119,142.251.154.119,142.251.152.119,2001:4860:482c:7700::,2001:4860:482d:7700::,2001:4860:482b:7700::,2001:4860:4829:7700::,2001:4860:4827:7700::,2001:4860:4828:7700::,2001:4860:4826:7700::,2001:4860:482a:7700::
+12-07 14:10:18.048  1003  5097 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
+12-07 14:10:18.053   337  5116 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 1073 1}
+12-07 14:10:18.054   337  5119 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-07 14:10:18.054   337  5119 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x73b08d0277b0
+--
+12-07 14:10:18.217  5053  5053 W DefaultDispatch: type=1400 audit(0.0:53): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/java/chaquopy.so" dev="dm-40" ino=336266 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:18.412     0     0 W audit   : audit_lost=1 audit_rate_limit=5 audit_backlog_limit=64
+12-07 14:10:18.419     0     0 E audit   : rate limit exceeded
+12-07 14:10:18.251  5123  5123 I droid.emergency: Using CollectorTypeCC GC.
+12-07 14:10:18.252  5123  5123 W droid.emergency: Unexpected CPU variant for x86: x86_64.
+12-07 14:10:18.252  5123  5123 W droid.emergency: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-07 14:10:18.217  5053  5053 W DefaultDispatch: type=1400 audit(0.0:54): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/_ctypes.cpython-312.so" dev="dm-40" ino=336256 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:18.225  5053  5053 W DefaultDispatch: type=1400 audit(0.0:55): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/_struct.cpython-312.so" dev="dm-40" ino=336255 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:18.237  5053  5053 W DefaultDispatch: type=1400 audit(0.0:56): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/_bz2.cpython-312.so" dev="dm-40" ino=336263 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:18.273  1003  5097 D NetworkMonitor/100: PROBE_DNS connectivitycheck.gstatic.com 223ms OK 142.251.150.120,2001:4860:4826:7800::
+12-07 14:10:18.280  1003  5095 D NetworkMonitor/100: isCaptivePortal: isSuccessful()=true isPortal()=false RedirectUrl=null isPartialConnectivity()=false Time=750ms
+12-07 14:10:18.288   523   543 W Looper  : Slow dispatch took 122ms android.ui h=com.android.server.am.ActivityManagerService$UiHandler c=com.android.server.am.UidObserverController$$ExternalSyntheticLambda0@75197a5 m=0
+12-07 14:10:18.293   523   770 D ConnectivityService: [100 WIFI] validation passed
+12-07 14:10:18.293  1483  3214 I GmscoreIpa: Sending update to icing for 4 files to MusicRecording corpus. [CONTEXT service_id=255 ]
+12-07 14:10:18.294  1426  1531 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-07 14:10:18.304   337  5146 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 1073 1}
+12-07 14:10:18.330   523   596 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10181; state: DISABLED
+12-07 14:10:18.341   523   596 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10181; state: DISABLED
+12-07 14:10:18.341   523   596 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10181; state: DISABLED
+12-07 14:10:18.341   523   596 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10181; state: ENABLED
+12-07 14:10:18.349   338   338 D Zygote  : Forked child process 5147
+12-07 14:10:18.365   523   553 W ActivityManager: Slow operation: 167ms so far, now at startProcess: returned from zygote!
+12-07 14:10:18.367   523   553 W ActivityManager: Slow operation: 169ms so far, now at startProcess: done updating battery stats
+12-07 14:10:18.367   523   553 W ActivityManager: Slow operation: 169ms so far, now at startProcess: building log message
+12-07 14:10:18.367   523   553 I ActivityManager: Start proc 5147:com.google.android.cellbroadcastreceiver/u0a180 for content provider {com.google.android.cellbroadcastreceiver/com.android.cellbroadcastreceiver.CellBroadcastSearchIndexableProvider}
+12-07 14:10:18.367   523   553 W ActivityManager: Slow operation: 169ms so far, now at startProcess: starting to update pids map
+12-07 14:10:18.367   523   553 W ActivityManager: Slow operation: 170ms so far, now at startProcess: done updating pids map
+12-07 14:10:18.367   523   553 W ActivityManager: Slow operation: 169ms so far, now at startProcess: asking zygote to start proc
+12-07 14:10:18.368   523   553 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10131; state: ENABLED
+12-07 14:10:18.370   523   894 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10138; state: DISABLED
+12-07 14:10:18.374  1426  4845 I NamespaceManager: Package com.android.refreshratecontrol name not found! Using module version.
+12-07 14:10:18.375  1426  4845 I NamespaceManager: Package com.google.oslo name not found! Using module version.
+12-07 14:10:18.377  1426  4845 I NamespaceManager: Package com.android.media name not found! Using module version.
+12-07 14:10:18.378   523   607 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10166; state: ENABLED
+--
+12-07 14:10:19.869  5053  5053 W DefaultDispatch: type=1400 audit(0.0:74): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/AssetFinder/stdlib-x86_64/termios.cpython-312.so" dev="dm-40" ino=336325 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:19.935   337  5351 I resolv  : res_nsend: used send_dg 167 terrno: 0
+12-07 14:10:19.935   337  5351 I resolv  : doQuery: rcode=0, ancount=6, return value=167
+12-07 14:10:19.942   523  1915 D MediaMetricsManagerService: failed to get player_metrics_app_blocklist from DeviceConfig
+12-07 14:10:19.942   523  1915 V MediaMetricsManagerService: Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+12-07 14:10:19.944  5053  5053 I MediaController: Init 8450d52 [AndroidXMedia3/1.5.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-07 14:10:19.944  5183  5183 V NativeCrypto: Registering com/google/android/gms/org/conscrypt/NativeCrypto's 295 native methods...
+12-07 14:10:19.944  1568  1568 I KeyboardViewUtil: KeyboardViewUtil.getKeyboardHeightRatio():189 systemKeyboardHeightRatio:1.000000; userKeyboardHeightRatio:1.000000.
+12-07 14:10:19.946  1568  1568 I DeviceModeUtil: DeviceModeUtil.getDeviceMode():122 Get device mode tablet by ui mode:1 and smallestScreenWidthDp:600
+12-07 14:10:19.946  1568  1568 I KeyboardModeManager: KeyboardModeManager.setInputView():364 setInputView() : supportsOneHandedMode=false
+12-07 14:10:19.946  1568  1568 I AndroidIME: KeyboardViewManager.updateKeyboardBackgroundFrameVisibility():357 Set background frame visibility. old:8, new:8
+12-07 14:10:19.946  1568  1568 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-07 14:10:19.946  1568  1568 I NormalModeController: NormalModeController.getKeyboardBodyViewHolderPaddingBottom():116 currentPrimeKeyboardType:SOFT systemPaddingBottom:-1
+12-07 14:10:19.947  1568  1568 I KeyboardModeManager: KeyboardModeManager.setInputView():356 setInputView() : entry=hwn{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_device=tablet_device_size=default_enable_adaptive_text_editing=true_enable_inline_suggestions_on_client_side=false_enable_large_tablet_batch_1=false_enable_large_tablet_batch_2=false_enable_more_candidates_view_for_multilingual=false_enable_nav_redesign=false_enable_number_row=false_enable_preemptive_decode=true_enable_secondary_symbols=false_expressions=normal_four_or_more_letter_rows=false_keyboard_mode=normal_language=en-US_orientation=landscape_physical_keyboard=qwerty_show_secondary_digits=true_show_suggestions=true_split_with_duplicate_keys=true_variant=qwerty, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}
+12-07 14:10:19.967  1483  4957 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-07 14:10:19.968  1483  4957 I Icing   : Indexing done com.google.android.gms-apps
+12-07 14:10:19.976  1483  4957 I Icing   : updateResources: need to parse arkh{com.google.android.gms}
+12-07 14:10:19.979  5183  5238 I DynamiteModule: Considering local module com.google.android.gms.googlecertificates:7 and remote module com.google.android.gms.googlecertificates:7
+12-07 14:10:19.979  5183  5238 I DynamiteModule: Selected local version of com.google.android.gms.googlecertificates
+12-07 14:10:19.984  4730  5120 W RemoteCallableBase: Null cursor. Cannot add index data for Uri: content://com.google.android.apps.messaging.settings.search/settings/dynamic_indexables_raw
+12-07 14:10:19.985  5140  5263 I Bugle   : MessagesSearchIndexablesProvider: Querying NonIndexableKeys.
+12-07 14:10:20.017   337  5350 I resolv  : res_nsend: used send_dg 161 terrno: 0
+12-07 14:10:20.017   337  5350 I resolv  : doQuery: rcode=0, ancount=2, return value=161
+12-07 14:10:20.021   337  5373 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-07 14:10:20.021   337  5373 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x73b01d0218d0
+12-07 14:10:20.021   337  5373 I resolv  : doQuery: rcode=0, ancount=6, return value=167
+--
+12-07 14:10:20.189  5053  5053 W DefaultDispatch: type=1400 audit(0.0:75): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/AssetFinder/stdlib-x86_64/_elementtree.cpython-312.so" dev="dm-40" ino=336330 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:20.229  5140  5358 I CarrierServices: [52] bqbp.b: Initializing Carrier Services Library.
+12-07 14:10:20.213  5053  5053 W DefaultDispatch: type=1400 audit(0.0:76): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/AssetFinder/stdlib-x86_64/pyexpat.cpython-312.so" dev="dm-40" ino=336335 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:20.254  5140  5317 I SnapshotHandler: Unable to retrieve flag snapshot for com.google.android.libraries.notifications.platform#com.google.android.apps.messaging, using defaults.
+12-07 14:10:20.261  5140  5405 I SnapshotHandler: Unable to retrieve flag snapshot for com.google.android.libraries.internal.growth.growthkit#com.google.android.apps.messaging, using defaults.
+12-07 14:10:20.262  5140  5405 I GnpSdk  : GrowthKit is disabled by Phenotype flag.
+12-07 14:10:20.221  5053  5053 W DefaultDispatch: type=1400 audit(0.0:77): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/AssetFinder/stdlib-x86_64/_decimal.cpython-312.so" dev="dm-40" ino=336338 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:20.271   523  1731 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-07 14:10:20.271   523  1731 D PackageManager: Clear ephemeral installer activity
+12-07 14:10:20.241  5053  5053 W DefaultDispatch: type=1400 audit(0.0:78): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/AssetFinder/stdlib-x86_64/_sqlite3.cpython-312.so" dev="dm-40" ino=336339 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:10:20.279  5140  5317 D WM-PackageManagerHelper: androidx.work.impl.background.systemjob.SystemJobService enabled
+12-07 14:10:20.279  5140  5317 D WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService
+12-07 14:10:20.322  1426  3034 I FontLog : Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-07 14:10:20.322  1426  3034 I FontLog : Query [Noto Color Emoji Compat] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-07 14:10:20.322  1483  4361 I GmsSyncPolicyEngine: Periodic sync 3 disabled by policy, cancelled.
+12-07 14:10:20.327  5140  5406 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10129; state: ENABLED
+12-07 14:10:20.328  1483  5029 I MdiSyncModule: flag handling completed
+12-07 14:10:20.339  5140  5355 I GmsAccounts: GMSCore Auth returned 0 accounts.
+12-07 14:10:20.339  5140  5355 I GmsAccounts: GoogleOwnersProvider returned 0 accounts.
+12-07 14:10:20.532     0     0 W audit   : audit_lost=18 audit_rate_limit=5 audit_backlog_limit=64
+12-07 14:10:20.533     0     0 E audit   : rate limit exceeded
+12-07 14:10:20.383   523  2691 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-07 14:10:20.383   523  2691 D PackageManager: Clear ephemeral installer activity
+12-07 14:10:20.396   853  1016 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-07 14:10:20.402   853  1016 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_CALL_STREAMING due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.telecom.CallStreamingService', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, mFlags='0', mPermission='android.permission.BIND_CALL_STREAMING_SERVICE', mQueryFlags=0, mMetaData=[]}
+12-07 14:10:20.402   853  1016 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-07 14:10:20.402   853  1016 W Role    : Default holder doesn't have required signing certificate: com.google.android.apps.work.clouddpc:23962F4B43B9857638EA66F4D419518EAE282491ACDA4B94707BD59003C45E58
+12-07 14:10:20.418  5140  5406 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 10129; state: ENABLED
+12-07 14:10:20.425  5140  5406 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 10129; state: ENABLED
+12-07 14:10:20.437  5140  5361 I BugleDataModel: DatabaseHelperUtils: insertSelfParticipant. participantId: 1, selfParticipantId: 1, subId: -1
+12-07 14:10:20.441   523  2160 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 10129; state: ENABLED
+12-07 14:10:20.443   523  2160 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 10129; state: ENABLED
+12-07 14:10:20.478  5183  5409 D CompatibilityChangeReporter: Compat change id reported: 158482162; UID 10131; state: ENABLED
+12-07 14:10:20.478   523   894 D CompatibilityChangeReporter: Compat change id reported: 158482162; UID 10131; state: ENABLED
+12-07 14:10:20.483   523   552 W system_server: Long monitor contention with owner android.bg (551) at boolean android.os.MessageQueue.enqueueMessage(android.os.Message, long)(MessageQueue.java:600) waiters=0 in android.os.Message android.os.MessageQueue.next() for 118ms
+--
+12-07 14:18:35.825 13645 13645 W DefaultDispatch: type=1400 audit(0.0:390): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/zlib.cpython-312.so" dev="dm-40" ino=336257 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:18:35.869 13645 13645 W DefaultDispatch: type=1400 audit(0.0:391): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/java/chaquopy.so" dev="dm-40" ino=336266 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:18:35.873 13645 13645 W DefaultDispatch: type=1400 audit(0.0:392): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/_ctypes.cpython-312.so" dev="dm-40" ino=336256 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:18:35.877 13645 13645 W DefaultDispatch: type=1400 audit(0.0:393): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/_struct.cpython-312.so" dev="dm-40" ino=336255 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:18:35.893 13645 13645 W DefaultDispatch: type=1400 audit(0.0:394): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/_bz2.cpython-312.so" dev="dm-40" ino=336263 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:18:35.897 13645 13645 W DefaultDispatch: type=1400 audit(0.0:395): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/_lzma.cpython-312.so" dev="dm-40" ino=336258 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:18:35.909 13645 13645 W DefaultDispatch: type=1400 audit(0.0:396): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/_datetime.cpython-312.so" dev="dm-40" ino=336261 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:18:35.937 13645 13645 W DefaultDispatch: type=1400 audit(0.0:397): avc:  granted  { execute } for  path="/data/data/com.obamna1234.sevbify/files/chaquopy/bootstrap-native/x86_64/math.cpython-312.so" dev="dm-40" ino=336262 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c192,c256,c512,c768 tclass=file app=com.obamna1234.sevbify
+12-07 14:18:36.123     0     0 W audit   : audit_lost=22 audit_rate_limit=5 audit_backlog_limit=64
+12-07 14:18:36.124     0     0 E audit   : rate limit exceeded
+12-07 14:18:36.010  1116  1733 D EGL_emulation: app_time_stats: avg=197.45ms min=2.83ms max=979.98ms count=6
+12-07 14:18:37.762 13672 13672 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:18:37.767 13672 13672 I AndroidRuntime: Using default boot image
+12-07 14:18:37.767 13672 13672 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:18:37.770 13672 13672 I app_process: Core platform API reporting enabled, enforcing=false
+12-07 14:18:37.770 13672 13672 I app_process: Using CollectorTypeCC GC.
+12-07 14:18:37.841 13672 13672 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-07 14:18:37.851 13672 13672 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-07 14:18:37.851 13672 13672 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-07 14:18:37.857 13672 13672 W app_process: Unexpected CPU variant for x86: x86_64.
+12-07 14:18:37.857 13672 13672 W app_process: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-07 14:18:37.873 13672 13672 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-07 14:18:37.873 13672 13672 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-07 14:18:37.873 13672 13672 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-07 14:18:37.874 13672 13672 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-07 14:18:37.875 13672 13672 W Monkey  : args: [-p, com.obamna1234.sevbify, -c, android.intent.category.LAUNCHER, 1]
+12-07 14:18:37.876 13672 13672 W Monkey  :  arg: "-p"
+12-07 14:18:37.876 13672 13672 W Monkey  :  arg: "com.obamna1234.sevbify"
+12-07 14:18:37.876 13672 13672 W Monkey  :  arg: "-c"
+12-07 14:18:37.876 13672 13672 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+12-07 14:18:37.877 13672 13672 W Monkey  :  arg: "1"
+12-07 14:18:37.877 13672 13672 W Monkey  : data="com.obamna1234.sevbify"
+12-07 14:18:37.877 13672 13672 W Monkey  : data="android.intent.category.LAUNCHER"

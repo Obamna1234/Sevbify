@@ -1,0 +1,400 @@
+12-07 14:20:27.234   523  2175 I ImeTracker: com.obamna1234.sevbify:e241aec5: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SOFT_INPUT_BY_BACK_KEY
+12-07 14:20:27.253   523  2154 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8a5b32e, mPriority=0, mIsAnimationCallback=false}
+12-07 14:20:27.343 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 64780, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.344 13645 13645 W FrameTracker: Missed App frame:UNKNOWN: 88, 64831, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.344 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 88, 64831, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.344 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 64846, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.344 13645 13645 W FrameTracker: Missed App frame:UNKNOWN: 88, 64854, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.344 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 88, 64854, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.344 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 64876, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.344 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 64891, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.345 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 64899, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.347 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 66, 64914, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.347 13645 13645 W FrameTracker: Missed App frame:UNKNOWN: 72, 64930, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.347 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 64953, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.347 13645 13645 W FrameTracker: Missed App frame:UNKNOWN: 88, 64983, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.347 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 88, 64983, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.347 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65006, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:27.579 13645 13645 I ImeTracker: com.obamna1234.sevbify:19659e3c: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
+12-07 14:20:27.579   523   918 I ImeTracker: com.obamna1234.sevbify:19659e3c: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:20:27.580 13645 13645 I ImeTracker: com.obamna1234.sevbify:e241aec5: onHidden
+12-07 14:20:28.822 14260 14260 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:20:28.826 14260 14260 I AndroidRuntime: Using default boot image
+12-07 14:20:28.826 14260 14260 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:20:29.980 14260 14260 D AndroidRuntime: Shutting down VM
+12-07 14:20:30.900 14279 14279 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:20:30.904 14279 14279 I AndroidRuntime: Using default boot image
+12-07 14:20:30.904 14279 14279 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:20:32.022 14279 14279 D AndroidRuntime: Shutting down VM
+12-07 14:20:32.944 13645 13645 I ImeTracker: com.obamna1234.sevbify:6e0a6587: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT_BY_INSETS_API
+12-07 14:20:32.948  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}]}, false)
+12-07 14:20:32.971 13645 13645 I ImeTracker: com.obamna1234.sevbify:6778653a: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-07 14:20:32.992  1568  1568 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-07 14:20:33.067 14303 14303 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:20:33.076 14303 14303 I AndroidRuntime: Using default boot image
+12-07 14:20:33.077 14303 14303 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:20:33.081   523  2154 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@55c9178, mPriority=0, mIsAnimationCallback=false}
+12-07 14:20:33.130 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65565, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.130 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65580, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.131 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65602, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.132 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65654, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.132 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65729, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.132 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65780, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.132 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65802, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.132 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65810, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.132 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65826, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.132 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65841, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.132 13645 13645 W FrameTracker: Missed SF frame:UNKNOWN: 80, 65849, 0, CUJ=J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:33.257 13645 13645 I ImeTracker: com.obamna1234.sevbify:6778653a: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-07 14:20:33.588 13645 13645 I ImeTracker: com.obamna1234.sevbify:6e0a6587: onShown
+12-07 14:20:34.535 14303 14303 D AndroidRuntime: Shutting down VM
+12-07 14:20:35.441   523  1652 I ImeTracker: com.obamna1234.sevbify:bc6c5c04: onRequestShow at ORIGIN_SERVER_START_INPUT reason ATTACH_NEW_INPUT
+12-07 14:20:35.442  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[mParcelledData.dataSize=404]}, true)
+12-07 14:20:35.445  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}]}, true)
+12-07 14:20:35.467  1568  1568 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-07 14:20:35.519 13645 13645 I ImeTracker: com.obamna1234.sevbify:bc6c5c04: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-07 14:20:35.691   523  1315 I ImeTracker: com.obamna1234.sevbify:a24e6a0c: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SOFT_INPUT_BY_BACK_KEY
+12-07 14:20:35.721   523  1652 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@827c96d, mPriority=0, mIsAnimationCallback=false}
+12-07 14:20:36.030 13645 13645 I ImeTracker: com.obamna1234.sevbify:49703893: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
+12-07 14:20:36.031   523  2175 I ImeTracker: com.obamna1234.sevbify:49703893: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:20:36.033 13645 13645 I ImeTracker: com.obamna1234.sevbify:a24e6a0c: onHidden
+12-07 14:20:40.282 14339 14339 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:20:40.286 14339 14339 I AndroidRuntime: Using default boot image
+12-07 14:20:40.286 14339 14339 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:20:41.421 14339 14339 D AndroidRuntime: Shutting down VM
+12-07 14:20:42.503 14362 14362 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:20:42.509 14362 14362 I AndroidRuntime: Using default boot image
+12-07 14:20:42.509 14362 14362 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:20:43.643 14362 14362 D AndroidRuntime: Shutting down VM
+12-07 14:20:43.854 13645 13645 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:20:46.270 13645 13645 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:20:46.579 14381 14381 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:20:46.583 14381 14381 I AndroidRuntime: Using default boot image
+12-07 14:20:46.583 14381 14381 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:20:47.712 14381 14381 D AndroidRuntime: Shutting down VM
+12-07 14:20:50.596   523  2159 I ImeTracker: com.obamna1234.sevbify:842fc267: onRequestShow at ORIGIN_SERVER_START_INPUT reason SHOW_SOFT_INPUT_FROM_IME
+12-07 14:20:50.600  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}]}, false)
+12-07 14:20:50.602  1568  1568 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-07 14:20:50.690   523  1177 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1364376, mPriority=0, mIsAnimationCallback=false}
+12-07 14:20:51.123 13645 13645 I ImeTracker: com.obamna1234.sevbify:842fc267: onShown
+12-07 14:20:59.348   523  1915 I ImeTracker: com.obamna1234.sevbify:d2e0a3d3: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SOFT_INPUT_BY_BACK_KEY
+12-07 14:20:59.377   523  2154 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cc1ceb2, mPriority=0, mIsAnimationCallback=false}
+12-07 14:20:59.674 13645 13645 I ImeTracker: com.obamna1234.sevbify:193a0033: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
+12-07 14:20:59.674   523  2175 I ImeTracker: com.obamna1234.sevbify:193a0033: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:20:59.675 13645 13645 I ImeTracker: com.obamna1234.sevbify:d2e0a3d3: onHidden
+12-07 14:21:00.945 14418 14418 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:00.950 14418 14418 I AndroidRuntime: Using default boot image
+12-07 14:21:00.950 14418 14418 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:01.366 13645 13645 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:21:02.089 14418 14418 D AndroidRuntime: Shutting down VM
+12-07 14:21:05.017 14437 14437 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:05.021 14437 14437 I AndroidRuntime: Using default boot image
+12-07 14:21:05.021 14437 14437 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:06.144 14437 14437 D AndroidRuntime: Shutting down VM
+12-07 14:21:09.067 14456 14456 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:09.071 14456 14456 I AndroidRuntime: Using default boot image
+12-07 14:21:09.072 14456 14456 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:09.913 13645 13645 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:21:10.217 14456 14456 D AndroidRuntime: Shutting down VM
+12-07 14:21:11.124 13645 13645 I ImeTracker: com.obamna1234.sevbify:9ff7df7d: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT_BY_INSETS_API
+12-07 14:21:11.132  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}]}, false)
+12-07 14:21:11.137 13645 13645 I ImeTracker: com.obamna1234.sevbify:e7005683: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-07 14:21:11.142  1568  1568 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-07 14:21:11.206   523  2175 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6ab795e, mPriority=0, mIsAnimationCallback=false}
+12-07 14:21:11.308   523  1915 I ImeTracker: com.obamna1234.sevbify:9ff7df7d: onFailed at PHASE_WM_SHOW_IME_RUNNER
+12-07 14:21:11.330 14479 14479 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:11.343 14479 14479 I AndroidRuntime: Using default boot image
+12-07 14:21:11.343 14479 14479 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:11.644 13645 13645 I ImeTracker: com.obamna1234.sevbify:e7005683: onShown
+12-07 14:21:12.680 14479 14479 D AndroidRuntime: Shutting down VM
+12-07 14:21:13.558   523  1915 I ImeTracker: com.obamna1234.sevbify:e0aa9f59: onRequestShow at ORIGIN_SERVER_START_INPUT reason ATTACH_NEW_INPUT
+12-07 14:21:13.560  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[mParcelledData.dataSize=404]}, true)
+12-07 14:21:13.563  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}]}, true)
+12-07 14:21:13.586  1568  1568 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-07 14:21:13.759 13645 13645 I ImeTracker: com.obamna1234.sevbify:e0aa9f59: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-07 14:21:13.802   523  1915 I ImeTracker: com.obamna1234.sevbify:6ee0bd6a: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SOFT_INPUT_BY_BACK_KEY
+12-07 14:21:13.848   523  2154 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4b4ba3b, mPriority=0, mIsAnimationCallback=false}
+12-07 14:21:14.162 13645 13645 I ImeTracker: com.obamna1234.sevbify:826c822f: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
+12-07 14:21:14.163   523  2154 I ImeTracker: com.obamna1234.sevbify:826c822f: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:21:14.163 13645 13645 I ImeTracker: com.obamna1234.sevbify:6ee0bd6a: onHidden
+12-07 14:21:15.386 14515 14515 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:15.390 14515 14515 I AndroidRuntime: Using default boot image
+12-07 14:21:15.390 14515 14515 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:16.545 14515 14515 D AndroidRuntime: Shutting down VM
+12-07 14:21:19.465 14534 14534 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:19.469 14534 14534 I AndroidRuntime: Using default boot image
+12-07 14:21:19.469 14534 14534 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:20.594 14534 14534 D AndroidRuntime: Shutting down VM
+12-07 14:21:21.897 13645 13645 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:21:23.514 14553 14553 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:23.518 14553 14553 I AndroidRuntime: Using default boot image
+12-07 14:21:23.518 14553 14553 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:24.403 13645 13645 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:21:24.670 14553 14553 D AndroidRuntime: Shutting down VM
+12-07 14:21:25.606 13645 13645 I ImeTracker: com.obamna1234.sevbify:3c56829a: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
+12-07 14:21:25.606 13645 13645 I ImeTracker: com.obamna1234.sevbify:3c56829a: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-07 14:21:25.608  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, true)
+12-07 14:21:25.685 14576 14576 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:25.699 14576 14576 I AndroidRuntime: Using default boot image
+12-07 14:21:25.701 14576 14576 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:26.946 14576 14576 D AndroidRuntime: Shutting down VM
+12-07 14:21:35.843   523   626 W InputDispatcher: Not sending touch gesture to cbc3e08 ActivityRecordInputSink com.obamna1234.sevbify/com.sevbify.app.MainActivity because it has config NO_INPUT_CHANNEL
+12-07 14:21:42.223 14606 14606 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:42.228 14606 14606 I AndroidRuntime: Using default boot image
+12-07 14:21:42.228 14606 14606 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:43.361 14606 14606 D AndroidRuntime: Shutting down VM
+12-07 14:21:44.386   523   626 W InputDispatcher: Not sending touch gesture to cbc3e08 ActivityRecordInputSink com.obamna1234.sevbify/com.sevbify.app.MainActivity because it has config NO_INPUT_CHANNEL
+12-07 14:21:50.767 14633 14633 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:50.772 14633 14633 I AndroidRuntime: Using default boot image
+12-07 14:21:50.772 14633 14633 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:51.893 14633 14633 D AndroidRuntime: Shutting down VM
+12-07 14:21:52.968 14656 14656 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:21:52.972 14656 14656 I AndroidRuntime: Using default boot image
+12-07 14:21:52.972 14656 14656 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:21:54.092 14656 14656 D AndroidRuntime: Shutting down VM
+12-07 14:22:02.989   523   626 W InputDispatcher: Not sending touch gesture to cbc3e08 ActivityRecordInputSink com.obamna1234.sevbify/com.sevbify.app.MainActivity because it has config NO_INPUT_CHANNEL
+12-07 14:22:09.368 14687 14687 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:09.373 14687 14687 I AndroidRuntime: Using default boot image
+12-07 14:22:09.373 14687 14687 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:10.493 14687 14687 D AndroidRuntime: Shutting down VM
+12-07 14:22:11.569 14709 14709 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:11.573 14709 14709 I AndroidRuntime: Using default boot image
+12-07 14:22:11.573 14709 14709 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:12.706 14709 14709 D AndroidRuntime: Shutting down VM
+12-07 14:22:13.705 14733 14733 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:13.711 14733 14733 I AndroidRuntime: Using default boot image
+12-07 14:22:13.715 14733 14733 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:15.058 14733 14733 D AndroidRuntime: Shutting down VM
+12-07 14:22:17.976 14751 14751 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:17.980 14751 14751 I AndroidRuntime: Using default boot image
+12-07 14:22:17.980 14751 14751 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:19.110 14751 14751 D AndroidRuntime: Shutting down VM
+12-07 14:22:22.028 14769 14769 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:22.032 14769 14769 I AndroidRuntime: Using default boot image
+12-07 14:22:22.032 14769 14769 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:23.166 14769 14769 D AndroidRuntime: Shutting down VM
+12-07 14:22:26.088 14787 14787 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:26.092 14787 14787 I AndroidRuntime: Using default boot image
+12-07 14:22:26.092 14787 14787 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:27.220 14787 14787 D AndroidRuntime: Shutting down VM
+12-07 14:22:30.153 14805 14805 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:30.157 14805 14805 I AndroidRuntime: Using default boot image
+12-07 14:22:30.157 14805 14805 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:31.292 14805 14805 D AndroidRuntime: Shutting down VM
+12-07 14:22:34.218 14823 14823 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:34.222 14823 14823 I AndroidRuntime: Using default boot image
+12-07 14:22:34.222 14823 14823 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:35.356 14823 14823 D AndroidRuntime: Shutting down VM
+12-07 14:22:38.277 14842 14842 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:38.281 14842 14842 I AndroidRuntime: Using default boot image
+12-07 14:22:38.281 14842 14842 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:39.413 14842 14842 D AndroidRuntime: Shutting down VM
+12-07 14:22:40.381 14865 14865 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:40.386 14865 14865 I AndroidRuntime: Using default boot image
+12-07 14:22:40.386 14865 14865 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:41.656 14865 14865 D AndroidRuntime: Shutting down VM
+12-07 14:22:42.578 14884 14884 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:42.582 14884 14884 I AndroidRuntime: Using default boot image
+12-07 14:22:42.582 14884 14884 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:43.710 14884 14884 D AndroidRuntime: Shutting down VM
+12-07 14:22:44.733 14907 14907 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:44.738 14907 14907 I AndroidRuntime: Using default boot image
+12-07 14:22:44.739 14907 14907 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:46.140 14907 14907 D AndroidRuntime: Shutting down VM
+12-07 14:22:47.122 14932 14932 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:47.126 14932 14932 I AndroidRuntime: Using default boot image
+12-07 14:22:47.127 14932 14932 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:48.385 14932 14932 D AndroidRuntime: Shutting down VM
+12-07 14:22:49.418 14955 14955 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:49.428 14955 14955 I AndroidRuntime: Using default boot image
+12-07 14:22:49.428 14955 14955 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:50.700 14955 14955 D AndroidRuntime: Shutting down VM
+12-07 14:22:51.602   523   626 W InputDispatcher: Not sending touch gesture to cbc3e08 ActivityRecordInputSink com.obamna1234.sevbify/com.sevbify.app.MainActivity because it has config NO_INPUT_CHANNEL
+12-07 14:22:55.006 14985 14985 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:22:55.010 14985 14985 I AndroidRuntime: Using default boot image
+12-07 14:22:55.010 14985 14985 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:22:56.139 14985 14985 D AndroidRuntime: Shutting down VM
+12-07 14:23:00.290 15018 15018 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:00.294 15018 15018 I AndroidRuntime: Using default boot image
+12-07 14:23:00.294 15018 15018 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:01.410 15018 15018 D AndroidRuntime: Shutting down VM
+12-07 14:23:05.771 15052 15052 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:05.775 15052 15052 I AndroidRuntime: Using default boot image
+12-07 14:23:05.775 15052 15052 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:06.913 15052 15052 D AndroidRuntime: Shutting down VM
+12-07 14:23:08.382 15080 15080 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:08.391 15080 15080 I AndroidRuntime: Using default boot image
+12-07 14:23:08.391 15080 15080 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:09.695 15080 15080 D AndroidRuntime: Shutting down VM
+12-07 14:23:10.678 15103 15103 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:10.683 15103 15103 I AndroidRuntime: Using default boot image
+12-07 14:23:10.683 15103 15103 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:11.862 15103 15103 D AndroidRuntime: Shutting down VM
+12-07 14:23:14.822 15128 15128 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:14.826 15128 15128 I AndroidRuntime: Using default boot image
+12-07 14:23:14.826 15128 15128 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:15.959 15128 15128 D AndroidRuntime: Shutting down VM
+12-07 14:23:17.083 15151 15151 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:17.087 15151 15151 I AndroidRuntime: Using default boot image
+12-07 14:23:17.087 15151 15151 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:18.224 15151 15151 D AndroidRuntime: Shutting down VM
+12-07 14:23:19.195 15174 15174 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:19.200 15174 15174 I AndroidRuntime: Using default boot image
+12-07 14:23:19.201 15174 15174 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:20.415 15174 15174 D AndroidRuntime: Shutting down VM
+12-07 14:23:21.319   523  1915 D CoreBackPreview: Window{40b7296 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1a8a70, mPriority=0, mIsAnimationCallback=false}
+12-07 14:23:21.452   523  1915 I ImeTracker: com.obamna1234.sevbify:874e72ff: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-07 14:23:21.452   523  1915 I ImeTracker: com.obamna1234.sevbify:874e72ff: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:23:21.455  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:23:23.370 15200 15200 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:23.374 15200 15200 I AndroidRuntime: Using default boot image
+12-07 14:23:23.374 15200 15200 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:24.535 15200 15200 D AndroidRuntime: Shutting down VM
+12-07 14:23:25.914   523   537 D CoreBackPreview: Window{40b7296 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback null
+12-07 14:23:25.932   523   537 W InputManager-JNI: Input channel object '40b7296 com.obamna1234.sevbify/com.sevbify.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-07 14:23:25.957   523  1652 I ImeTracker: com.obamna1234.sevbify:8bc47fdf: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-07 14:23:25.957   523  1652 I ImeTracker: com.obamna1234.sevbify:8bc47fdf: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:23:25.960  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:23:27.242   523  1915 I WindowManager: finishDrawing of orientation change: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity} 48ms
+12-07 14:23:27.264   523   542 V WindowManager:     info={id=15 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{23de552 Task{61f3123 #8 type=standard A=10192:com.obamna1234.sevbify}}} m=CHANGE f=NONE p=WCT{RemoteToken{6ba1d79 DefaultTaskDisplayArea@244901321}} leash=Surface(name=Task=8)/@0xfb9b5b4 sb=Rect(0, 0 - 1024, 600) eb=Rect(0, 0 - 600, 1024) d=0 r=0->1:0},{WCT{RemoteToken{6ba1d79 DefaultTaskDisplayArea@244901321}} m=CHANGE f=NONE p=WCT{RemoteToken{f046a3c Display{#0 state=ON size=600x1024 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0xefbd1a9 sb=Rect(0, 0 - 1024, 600) eb=Rect(0, 0 - 600, 1024) d=0 r=0->1:-1},{WCT{RemoteToken{f046a3c Display{#0 state=ON size=600x1024 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0xe379304 sb=Rect(0, 0 - 1024, 600) eb=Rect(0, 0 - 600, 1024) d=0 r=0->1:-1}]}
+12-07 14:23:27.269  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, true)
+12-07 14:23:27.497   523  1652 I ImeTracker: com.obamna1234.sevbify:3f614340: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR
+12-07 14:23:27.498   523  1652 I ImeTracker: com.obamna1234.sevbify:3f614340: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:23:27.515  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:23:31.236 15271 15271 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:31.240 15271 15271 I AndroidRuntime: Using default boot image
+12-07 14:23:31.240 15271 15271 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:32.373 15271 15271 D AndroidRuntime: Shutting down VM
+12-07 14:23:33.480  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, true)
+12-07 14:23:33.533   523   918 I WindowManager: finishDrawing of orientation change: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity} 80ms
+12-07 14:23:33.540   523   542 V WindowManager:     info={id=16 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{23de552 Task{61f3123 #8 type=standard A=10192:com.obamna1234.sevbify}}} m=CHANGE f=NONE p=WCT{RemoteToken{6ba1d79 DefaultTaskDisplayArea@244901321}} leash=Surface(name=Task=8)/@0xfb9b5b4 sb=Rect(0, 0 - 600, 1024) eb=Rect(0, 0 - 1024, 600) d=0 r=1->0:0},{WCT{RemoteToken{6ba1d79 DefaultTaskDisplayArea@244901321}} m=CHANGE f=NONE p=WCT{RemoteToken{f046a3c Display{#0 state=ON size=1024x600 ROTATION_0}}} leash=Surface(name=DefaultTaskDisplayArea)/@0xefbd1a9 sb=Rect(0, 0 - 600, 1024) eb=Rect(0, 0 - 1024, 600) d=0 r=1->0:-1},{WCT{RemoteToken{f046a3c Display{#0 state=ON size=1024x600 ROTATION_0}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0xe379304 sb=Rect(0, 0 - 600, 1024) eb=Rect(0, 0 - 1024, 600) d=0 r=1->0:-1}]}
+12-07 14:23:33.707   523  1915 I ImeTracker: com.obamna1234.sevbify:9d61563b: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR
+12-07 14:23:33.707   523  1915 I ImeTracker: com.obamna1234.sevbify:9d61563b: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:23:33.714  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:23:35.485 15304 15304 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:35.489 15304 15304 I AndroidRuntime: Using default boot image
+12-07 14:23:35.489 15304 15304 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:36.621 15304 15304 D AndroidRuntime: Shutting down VM
+12-07 14:23:37.598 15328 15328 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:37.604 15328 15328 I AndroidRuntime: Using default boot image
+12-07 14:23:37.604 15328 15328 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:38.814 15328 15328 D AndroidRuntime: Shutting down VM
+12-07 14:23:39.736 15348 15348 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:39.740 15348 15348 I AndroidRuntime: Using default boot image
+12-07 14:23:39.740 15348 15348 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:40.873 15348 15348 D AndroidRuntime: Shutting down VM
+12-07 14:23:41.844 15372 15372 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:41.849 15372 15372 I AndroidRuntime: Using default boot image
+12-07 14:23:41.849 15372 15372 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:43.107 15372 15372 D AndroidRuntime: Shutting down VM
+12-07 14:23:44.123 15397 15397 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:44.128 15397 15397 I AndroidRuntime: Using default boot image
+12-07 14:23:44.128 15397 15397 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:45.361 15397 15397 D AndroidRuntime: Shutting down VM
+12-07 14:23:46.345 15420 15420 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:46.350 15420 15420 I AndroidRuntime: Using default boot image
+12-07 14:23:46.351 15420 15420 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:47.645 15420 15420 D AndroidRuntime: Shutting down VM
+12-07 14:23:50.574 15439 15439 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:50.579 15439 15439 I AndroidRuntime: Using default boot image
+12-07 14:23:50.579 15439 15439 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:51.702 15439 15439 D AndroidRuntime: Shutting down VM
+12-07 14:23:57.624 15457 15457 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:23:57.628 15457 15457 I AndroidRuntime: Using default boot image
+12-07 14:23:57.628 15457 15457 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:23:58.762 15457 15457 D AndroidRuntime: Shutting down VM
+12-07 14:24:02.907 15487 15487 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 14:24:02.911 15487 15487 I AndroidRuntime: Using default boot image
+12-07 14:24:02.911 15487 15487 I AndroidRuntime: Leaving lock profiling enabled
+12-07 14:24:03.008 15487 15487 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-07 14:24:03.009 15487 15487 W Monkey  : args: [-p, com.obamna1234.sevbify, --throttle, 250, --pct-syskeys, 0, --pct-appswitch, 0, --ignore-crashes, --ignore-timeouts, -s, 42, -v, 1500]
+12-07 14:24:03.011 15487 15487 W Monkey  :  arg: "com.obamna1234.sevbify"
+12-07 14:24:03.012 15487 15487 W Monkey  : data="com.obamna1234.sevbify"
+12-07 14:24:03.021 15487 15487 I Monkey  : :AllowPackage: com.obamna1234.sevbify
+12-07 14:24:03.033 15487 15487 I Monkey  : :Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.obamna1234.sevbify/com.sevbify.app.MainActivity;end
+12-07 14:24:03.035 15487 15487 I Monkey  :     // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.obamna1234.sevbify/com.sevbify.app.MainActivity } in package com.obamna1234.sevbify
+12-07 14:24:03.040   840   871 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.obamna1234.sevbify/com.sevbify.app.MainActivity}
+12-07 14:24:03.040   523  2159 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.obamna1234.sevbify/com.sevbify.app.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-07 14:24:03.558  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:07.742   523  1652 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_HEADSETHOOK, scanCode=0, metaState=0, flags=0x8, repeatCount=0, eventTime=943627000000, downTime=943627000000, deviceId=-1, source=0x101, displayId=-1 } to com.obamna1234.sevbify/androidx.media3.session.id. (userId=0)
+12-07 14:24:18.231   523   918 D CoreBackPreview: startBackNavigation currentTask=Task{61f3123 #8 type=standard A=10192:com.obamna1234.sevbify}, topRunningActivity=ActivityRecord{b7257c6 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity t8}, callbackInfo=OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4b4ba3b, mPriority=0, mIsAnimationCallback=false}, currentFocus=Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}
+12-07 14:24:21.645   523  1652 D CoreBackPreview: Window{6e39d2c u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5bcf056, mPriority=0, mIsAnimationCallback=false}
+12-07 14:24:21.886   523  2154 I ImeTracker: com.obamna1234.sevbify:770ccaf8: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-07 14:24:21.886   523  2154 I ImeTracker: com.obamna1234.sevbify:770ccaf8: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:21.908  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:22.367  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:32.498   523   918 D CoreBackPreview: Window{6e39d2c u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback null
+12-07 14:24:32.520   523   918 W InputManager-JNI: Input channel object '6e39d2c com.obamna1234.sevbify/com.sevbify.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-07 14:24:32.602   523  1652 I ImeTracker: com.obamna1234.sevbify:1e63f62f: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-07 14:24:32.603   523  1652 I ImeTracker: com.obamna1234.sevbify:1e63f62f: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:32.606  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:41.436   523   918 D CoreBackPreview: Window{57a90f2 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@39055ec, mPriority=0, mIsAnimationCallback=false}
+12-07 14:24:41.697   523   918 I ImeTracker: com.obamna1234.sevbify:40fdcc80: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-07 14:24:41.698   523   918 I ImeTracker: com.obamna1234.sevbify:40fdcc80: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:41.710  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:42.101   523  1652 D CoreBackPreview: Window{57a90f2 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback null
+12-07 14:24:42.102   523   918 W InputManager-JNI: Input channel object '57a90f2 com.obamna1234.sevbify/com.sevbify.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-07 14:24:42.207   523   918 I ImeTracker: com.obamna1234.sevbify:4c3bc3f0: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-07 14:24:42.208   523   918 I ImeTracker: com.obamna1234.sevbify:4c3bc3f0: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:42.211  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:45.969   523   918 D CoreBackPreview: Window{55b3dc6 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2047c20, mPriority=0, mIsAnimationCallback=false}
+12-07 14:24:46.249   523  2155 I ImeTracker: com.obamna1234.sevbify:ef97a62f: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-07 14:24:46.249   523  2155 I ImeTracker: com.obamna1234.sevbify:ef97a62f: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:46.301  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:46.533   523   626 W InputDispatcher: Waiting because no window has focus but ActivityRecord{b7257c6 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity t8} may eventually add a window when it finishes starting up. Will wait for 5000ms
+12-07 14:24:46.809   523   626 W InputDispatcher: Waiting because no window has focus but ActivityRecord{b7257c6 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity t8} may eventually add a window when it finishes starting up. Will wait for 5000ms
+12-07 14:24:46.862   523   918 I ImeTracker: com.obamna1234.sevbify:e2bd1006: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR
+12-07 14:24:46.862   523   918 I ImeTracker: com.obamna1234.sevbify:e2bd1006: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:47.025  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:47.217  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:48.023   523   918 D CoreBackPreview: Window{55b3dc6 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback null
+12-07 14:24:48.026   523   918 W InputManager-JNI: Input channel object '55b3dc6 com.obamna1234.sevbify/com.sevbify.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-07 14:24:48.042   523  1652 D CoreBackPreview: Window{8a0402d u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@978d34f, mPriority=0, mIsAnimationCallback=false}
+12-07 14:24:48.159   523   918 I ImeTracker: com.obamna1234.sevbify:f9f65456: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-07 14:24:48.161   523   918 I ImeTracker: com.obamna1234.sevbify:f9f65456: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:48.169  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:48.717   523   918 D CoreBackPreview: Window{8a0402d u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback null
+12-07 14:24:48.729   523   918 W InputManager-JNI: Input channel object '8a0402d com.obamna1234.sevbify/com.sevbify.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-07 14:24:48.762   523   918 I ImeTracker: com.obamna1234.sevbify:79f84760: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-07 14:24:48.762   523   918 I ImeTracker: com.obamna1234.sevbify:79f84760: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:48.767  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:55.133 15487 15499 I Monkey  :     // Allowing start of Intent { cmp=com.obamna1234.sevbify/com.sevbify.app.MainActivity } in package com.obamna1234.sevbify
+12-07 14:24:55.135   523  1652 W ActivityTaskManager: startActivity called from non-Activity context; forcing Intent.FLAG_ACTIVITY_NEW_TASK for: Intent { flg=0x20000000 cmp=com.obamna1234.sevbify/com.sevbify.app.MainActivity }
+12-07 14:24:55.146   523  1652 I ActivityTaskManager: START u0 {flg=0x20000000 cmp=com.obamna1234.sevbify/com.sevbify.app.MainActivity} with LAUNCH_SINGLE_TASK from uid 10192 (realCallingUid=10168) (BAL_ALLOW_VISIBLE_WINDOW) result code=3
+12-07 14:24:55.147   840   871 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.obamna1234.sevbify/com.sevbify.app.MainActivity}
+12-07 14:24:55.183   523  2154 I ImeTracker: com.obamna1234.sevbify:f5e49442: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR
+12-07 14:24:55.184   523  2154 I ImeTracker: com.obamna1234.sevbify:f5e49442: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:55.186  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:55.413  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=0 fieldName=null extras=null}, false)
+12-07 14:24:55.707  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000003 privateImeOptions=null actionName=SEARCH actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[mParcelledData.dataSize=404]}, true)
+12-07 14:24:55.709 13645 13645 I ImeTracker: com.obamna1234.sevbify:25228ea9: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT_BY_INSETS_API
+12-07 14:24:55.717  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000003 privateImeOptions=null actionName=SEARCH actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}]}, false)
+12-07 14:24:55.722 13645 13645 I ImeTracker: com.obamna1234.sevbify:1fd24221: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-07 14:24:55.730  1568  1568 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000003 privateImeOptions=null actionName=SEARCH actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-07 14:24:55.764   523   918 I ImeTracker: com.obamna1234.sevbify:25228ea9: onFailed at PHASE_WM_SHOW_IME_RUNNER
+12-07 14:24:56.054   523  2157 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7faf321, mPriority=0, mIsAnimationCallback=false}
+12-07 14:24:56.511 13645 13645 I ImeTracker: com.obamna1234.sevbify:1fd24221: onShown
+12-07 14:24:56.735   523  2157 I ImeTracker: com.obamna1234.sevbify:6af82fb0: onRequestShow at ORIGIN_SERVER_START_INPUT reason ATTACH_NEW_INPUT
+12-07 14:24:56.735  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[mParcelledData.dataSize=404]}, true)
+12-07 14:24:56.736 13645 13645 I ImeTracker: com.obamna1234.sevbify:54f14dba: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT_BY_INSETS_API
+12-07 14:24:56.737  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}]}, true)
+12-07 14:24:56.741 13645 13645 I ImeTracker: com.obamna1234.sevbify:54f14dba: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-07 14:24:56.758 13645 13645 I ImeTracker: com.obamna1234.sevbify:3db7d802: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-07 14:24:56.770  1568  1568 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-07 14:24:56.849 13645 13645 I ImeTracker: com.obamna1234.sevbify:6af82fb0: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-07 14:24:56.849 13645 13645 I ImeTracker: com.obamna1234.sevbify:3db7d802: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+12-07 14:24:57.340   523  1177 I ImeTracker: com.obamna1234.sevbify:22250438: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SOFT_INPUT_BY_BACK_KEY
+12-07 14:24:57.408   523  2159 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@980e6d0, mPriority=0, mIsAnimationCallback=false}
+12-07 14:24:57.689 13645 13645 I ImeTracker: com.obamna1234.sevbify:9708b81: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
+12-07 14:24:57.690   523  1177 I ImeTracker: com.obamna1234.sevbify:9708b81: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-07 14:24:57.690 13645 13645 I ImeTracker: com.obamna1234.sevbify:22250438: onHidden
+12-07 14:25:02.269   523  1652 I ImeTracker: com.obamna1234.sevbify:8b8cffc4: onRequestShow at ORIGIN_SERVER_START_INPUT reason SHOW_SOFT_INPUT_FROM_IME
+12-07 14:25:02.272  1568  1568 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}]}, false)
+12-07 14:25:02.279  1568  1568 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-07 14:25:02.310   523  1652 D CoreBackPreview: Window{b80ebe3 u0 com.obamna1234.sevbify/com.sevbify.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a565ca6, mPriority=0, mIsAnimationCallback=false}
+12-07 14:25:02.697 13645 13645 I ImeTracker: com.obamna1234.sevbify:8b8cffc4: onShown
+12-07 14:25:06.794 13645 13645 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:25:07.930 13645 13645 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.obamna1234.sevbify>
+12-07 14:25:12.939 13645 13645 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.obamna1234.sevbify>
+12-07 14:25:18.653  1568  1568 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.obamna1234.sevbify fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-07 14:25:24.624 15487 15487 I AndroidRuntime: VM exiting with result code 0.
