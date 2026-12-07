@@ -320,13 +320,24 @@ def main():
         if b0 is None:
             return "blocked", "couldn't read Android's data counters here"
         ui.sh("am start -W -a android.settings.SETTINGS")       # another app in front, like Maps in a car
-        start, played, titles = time.time(), 0, set()
+        start, played, titles, idle_checks = time.time(), 0, set(), 0
+        more = ["kevin macleod local forecast", "kevin macleod sneaky snitch", "kevin macleod fluffing a duck",
+                "kevin macleod carefree", "kevin macleod wallpaper", "kevin macleod investigations"]
         while time.time() - start < 480:                        # 8 minutes
             time.sleep(10)
             st, _, title = session()
             if st == "3":
                 played += 10
                 titles.add(title)
+                idle_checks = 0
+                continue
+            idle_checks += 1
+            if idle_checks >= 2 and more:                       # the song ended: a person picks another one
+                ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
+                q = more.pop(0)
+                stream(q, q.split()[-1])
+                ui.sh("am start -W -a android.settings.SETTINGS")
+                idle_checks = 0
         b1 = count()
         ui.sh("input keyevent 127")                             # pause, then 3 minutes of nothing
         time.sleep(180)
