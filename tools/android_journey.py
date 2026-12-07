@@ -58,6 +58,8 @@ def app_bytes():
     uid = m.group(1)
     ui.sh("dumpsys netstats --poll")
     text = ui.sh("dumpsys netstats --uid --full")
+    with open(os.path.join(OUT, "netstats.txt"), "w", encoding="utf-8") as f:     # to see the format if parsing fails
+        f.write(text[-200000:])
     total, section, ours = 0, False, False
     for line in text.splitlines():
         s = line.strip()
@@ -77,6 +79,20 @@ def app_bytes():
                 if v:
                     total += int(v.group(1))
     return total if total > 0 else None
+
+
+def phone_bytes():
+    """Bytes the whole emulator has received + sent (all apps): an upper bound for Sevbify's, used when Android's
+    per-app counters can't be read. Nothing else is in use during the measurement."""
+    total = 0
+    for line in ui.sh("cat /proc/net/dev").splitlines():
+        name, _, rest = line.partition(":")
+        if not rest or name.strip() in ("lo",) or name.strip().startswith(("dummy", "ip6", "sit", "tun")):
+            continue
+        f = rest.split()
+        if len(f) >= 9:
+            total += int(f[0]) + int(f[8])
+    return total or None
 
 
 def plays(seconds=6, wait=90):
@@ -296,7 +312,11 @@ def main():
         setting; Sevbify must stay under the top of that. Also: almost nothing while paused."""
         if int(ui.sh("getprop ro.build.version.sdk").strip() or 0) < 30:
             return "skipped", "measured on the newer emulator only (keeps the Android 8 run short)"
-        b0 = app_bytes()
+        count, whose = app_bytes, "Sevbify"
+        b0 = count()
+        if b0 is None:
+            count, whose = phone_bytes, "the whole phone (all apps, so an upper bound)"
+            b0 = count()
         if b0 is None:
             return "blocked", "couldn't read Android's data counters here"
         ui.sh("am start -W -a android.settings.SETTINGS")       # another app in front, like Maps in a car
@@ -307,10 +327,10 @@ def main():
             if st == "3":
                 played += 10
                 titles.add(title)
-        b1 = app_bytes()
+        b1 = count()
         ui.sh("input keyevent 127")                             # pause, then 3 minutes of nothing
         time.sleep(180)
-        b2 = app_bytes()
+        b2 = count()
         ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
         time.sleep(3)
         ui.sh("input keyevent 126")                             # carry on playing for the next steps
@@ -320,9 +340,12 @@ def main():
             return "blocked", f"only {played} s of the 8 minutes played (songs: {len(titles)}), so the data use can't be measured"
         per_hour = (b1 - b0) / 1e6 * 3600 / played
         idle = (b2 - b1) / 1e6 * 3600 / 180
-        detail = (f"{per_hour:.0f} MB per hour of listening ({(b1 - b0) / 1e6:.1f} MB for {played // 60} min "
+        detail = (f"{whose}: {per_hour:.0f} MB per hour of listening ({(b1 - b0) / 1e6:.1f} MB for {played // 60} min "
                   f"{played % 60} s, {len(titles)} songs; Spotify: 11-144 MB/h); paused: {idle:.1f} MB/h")
-        return ("pass" if per_hour <= 144 and idle <= 5 else "fail"), detail
+        if per_hour <= 144 and idle <= 5:
+            return "pass", detail
+        # Over the limit counting every app: not proof against Sevbify (other apps may have used the data).
+        return ("fail" if whose == "Sevbify" else "blocked"), detail
     run("Data used while streaming", data_use, needs=["Pause and resume"])
 
     # --- The newer screens: checked by tapping through them like a person, every build ---------------------------
@@ -620,7 +643,13 @@ def main():
     run("Random tapping (crash test)", random_tapping, needs=["App opens"])
 
     log = ui.adb("logcat", "-d").decode(errors="replace")
-    crashes = log.count("FATAL EXCEPTION") + log.count("ANR in " + PKG)
+    # Every crash counts, except the test's own screen reader (uiautomator) falling over: that one is the test tool,
+    # not the app (Android 8's chokes on some characters on screen), and it says so in its stack trace.
+    lines = log.splitlines()
+    fatal = [i for i, ln in enumerate(lines) if "FATAL EXCEPTION" in ln]
+    tool = [i for i in fatal if "IN SYSTEM PROCESS" in lines[i]
+            and any("com.android.commands." in ln for ln in lines[i:i + 30])]
+    crashes = len(fatal) - len(tool) + log.count("ANR in " + PKG)
     steps.append({"step": "No crashes", "status": "pass" if crashes == 0 else "fail",
                   "detail": f"{crashes} crash(es) / not-responding in the log"})
     with open(os.path.join(OUT, "logcat.txt"), "w", encoding="utf-8") as f:
