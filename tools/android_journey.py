@@ -320,7 +320,7 @@ def main():
         if b0 is None:
             return "blocked", "couldn't read Android's data counters here"
         ui.sh("am start -W -a android.settings.SETTINGS")       # another app in front, like Maps in a car
-        start, played, titles, idle_checks = time.time(), 0, set(), 0
+        start, played, titles, idle_checks, tried = time.time(), 0, set(), 0, []
         more = ["kevin macleod local forecast", "kevin macleod sneaky snitch", "kevin macleod fluffing a duck",
                 "kevin macleod carefree", "kevin macleod wallpaper", "kevin macleod investigations"]
         while time.time() - start < 480:                        # 8 minutes
@@ -335,7 +335,8 @@ def main():
             if idle_checks >= 2 and more:                       # the song ended: a person picks another one
                 ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
                 q = more.pop(0)
-                stream(q, q.split()[-1])
+                res = stream(q, q.split()[-1])
+                tried.append(f"{q}: {res[0]} ({res[1][:160]})")
                 ui.sh("am start -W -a android.settings.SETTINGS")
                 idle_checks = 0
         b1 = count()
@@ -348,7 +349,8 @@ def main():
         if b1 is None or b2 is None:
             return "blocked", "couldn't read Android's data counters here"
         if played < 240:
-            return "blocked", f"only {played} s of the 8 minutes played (songs: {len(titles)}), so the data use can't be measured"
+            return "blocked", (f"only {played} s of the 8 minutes played (songs: {len(titles)}), so the data use can't "
+                               f"be measured; more songs tried: {' | '.join(tried) or 'none'}")
         per_hour = (b1 - b0) / 1e6 * 3600 / played
         idle = (b2 - b1) / 1e6 * 3600 / 180
         detail = (f"{whose}: {per_hour:.0f} MB per hour of listening ({(b1 - b0) / 1e6:.1f} MB for {played // 60} min "
