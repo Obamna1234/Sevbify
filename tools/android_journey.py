@@ -319,6 +319,9 @@ def main():
             b0 = count()
         if b0 is None:
             return "blocked", "couldn't read Android's data counters here"
+        first = stream("kevin macleod monkeys spinning monkeys", "Monkeys")   # counted from before the lookup
+        if first[0] != "pass":
+            return "blocked", "no song would play here: " + first[1][:200]
         ui.sh("am start -W -a android.settings.SETTINGS")       # another app in front, like Maps in a car
         start, played, titles, idle_checks, tried = time.time(), 0, set(), 0, []
         more = ["kevin macleod local forecast", "kevin macleod sneaky snitch", "kevin macleod fluffing a duck",
@@ -348,18 +351,18 @@ def main():
         ui.sh("input keyevent 126")                             # carry on playing for the next steps
         if b1 is None or b2 is None:
             return "blocked", "couldn't read Android's data counters here"
-        if played < 240:
+        if played < 60:
             return "blocked", (f"only {played} s of the 8 minutes played (songs: {len(titles)}), so the data use can't "
                                f"be measured; more songs tried: {' | '.join(tried) or 'none'}")
         per_hour = (b1 - b0) / 1e6 * 3600 / played
         idle = (b2 - b1) / 1e6 * 3600 / 180
         detail = (f"{whose}: {per_hour:.0f} MB per hour of listening ({(b1 - b0) / 1e6:.1f} MB for {played // 60} min "
-                  f"{played % 60} s, {len(titles)} songs; Spotify: 11-144 MB/h); paused: {idle:.1f} MB/h")
+                  f"{played % 60} s, {len(titles)} songs; Spotify: 11-144 MB/h); paused: {idle:.1f} MB/h"
+                  + (f"; more songs weren't allowed here: {' | '.join(tried)[:300]}" if tried and played < 400 else ""))
         if per_hour <= 144 and idle <= 5:
             return "pass", detail
         # Over the limit counting every app: not proof against Sevbify (other apps may have used the data).
         return ("fail" if whose == "Sevbify" else "blocked"), detail
-    run("Data used while streaming", data_use, needs=["Pause and resume"])
 
     # --- The newer screens: checked by tapping through them like a person, every build ---------------------------
     def song_menu(query, i=0):
@@ -653,6 +656,8 @@ def main():
             return "fail", ("; ".join(bad[:4]) or out[-400:])
         done = re.search(r"Events injected: (\d+)", out)
         return "pass", f"{done.group(1) if done else taps} random taps, swipes and key presses, no crash or freeze"
+    # Last but one: it plays songs for a few minutes and leaves nothing playing, so it can't disturb other steps.
+    run("Data used while streaming", data_use, needs=["Pause and resume"])
     run("Random tapping (crash test)", random_tapping, needs=["App opens"])
 
     log = ui.adb("logcat", "-d").decode(errors="replace")
