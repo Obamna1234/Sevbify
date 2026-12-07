@@ -58,8 +58,15 @@ def app_bytes():
     uid = m.group(1)
     ui.sh("dumpsys netstats --poll")
     text = ui.sh("dumpsys netstats --uid --full")
-    with open(os.path.join(OUT, "netstats.txt"), "w", encoding="utf-8") as f:     # to see the format if parsing fails
-        f.write(text[-200000:])
+    with open(os.path.join(OUT, "netstats.txt"), "w", encoding="utf-8") as f:     # Sevbify's lines only (format check)
+        keep, mine = [], False
+        for ln in text.splitlines():
+            if "uid=" in ln and "tag=" in ln:
+                mine = re.search(r"\buid=" + uid + r"\b", ln) is not None
+                keep.append(ln.split("ident=")[0] + "uid=" + uid if mine else "")
+            elif mine and re.search(r"\b(rb|tb|rxBytes|txBytes)=", ln):
+                keep.append(ln.strip())
+        f.write("\n".join(k for k in keep if k)[-50000:])
     total, section, ours = 0, False, False
     for line in text.splitlines():
         s = line.strip()

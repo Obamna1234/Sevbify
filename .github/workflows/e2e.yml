@@ -401,6 +401,9 @@ jobs:
           [ "$(cert --min-sdk-version 26 --max-sdk-version 27 artifacts/Sevbify-Android-32bit.apk)" = "$OLD" ] \
             && [ "$(cert --min-sdk-version 28 artifacts/Sevbify-Android-32bit.apk)" = "$NEW" ] \
             || { echo "::error title=Signing::the 32-bit app isn't signed like the usual one"; exit 1; }
+          "$SIGNER" lineage --in artifacts/Sevbify-Android-32bit.apk --print-certs -v > /tmp/lineage32.txt
+          grep -qi "$LAST" /tmp/lineage32.txt && grep -qi "$NEW" /tmp/lineage32.txt \
+            || { echo "::error title=Signing::the 32-bit app's lineage doesn't list both keys"; exit 1; }
       # Signed updates (core/update_sign.py): the computer app only installs files signed with this key. The key
       # is a GitHub secret (and the owner's offline backup), never in the code. No key, no release.
       - name: Sign the downloads for the in-app updater
