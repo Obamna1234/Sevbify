@@ -53,7 +53,7 @@ object CanvasLoop {
         set(v) {
             if (field == v) return
             field = v
-            if (v) songChanged(Player.current)
+            if (v && current == null) songChanged(Player.current)     // nothing showing yet: look now
         }
 
     private fun metered(c: Context): Boolean =

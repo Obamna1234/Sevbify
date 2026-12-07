@@ -23,7 +23,7 @@ final class CanvasLoop: ObservableObject {
     /// it is: in a pocket or a car nobody sees the loop, so it costs data for nothing. On Wi-Fi it's fetched ahead,
     /// as before, so it's ready when you open Now Playing.
     var watching = false {
-        didSet { if watching && !oldValue { songChanged(Player.shared.current) } }
+        didSet { if watching && !oldValue && current == nil { songChanged(Player.shared.current) } }
     }
     private var metered = true
     private let monitor = NWPathMonitor()
