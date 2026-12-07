@@ -102,11 +102,22 @@ def bandcamp_app_api():
 
 def soundcloud():
     from core import streamer
-    found = streamer.search_soundcloud("Chris Zabriskie Candlepower", 5)
+    found = streamer.search_soundcloud("Chris Zabriskie", 8)
     assert found, "no SoundCloud results"
-    url, _h, secs = streamer._extract(__import__("core.downloader", fromlist=["x"]).engine(), found[0].page_url)
-    assert url.startswith("http"), url
-    return f"{found[0].artist} - {found[0].title} streams ({int(secs)} s)"
+    # SoundCloud locks (DRM) more and more uploads: those can't stream anywhere, and the app then plays the same song
+    # from Bandcamp / YouTube. The check is that SoundCloud streaming itself still works: one result streams.
+    locked = []
+    for t in found:
+        try:
+            url, _h, secs = streamer._extract(__import__("core.downloader", fromlist=["x"]).engine(), t.page_url)
+        except Exception as exc:
+            if "drm" in str(exc).lower():
+                locked.append(t.title)
+                continue
+            raise
+        assert url.startswith("http"), url
+        return f"{t.artist} - {t.title} streams ({int(secs)} s)" + (f"; locked (DRM): {len(locked)}" if locked else "")
+    raise AssertionError(f"every result is locked (DRM): {locked}")
 
 
 def soundcloud_albums():
