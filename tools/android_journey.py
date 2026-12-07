@@ -49,6 +49,36 @@ def session():
     return state, pos, title
 
 
+def app_bytes():
+    """Bytes Sevbify has received + sent since the emulator started, from Android's own data counters (the same
+    ones Settings -> Network -> Data usage shows). None if they can't be read."""
+    m = re.search(r"userId=(\d+)", ui.sh(f"dumpsys package {PKG}"))
+    if not m:
+        return None
+    uid = m.group(1)
+    ui.sh("dumpsys netstats --poll")
+    text = ui.sh("dumpsys netstats --uid --full")
+    total, section, ours = 0, False, False
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("UID stats:"):
+            section = True
+            continue
+        if s.startswith("UID tag stats:") or (section and s.endswith("stats:") and not s.startswith("UID stats")):
+            section = False
+        if not section:
+            continue
+        if "uid=" in s and "tag=" in s:
+            ours = re.search(r"\buid=" + uid + r"\b", s) is not None and re.search(r"tag=0x0\b", s) is not None
+            continue
+        if ours:
+            for k in ("rb", "tb", "rxBytes", "txBytes"):
+                v = re.search(r"\b" + k + r"=(\d+)", s)
+                if v:
+                    total += int(v.group(1))
+    return total if total > 0 else None
+
+
 def plays(seconds=6, wait=90):
     end = time.time() + wait
     while time.time() < end:
@@ -259,6 +289,41 @@ def main():
         moved = after != before
         return ("pass" if ok and moved else "fail"), f"{before!r} → {after!r}; {how}"
     run("Next song from another app (car / Bluetooth)", skip_from_another_app, needs=["Pause and resume"])
+
+    def data_use():
+        """How much data an hour of streaming uses, measured by Android itself (its per-app data counters), with
+        Sevbify in the background like in a car. Spotify uses about 11-144 MB an hour depending on its quality
+        setting; Sevbify must stay under the top of that. Also: almost nothing while paused."""
+        if int(ui.sh("getprop ro.build.version.sdk").strip() or 0) < 30:
+            return "skipped", "measured on the newer emulator only (keeps the Android 8 run short)"
+        b0 = app_bytes()
+        if b0 is None:
+            return "blocked", "couldn't read Android's data counters here"
+        ui.sh("am start -W -a android.settings.SETTINGS")       # another app in front, like Maps in a car
+        start, played, titles = time.time(), 0, set()
+        while time.time() - start < 480:                        # 8 minutes
+            time.sleep(10)
+            st, _, title = session()
+            if st == "3":
+                played += 10
+                titles.add(title)
+        b1 = app_bytes()
+        ui.sh("input keyevent 127")                             # pause, then 3 minutes of nothing
+        time.sleep(180)
+        b2 = app_bytes()
+        ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
+        time.sleep(3)
+        ui.sh("input keyevent 126")                             # carry on playing for the next steps
+        if b1 is None or b2 is None:
+            return "blocked", "couldn't read Android's data counters here"
+        if played < 240:
+            return "blocked", f"only {played} s of the 8 minutes played (songs: {len(titles)}), so the data use can't be measured"
+        per_hour = (b1 - b0) / 1e6 * 3600 / played
+        idle = (b2 - b1) / 1e6 * 3600 / 180
+        detail = (f"{per_hour:.0f} MB per hour of listening ({(b1 - b0) / 1e6:.1f} MB for {played // 60} min "
+                  f"{played % 60} s, {len(titles)} songs; Spotify: 11-144 MB/h); paused: {idle:.1f} MB/h")
+        return ("pass" if per_hour <= 144 and idle <= 5 else "fail"), detail
+    run("Data used while streaming", data_use, needs=["Pause and resume"])
 
     # --- The newer screens: checked by tapping through them like a person, every build ---------------------------
     def song_menu(query, i=0):

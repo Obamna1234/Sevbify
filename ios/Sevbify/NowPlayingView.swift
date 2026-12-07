@@ -7,6 +7,7 @@ struct NowPlayingView: View {
     @EnvironmentObject var lib: Library
     @EnvironmentObject var nav: Nav
     @Environment(\.dismiss) var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var dragging: Double? = nil
     @State private var showQueue = false
     @State private var menu = false
@@ -38,6 +39,9 @@ struct NowPlayingView: View {
                 }
             }.ignoresSafeArea())
         .sheet(item: $savedIn) { SavedInView(track: $0).environmentObject(lib) }
+        .onAppear { canvas.watching = scenePhase == .active }
+        .onDisappear { canvas.watching = false }
+        .onChange(of: scenePhase) { phase in canvas.watching = phase == .active }
         .sheet(isPresented: $showQueue) { QueueView() }
         .fullScreenCover(isPresented: $lyrics) { LyricsView() }
         .sheet(isPresented: $menu) { if let t = player.current { TrackMenu(track: t).presentationDetents([.medium, .large]) } }

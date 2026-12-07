@@ -4,6 +4,11 @@ name: Android screenshots
 # emulator, walks through the main screens and saves screenshots + screen recordings to the "screens" branch.
 on:
   workflow_dispatch:
+    inputs:
+      head_unit:
+        description: "Car head unit (a wide 1024x600 screen, like Android car stereos) instead of a phone"
+        type: boolean
+        default: false
 
 # The job that builds and runs the app (and third-party build tools) only gets a read-only token; a separate small
 # job with no third-party code pushes the screenshots.
@@ -55,7 +60,7 @@ jobs:
           profile: pixel_7
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/android_screens.sh
+          script: HEAD_UNIT=${{ inputs.head_unit && '1' || '0' }} bash tools/android_screens.sh
       - name: Pack the screenshots
         if: always()
         run: |
@@ -89,4 +94,4 @@ jobs:
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Android screenshots ${GITHUB_SHA::7}"
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
-            push -qf "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:screens
+            push -qf "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:${{ inputs.head_unit && 'screens-head-unit' || 'screens' }}

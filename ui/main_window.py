@@ -6278,6 +6278,12 @@ class MainWindow(ShowsMixin, QMainWindow):
                 and song.artist != "Unknown Artist" and getattr(getattr(song, "track", None), "source", "")
                 not in ("podcast", "audiobook", "youtube")):
             return
+        if self.isMinimized() or not self.isVisible():
+            # Nobody can see the loop (minimised, or playing from the tray): fetch it when the window comes back,
+            # not now. Saves data on a hotspot or mobile broadband.
+            self._canvas_pending = song
+            return
+        self._canvas_pending = None
         from core import canvas_loops, downloader
 
         def work():
@@ -8054,11 +8060,23 @@ class MainWindow(ShowsMixin, QMainWindow):
         super().showEvent(event)
         from . import window_frame
         QTimer.singleShot(0, lambda: window_frame.after_show(self))
+        QTimer.singleShot(0, self._fetch_pending_canvas)
 
     def changeEvent(self, event):
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange and getattr(self, "_caption_buttons", None) is not None:
             self._caption_buttons.sync()
+        if event.type() == QEvent.Type.WindowStateChange:
+            QTimer.singleShot(0, self._fetch_pending_canvas)
+
+    def _fetch_pending_canvas(self):
+        """The window is back: the playing song's Canvas loop, if it was left until now (see _fetch_canvas)."""
+        song = getattr(self, "_canvas_pending", None)
+        if song is None or self.isMinimized() or not self.isVisible():
+            return
+        self._canvas_pending = None
+        if song is getattr(self, "current_song", None) and getattr(self, "_canvas_now", None) is None:
+            self._fetch_canvas(song)
 
     def closeEvent(self, event):
         """Save, stop audio and release VLC cleanly when the window closes (or hide to the tray)."""

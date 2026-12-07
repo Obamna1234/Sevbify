@@ -379,6 +379,13 @@ jobs:
         env:
           KEEP_DIR: rotation-check
         run: bash android/test-key-rotation.sh android/app/build/outputs/apk/release/app-release.apk
+      - name: The APK runs on 64-bit phones and 32-bit car stereos
+        run: |
+          # Many Android car head units are 32-bit (armeabi-v7a): without its Python the app won't even install there.
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -q "lib/$abi/libpython" \
+              || { echo "::error::no Python for $abi in the APK"; exit 1; }
+          done
       - name: Name the APK
         run: |
           rm -f "$RUNNER_TEMP/release.jks"

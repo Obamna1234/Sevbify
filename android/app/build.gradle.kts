@@ -68,7 +68,8 @@ android {
         targetSdk = 35
         versionName = appVersion
         versionCode = versionCodeOf(appVersion)
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        // armeabi-v7a: many Android car head units (car stereos) are 32-bit; x86_64: the test emulators.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     // The release key is never in the repository: the automatic build gets it from the GitHub secrets

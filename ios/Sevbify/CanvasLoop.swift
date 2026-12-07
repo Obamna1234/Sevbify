@@ -1,5 +1,6 @@
 import AVFoundation
 import CryptoKit
+import Network
 import SwiftUI
 
 /// Canvas on iPhone, like the PC (core/canvas_loops.py) and Android: a silent 8-second loop from the song's official
@@ -18,7 +19,23 @@ final class CanvasLoop: ObservableObject {
     private var looper: AVPlayerLooper?
     private var busy = Set<String>()
 
-    private init() { player.isMuted = true }
+    /// Now Playing (where the loop shows) is on screen. On mobile data or a hotspot a new clip is only fetched while
+    /// it is: in a pocket or a car nobody sees the loop, so it costs data for nothing. On Wi-Fi it's fetched ahead,
+    /// as before, so it's ready when you open Now Playing.
+    var watching = false {
+        didSet { if watching && !oldValue { songChanged(Player.shared.current) } }
+    }
+    private var metered = true
+    private let monitor = NWPathMonitor()
+
+    private init() {
+        player.isMuted = true
+        monitor.pathUpdateHandler = { path in
+            let m = path.isExpensive || path.isConstrained
+            Task { @MainActor in CanvasLoop.shared.metered = m }
+        }
+        monitor.start(queue: DispatchQueue(label: "sevbify.canvas"))
+    }
 
     nonisolated static func norm(_ s: String) -> String {
         s.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.joined(separator: " ")
@@ -63,6 +80,7 @@ final class CanvasLoop: ObservableObject {
             .volumeAvailableCapacityForImportantUsage ?? Int64.max
         guard free > 500 * 1_048_576 else { return }
         let k = Self.key(t.artist, t.title)
+        guard watching || !metered else { return }           // on mobile data: fetched when Now Playing is opened
         guard !busy.contains(k) else { return }
         busy.insert(k)
         Task {

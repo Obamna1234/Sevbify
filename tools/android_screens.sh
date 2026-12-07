@@ -4,6 +4,10 @@ set -x
 APK=Sevbify-Android.apk; PKG=com.obamna1234.sevbify; OUT=screens
 mkdir -p $OUT music
 adb wait-for-device
+if [ "${HEAD_UNIT:-0}" = 1 ]; then          # an Android car stereo: wide, short, low-density screen
+  adb shell wm size 1024x600
+  adb shell wm density 160
+fi
 # A few test songs (short tones) in the phone's Music folder, like a user's own music. mp3 with tags when
 # ffmpeg is there, otherwise plain WAV files.
 python3 - <<'PY'

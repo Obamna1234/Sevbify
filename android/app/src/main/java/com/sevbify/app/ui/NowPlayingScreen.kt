@@ -77,6 +77,16 @@ fun clock(ms: Long): String {
 /** Spotify's full-screen player on Android. */
 @Composable
 fun NowPlayingScreen() {
+    // While this screen is on show (and Sevbify is in front), Canvas may fetch the playing song's loop on mobile data.
+    val life = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(life) {
+        val watch = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_START) com.sevbify.app.CanvasLoop.watching = true
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) com.sevbify.app.CanvasLoop.watching = false
+        }
+        life.lifecycle.addObserver(watch)
+        onDispose { life.lifecycle.removeObserver(watch); com.sevbify.app.CanvasLoop.watching = false }
+    }
     val t = Player.current ?: run { Nav.nowPlayingOpen = false; return }
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes + Downloads.doneCount
     val colour = rememberCoverColour(t.art, Color(0xFF404040))

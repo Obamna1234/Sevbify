@@ -97,3 +97,31 @@ def test_phone_source_gives_a_video_link_and_start(monkeypatch):
     assert src["url"] == "https://rr1.googlevideo.com/v" and src["start"] >= 10 and src["seconds"] == C.CLIP_SECONDS
     assert not src["has_audio"]
     assert C.phone_source("Kevin MacLeod", "Something Else", lambda q, n: RESULTS) is None
+
+
+def test_no_canvas_lookup_while_nobody_can_see_it(window, qapp, monkeypatch):
+    """Minimised (or playing from the tray), a new song's Canvas isn't fetched: it costs data on a hotspot for a
+    loop nobody sees. It's fetched as soon as the window is back."""
+    from types import SimpleNamespace
+    calls = []
+    monkeypatch.setattr(window, "online_call", lambda work, **k: calls.append(work))
+    window.user_data.canvas_auto = True
+    window.user_data.online_enabled = True
+    song = SimpleNamespace(artist="Some Artist", title="Some Song", duration_ms=200000,
+                           track=SimpleNamespace(source="deezer"))
+    window.show()
+    qapp.processEvents()
+    window._fetch_canvas(song)
+    assert len(calls) == 1                                    # on screen: fetched as before
+
+    window.showMinimized()
+    qapp.processEvents()
+    window.current_song = song
+    window._canvas_now = None
+    window._fetch_canvas(song)
+    assert len(calls) == 1                                    # minimised: left until later
+
+    window.showNormal()
+    for _ in range(20):
+        qapp.processEvents()
+    assert len(calls) == 2                                    # back on screen: fetched now

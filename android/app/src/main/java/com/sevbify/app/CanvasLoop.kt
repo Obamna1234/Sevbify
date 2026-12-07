@@ -46,6 +46,20 @@ object CanvasLoop {
             ?.also { it.setLastModified(System.currentTimeMillis()) }
     }
 
+    /** Now Playing (where the loop shows) is on screen. On mobile data / a hotspot a new clip is only fetched while
+     *  it is: in a pocket or a car nobody sees the loop, so it costs data for nothing. On Wi-Fi it's fetched ahead,
+     *  as before, so it's ready when you open Now Playing. */
+    var watching = false
+        set(v) {
+            if (field == v) return
+            field = v
+            if (v) songChanged(Player.current)
+        }
+
+    private fun metered(c: Context): Boolean =
+        runCatching { c.getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true }
+            .getOrDefault(true)
+
     /** The song changed: show its clip, or look one up in the background. */
     fun songChanged(t: Track?) {
         val c = SevbifyApp.instance
@@ -59,6 +73,7 @@ object CanvasLoop {
         if (runCatching { c.cacheDir.usableSpace }.getOrDefault(0L) < 500L * 1024 * 1024) return
         val k = key(t.artist, t.title)
         if (k in noLoop) return                           // looked already: no music video, or only a still picture
+        if (!watching && metered(c)) return               // on mobile data: fetched when Now Playing is opened
         if (!busy.add(k)) return
         SevbifyApp.instance.scope.launch {
             try {
