@@ -190,8 +190,9 @@ def open_now_playing():
     top = bar[0][4] if bar else int(h * 0.92)
     mini = [nd for nd in found if nd[0] and top - 260 < nd[4] < top - 20]
     if mini:
-        sh(f"input tap {mini[0][2]} {mini[0][3]}")
-        note(f"open now playing via '{mini[0][0]}'")
+        m = max(mini, key=lambda nd: nd[4])        # the mini player sits right above the bar (not a tile above it)
+        sh(f"input tap {m[2]} {m[3]}")
+        note(f"open now playing via '{m[0]}'")
     else:
         sh(f"input tap {w // 2} {top - 110}")
         note("open now playing (no mini player text found)")
