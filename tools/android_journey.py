@@ -343,6 +343,7 @@ def main():
         b2 = count()
         ui.sh("input keyevent 126")                             # Play on the steering wheel after a minute paused
         resumed, how = plays(seconds=4, wait=20)
+        ui.sh("input keyevent 88")                              # Previous: the song from the start (for the next steps)
         ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
         time.sleep(3)
         if b1 is None or b2 is None:
