@@ -304,7 +304,11 @@ final class Player: ObservableObject {
         status = ""
         updateNowPlaying()
         if !t.isItem { Library.shared.addRecent(t) }
+        // Skipping with CarPlay / the steering wheel / headphones while another app is in front: nothing plays while
+        // the next song is found, and iOS may freeze an app that isn't playing. Ask for time to finish (ended below).
+        let bgTime = BackgroundTime("Sevbify next song")
         Task {
+            defer { bgTime.end() }
             do {
                 let (asset, preview) = try await resolve(t)
                 guard gen == generation else { return }
@@ -490,5 +494,22 @@ final class Player: ObservableObject {
                 if current?.art == wanted { updateNowPlaying() }
             }
         }
+    }
+}
+
+
+/// A little time from iOS to finish something while Sevbify is in the background (always ended: when done, or when
+/// iOS says the time is up, whichever comes first). Both happen on the main thread.
+final class BackgroundTime: @unchecked Sendable {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(_ name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in self?.end() }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
