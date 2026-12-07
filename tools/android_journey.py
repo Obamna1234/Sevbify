@@ -341,7 +341,8 @@ def main():
         ui.sh("input keyevent 127")                             # pause: a minute of nothing
         time.sleep(60)
         b2 = count()
-        ui.sh("input keyevent 126")                             # and carry on, for the next steps
+        ui.sh("input keyevent 126")                             # Play on the steering wheel after a minute paused
+        resumed, how = plays(seconds=4, wait=20)
         ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
         time.sleep(3)
         if b1 is None or b2 is None:
@@ -352,6 +353,9 @@ def main():
         idle = (b2 - b1) / 1e6 * 60
         detail = (f"{whose}: {per_hour:.0f} MB per hour of listening ({(b1 - b0) / 1e6:.2f} MB in {played} s; "
                   f"Spotify: 11-144 MB/h); paused: {idle:.1f} MB/h")
+        if not resumed:
+            return "fail", detail + f"; Play after a minute paused (another app in front) didn't resume: {how}"
+        detail += "; Play after a minute paused resumed it"
         if per_hour <= 144 and idle <= 5:
             return "pass", detail
         # Over the limit counting every app: not proof against Sevbify (other apps may have used the data).

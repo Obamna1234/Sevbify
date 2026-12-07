@@ -198,10 +198,23 @@ class PlaybackService : MediaLibraryService() {
     /** Media3 leaves the foreground as soon as the player pauses. Skipping pauses the old song while the next one is
      *  found (seconds, over the network), and on Android 12+ a service that has left the foreground may not come back
      *  to it while another app is in front: a steering-wheel Next then stopped on a paused song. So the service stays
-     *  in the foreground while a song is being found, like it does while one plays. */
+     *  in the foreground while a song is being found, like it does while one plays.
+     *  Paused: it also stays for 10 minutes (like Spotify). Otherwise Android stops a paused player in the background
+     *  after about a minute, and Play on the steering wheel / headphones after a stop at the lights did nothing. */
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        super.onUpdateNotification(session, startInForegroundRequired || Player.loading)
+        val p = session.player
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (p.playWhenReady || p.mediaItemCount == 0) pausedAt = 0L
+        else if (pausedAt == 0L) {
+            pausedAt = now
+            // when the 10 minutes are up, work out again whether to stay (a paused player then may leave)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ refreshForeground() }, PAUSED_KEEP_MS + 1000)
+        }
+        val recentlyPaused = pausedAt > 0L && now - pausedAt < PAUSED_KEEP_MS
+        super.onUpdateNotification(session, startInForegroundRequired || Player.loading || recentlyPaused)
     }
+
+    private var pausedAt = 0L
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val p = session?.player
@@ -220,6 +233,7 @@ class PlaybackService : MediaLibraryService() {
 
     companion object {
         const val ANDROID_AUTO = "com.google.android.projection.gearhead"
+        private const val PAUSED_KEEP_MS = 10 * 60 * 1000L
         private var running: java.lang.ref.WeakReference<PlaybackService>? = null
 
         /** Finding a song ended (it plays, or it couldn't be found): work out again whether to stay in the foreground. */
