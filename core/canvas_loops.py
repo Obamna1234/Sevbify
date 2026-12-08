@@ -138,6 +138,15 @@ def cut_clip(url, out_path, duration_s=0, ytdlp=None, ffmpeg=None):
             pass
 
 
+def _note(text):
+    """A line in the activity log (Settings → Report a problem), so "why no Canvas?" has an answer."""
+    try:
+        from core import activity_log
+        activity_log.log("canvas", text)
+    except Exception:
+        pass
+
+
 def get(data_dir, artist, title, search, duration_s=0, limit_mb=DEFAULT_LIMIT_MB, cut=cut_clip):
     """The Canvas clip for this song: cached, or found and cut now (call from a background thread). "" if none."""
     if not artist or not title or artist == "Unknown Artist":
@@ -159,16 +168,19 @@ def get(data_dir, artist, title, search, duration_s=0, limit_mb=DEFAULT_LIMIT_MB
     if not url:
         with _lock:
             _misses[k] = time.time()
+        _note(f'Canvas: no official music video found for "{title}" by {artist}')
         return ""
     folder = cache_dir(data_dir)
     os.makedirs(folder, exist_ok=True)
     out = os.path.join(folder, k + ".mp4")
     try:
         cut(url, out, duration_s)
-    except Exception:
+    except Exception as exc:
         with _lock:
             _misses[k] = time.time()
+        _note(f'Canvas: couldn\'t cut the loop for "{title}" ({str(exc)[:160]})')
         return ""
+    _note(f'Canvas: made a loop for "{title}" from its music video')
     trim(data_dir, limit_mb)
     return out if os.path.isfile(out) else ""
 

@@ -500,6 +500,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.expanded_view.full_screen_requested.connect(lambda: (self.close_expanded_view(), self.open_full_screen()))
         self.expanded_view.lyrics_requested.connect(lambda: (self.close_expanded_view(), self.lyrics_btn.click()))
         self.expanded_view.menu_requested.connect(self._expanded_menu)
+        self.expanded_view.artist_requested.connect(lambda name: (self.close_expanded_view(), self.go_to_artist(name)))
         self.expanded_view.mode_changed.connect(lambda m: setattr(self.user_data, "expanded_mode", m))
         self.top_layout.addWidget(self.expanded_view, 1)
         self._artist_cards = {}          # artist name -> card dict (this session)
@@ -5913,7 +5914,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         else:
             b.setToolTip("Lyrics aren't available for this song")
             b.setCursor(Qt.CursorShape.ForbiddenCursor)
-            b.setIcon(icons.lyrics(QColor(255, 255, 255, 60)))
+            b.setIcon(icons.crossed(icons.lyrics(icons.GREY)))
 
     def _check_lyrics(self, song):
         """Find out in the background whether the new song has lyrics (the answer is cached)."""
@@ -6398,15 +6399,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         ev.set_next((up_user or up_ctx or [None])[0])
         if song is None:
             return
-        card = self._artist_cards.get(song.artist) or {}
-        about = " · ".join(x for x in (card.get("listeners_text") or card.get("fans_text") or "", ) if x)
-        bio = (card.get("bio") or "").strip()
-        ev.set_artist(None, (bio[:400] + ("…" if len(bio) > 400 else "")) or about or song.artist)
-        url = card.get("picture_url")
-        if url and self.online_enabled:
-            self.online_call(self.net.get_image, url,
-                             on_done=lambda path, s=song: (self.current_song is s and ev.isVisible()
-                                                           and ev.set_artist(QPixmap(path), ev.about_text.text())))
+        self._fill_expanded_artist(song)
         if self.online_enabled:
             from core import credits
             self.online_call(credits.for_song, self.net, song.artist, song.title,
@@ -6414,6 +6407,24 @@ class MainWindow(ShowsMixin, QMainWindow):
                              on_error=lambda _e: ev.set_credits([]))
         else:
             ev.set_credits([])
+
+    def _fill_expanded_artist(self, song):
+        """The expanded view's "About the artist": photo, fans / listeners and a few lines of bio (as soon as the
+        artist's details arrive; they're looked up when the song starts)."""
+        ev = self.expanded_view
+        card = self._artist_cards.get(song.artist) or {}
+        stats = card.get("listeners_text") or card.get("fans_text") or ""
+        if not stats:
+            n = card.get("listeners") or card.get("fans")
+            if n:
+                stats = f"{int(n):,} {'monthly listeners' if card.get('listeners') else 'fans on Deezer'}"
+        bio = (card.get("bio") or "").strip()
+        ev.set_artist(None, bio[:300] + ("…" if len(bio) > 300 else ""), stats=stats)
+        url = card.get("picture_url")
+        if url and self.online_enabled:
+            self.online_call(self.net.get_image, url,
+                             on_done=lambda path, s=song: (self.current_song is s and ev.isVisible()
+                                                           and ev.set_artist(QPixmap(path), ev.about_text.text())))
 
     def _expanded_menu(self, button):
         song = self.current_song
@@ -6656,6 +6667,8 @@ class MainWindow(ShowsMixin, QMainWindow):
             self._artist_cards[artist] = card
             if self.current_song is not None and self.current_song.artist == artist:
                 self._show_artist_card(artist, card)
+                if self.expanded_view.isVisible():
+                    self._fill_expanded_artist(self.current_song)
 
         def failed(err):
             if self.current_song is not None and self.current_song.artist == artist:
@@ -8278,7 +8291,7 @@ class MainWindow(ShowsMixin, QMainWindow):
     def _set_nav(self, kind, arg=None):
         self.top_bar.set_home_active(kind == "home")
         if hasattr(self, "lyrics_btn"):
-            self.lyrics_btn.setIcon(icons.lyrics(icons.GREEN if kind == "lyrics" else (icons.GREY if getattr(self, "_lyrics_available", True) else QColor(255, 255, 255, 60)), dot=kind == "lyrics"))
+            self.lyrics_btn.setIcon(icons.lyrics(icons.GREEN, dot=True) if kind == "lyrics" else (icons.lyrics(icons.GREY) if getattr(self, "_lyrics_available", True) else icons.crossed(icons.lyrics(icons.GREY))))
         if self.library_panel.expanded:
             self.library_panel.set_expanded(False)            # opening something leaves the expanded library
         active = arg if kind == "playlist" else ((kind, arg) if kind in ("album", "artist", "show") else kind)

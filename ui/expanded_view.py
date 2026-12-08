@@ -143,6 +143,21 @@ def _tool(icon, tip, slot, checkable=False):
     return b
 
 
+def _round_corners(pm, radius):
+    from PyQt6.QtGui import QPainterPath
+    from PyQt6.QtCore import QRectF
+    out = QPixmap(pm.size())
+    out.fill(Qt.GlobalColor.transparent)
+    p = QPainter(out)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(out.rect()), radius, radius)
+    p.setClipPath(path)
+    p.drawPixmap(0, 0, pm)
+    p.end()
+    return out
+
+
 def _card(title):
     f = QFrame()
     f.setObjectName("evCard")
@@ -161,6 +176,7 @@ class ExpandedView(QWidget):
     full_screen_requested = pyqtSignal()
     menu_requested = pyqtSignal(object)            # the ••• button (main window builds the song's menu)
     lyrics_requested = pyqtSignal()
+    artist_requested = pyqtSignal(str)             # "About the artist" clicked: open the artist's page
     mode_changed = pyqtSignal(str)                 # "art" | "canvas" | "artist" (remembered)
 
     def __init__(self, parent=None):
@@ -196,6 +212,7 @@ class ExpandedView(QWidget):
         self.b_full = _tool(icons.fullscreen(), "Full screen", self.full_screen_requested.emit)
         self.b_collapse = _tool(icons.expand(out=False), "Collapse", self.collapse_requested.emit)
         for b in (self.b_art, self.b_canvas, self.b_artist, self.b_lyrics):
+            b.setIcon(icons.with_crossed_when_off(b.icon(), 20))     # unavailable = faded and crossed out
             bar.addWidget(b)
         sep = QFrame()
         sep.setFixedSize(1, 20)
@@ -235,11 +252,31 @@ class ExpandedView(QWidget):
         cards = QHBoxLayout()
         cards.setSpacing(16)
         about, av = _card("About the artist")
+        # Like Spotify's: the artist's photo, name, fans and a few lines about them; click it for their page.
+        self.about_photo = QLabel()
+        self.about_photo.setFixedHeight(150)
+        self.about_photo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.about_photo.hide()
+        av.addWidget(self.about_photo)
+        self.about_name = QLabel("")
+        self.about_name.setTextFormat(Qt.TextFormat.PlainText)
+        self.about_name.setStyleSheet("color: white; font-size: 15px; font-weight: 700;")
+        av.addWidget(self.about_name)
+        self.about_stats = QLabel("")
+        self.about_stats.setTextFormat(Qt.TextFormat.PlainText)
+        self.about_stats.setStyleSheet("color: #d0d0d0; font-size: 13px;")
+        av.addWidget(self.about_stats)
         self.about_text = QLabel("")
         self.about_text.setWordWrap(True)
+        self.about_text.setTextFormat(Qt.TextFormat.PlainText)
         self.about_text.setStyleSheet("color: #d0d0d0; font-size: 13px;")
         av.addWidget(self.about_text)
         av.addStretch()
+        about.setCursor(Qt.CursorShape.PointingHandCursor)
+        about.setToolTip("Go to the artist")
+        about.mousePressEvent = lambda e: (self.song is not None and getattr(self.song, "artist", "")
+                                           and self.artist_requested.emit(self.song.artist))
+        self.about_card = about
         credits, cv = _card("Credits")
         self.credits_text = QLabel("")
         self.credits_text.setWordWrap(True)
@@ -301,12 +338,24 @@ class ExpandedView(QWidget):
         self.b_lyrics.setEnabled(bool(has_lyrics))
         self.b_lyrics.setToolTip("Lyrics" if has_lyrics else "Lyrics aren't available for this song")
         self.about_text.setText("")
+        self.about_name.setText(getattr(song, "artist", "") or "")
+        self.about_stats.setText("")
+        self.about_photo.hide()
         self.credits_text.setText("Looking up credits…" if song is not None else "")
         self.set_mode(self.mode if self.mode != "artist" else "art")
 
-    def set_artist(self, picture_pm=None, about=""):
+    def set_artist(self, picture_pm=None, about="", stats=None):
         self._artist_pm = picture_pm if picture_pm is not None and not picture_pm.isNull() else None
         self.about_text.setText(about or "")
+        if stats is not None:
+            self.about_stats.setText(stats)
+        if self._artist_pm is not None:
+            w = max(200, self.about_card.width() - 32)
+            pm = self._artist_pm.scaled(w, 150, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                        Qt.TransformationMode.SmoothTransformation)
+            pm = pm.copy((pm.width() - w) // 2, max(0, (pm.height() - 150) // 3), w, 150)
+            self.about_photo.setPixmap(_round_corners(pm, 8))
+            self.about_photo.show()
         self.b_artist.setEnabled(self._artist_pm is not None)
 
     def set_credits(self, people):

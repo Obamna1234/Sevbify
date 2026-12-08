@@ -712,3 +712,31 @@ def bell(color=GREY, size=20, dot=False):
         p.drawEllipse(QPointF(s * 0.76, s * 0.22), s * 0.12, s * 0.12)
     p.end()
     return QIcon(pm)
+
+
+def crossed(icon, size=20):
+    """An icon for something this song doesn't have (no lyrics, no Canvas): faded, with a line through it, so it's
+    clear at a glance that it's unavailable rather than just a different shade."""
+    base = icon.pixmap(size, size)
+    out = QPixmap(base.size())
+    out.setDevicePixelRatio(base.devicePixelRatio())
+    out.fill(Qt.GlobalColor.transparent)
+    p = QPainter(out)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setOpacity(0.38)
+    p.drawPixmap(0, 0, base)
+    p.setOpacity(0.75)
+    w = base.width() / (base.devicePixelRatio() or 1)
+    p.setPen(QPen(QColor(255, 255, 255), max(1.5, w / 11), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    p.drawLine(QPointF(w * 0.18, w * 0.82), QPointF(w * 0.82, w * 0.18))
+    p.end()
+    return QIcon(out)
+
+
+def with_crossed_when_off(icon, size=20):
+    """The icon, and the crossed-out look Qt shows automatically whenever the button is disabled."""
+    out = QIcon(icon)
+    off = crossed(icon, size).pixmap(size, size)
+    out.addPixmap(off, QIcon.Mode.Disabled, QIcon.State.Off)
+    out.addPixmap(off, QIcon.Mode.Disabled, QIcon.State.On)
+    return out
