@@ -33,37 +33,38 @@ def video_path():
 # (picture, title, text). Short and practical: what it is and where to find it.
 PAGES = [
     ("search.jpg", "Search everywhere at once",
-     "One search box looks through YouTube, Bandcamp, SoundCloud, Deezer and your own music. Play any result straight "
-     "away, full length; no account needed."),
+     "One search box looks through YouTube, Bandcamp, SoundCloud, Deezer and your own music. Click any result and "
+     "it plays in full. No account needed."),
     ("save.jpg", "Save with one click",
-     "Click ⊕ next to a song to save it to Liked Songs, or pick any playlist. The green tick shows where it's saved."),
+     "Click the ⊕ next to a song to save it to your liked songs, or to any playlist. A green tick shows where it's "
+     "saved."),
     ("expanded.jpg", "Now playing, bigger",
-     "The ⤢ button in Now playing opens it over the whole window: the cover tilts as your mouse moves, the Canvas "
-     "video plays wide, or the artist's picture fills the background, with credits and what's next."),
+     "The ⤢ button next to what's playing opens it across the whole window. The cover tilts as your mouse moves, "
+     "the Canvas video plays wide, and you'll see the credits and what's coming up next."),
     ("import.jpg", "Bring your Spotify playlists",
-     "Your Library → + → Import a playlist, and paste a link from Spotify, Apple Music or Deezer. More than 100 songs? "
-     "In Spotify click a song, press Ctrl+A then Ctrl+C, and paste them in the second box, or turn on Settings → "
-     "Read whole Spotify playlists. Your Spotify account is never signed in to."),
+     "In your library, click + and choose import a playlist, then paste a link from Spotify, Apple Music or Deezer. "
+     "Over 100 songs? In Spotify, click a song, press Ctrl+A and then Ctrl+C, and paste them into the second box. "
+     "Your Spotify account is never signed in to."),
     ("radio.jpg", "Radio and previews",
-     "Right-click any song → Go to song radio for an endless mix like it. Or scroll through quick previews of songs "
-     "and save the ones you like."),
+     "Right-click any song and choose song radio for an endless mix of music like it. Or flick through quick "
+     "previews and save the ones you like."),
     ("podcast.jpg", "Podcasts and audiobooks",
-     "Follow podcasts (with their video versions when they have one) and free audiobooks. Sevbify remembers where you "
+     "Follow podcasts (with the video version when there is one) and free audiobooks. Sevbify remembers where you "
      "stopped in each one."),
     ("pair.jpg", "Send music from your phone",
-     "Settings → Your phone → Pair a phone…, then scan the code with Sevbify on your phone. Send songs and folders straight "
-     "to this computer over your own Wi-Fi, encrypted. Nothing goes through the internet."),
+     "Open settings and click pair a phone, then scan the code with Sevbify on your phone. Songs and folders go "
+     "straight to this computer over your own Wi-Fi, encrypted, and never through the internet."),
     ("support.jpg", "Support the artist",
-     "Right-click a song → Support the artist to buy their music straight from them: their own Bandcamp page or "
-     "official shop, never an ad or a middleman."),
+     "Right-click a song and choose support the artist to buy their music straight from them, on their own "
+     "Bandcamp page or official shop. No ads and no middleman."),
     ("mini.jpg", "Mini player and full screen",
-     "A small always-on-top player for while you work, and a full-screen view with lyrics that follow the song."),
+     "A small player that stays on top while you work, and a full-screen view with lyrics that follow the song."),
     ("private.jpg", "Private session",
-     "Click the lock at the top (or ••• → File → Private Session), and what you play isn't remembered. Sevbify never "
-     "sends your listening anywhere either way."),
+     "Click the lock at the top and nothing you play is remembered. Either way, Sevbify never sends what you "
+     "listen to anywhere."),
     ("settings.jpg", "Make it yours",
-     "Ctrl + and Ctrl − zoom the whole app, the equaliser shapes the sound, and Settings has crossfade, downloads, "
-     "languages and more. You can open this tour again from Settings."),
+     "Ctrl and + or − zooms the whole app, and the equalizer shapes the sound. Settings also has crossfade, "
+     "downloads, languages and more. You can watch this tour again from the help menu."),
 ]
 
 
@@ -445,7 +446,9 @@ class FeatureTour(QFrame):
         tv.addWidget(self.text)
         row = QHBoxLayout()
         self.dots = QLabel()
-        self.dots.setStyleSheet("color: #b3b3b3; font-size: 10px; letter-spacing: 2px; background: transparent;")
+        self.dots.setTextFormat(Qt.TextFormat.RichText)
+        self.dots.setToolTip("Which step you're on")
+        self.dots.setStyleSheet("background: transparent;")
         row.addWidget(self.dots)
         row.addStretch()
         self.back = _button("Back", TEXT_BUTTON)
@@ -551,7 +554,10 @@ class FeatureTour(QFrame):
             self.picture.setPixmap(pm)
         self.title.setText(title)
         self.text.setText(text)
-        self.dots.setText(" ".join("●" if k == self.index else "○" for k in range(len(self.pages))))
+        # Where you are: the current step is a green dot, the others grey.
+        self.dots.setText("&nbsp;".join(
+            f'<span style="color:{"#1ed760" if k == self.index else "#535353"}; '
+            f'font-size:{13 if k == self.index else 10}px;">●</span>' for k in range(len(self.pages))))
         last = self.index == len(self.pages) - 1
         self.back.setEnabled(self.index > 0)
         self.next.setText("Start listening" if last else "Next")
