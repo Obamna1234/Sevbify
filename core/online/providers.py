@@ -107,10 +107,10 @@ class Deezer:
                     seen.add(p.get("id"))
                     out.append(p)
             return out
-        featured = fresh([p for p in found if (p.get("user") or {}).get("name", "").casefold().startswith("deezer")])[:12]
-        popular = fresh(sorted(found, key=lambda p: -(p.get("nb_tracks") or 0)))[:12]
-        moods = fresh(find(f"{genre_name} chill") + find(f"{genre_name} party"))[:12]
-        local = fresh(find(f"{genre_name} {country_name}", 20))[:12] if country_name else []
+        featured = fresh([p for p in found if (p.get("user") or {}).get("name", "").casefold().startswith("deezer")])[:30]
+        popular = fresh(sorted(found, key=lambda p: -(p.get("nb_tracks") or 0)))[:30]
+        moods = fresh(find(f"{genre_name} chill") + find(f"{genre_name} party"))[:30]
+        local = fresh(find(f"{genre_name} {country_name}", 30))[:30] if country_name else []
         return {"featured": featured, "popular": popular, "moods": moods, "local": local}
 
     def search_playlists(self, query, limit=5):

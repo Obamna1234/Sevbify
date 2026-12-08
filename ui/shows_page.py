@@ -61,6 +61,95 @@ class CardGrid(QWidget):
             self._place(cols)
 
 
+class Shelf(QWidget):
+    """A row of cards that scrolls sideways, like Spotify's: every card is there, and round ‹ › buttons appear at
+    the ends (and Shift + mouse wheel or a touchpad swipe moves it)."""
+
+    def __init__(self, cards, card_width=184, parent=None):
+        super().__init__(parent)
+        from PyQt6.QtWidgets import QScrollArea, QHBoxLayout, QToolButton
+        from PyQt6.QtCore import QVariantAnimation, QEasingCurve
+        self.cards, self.card_width = list(cards), card_width
+        self.area = QScrollArea(self)
+        self.area.setWidgetResizable(True)
+        self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.area.setFrameShape(QFrame.Shape.NoFrame)
+        self.area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.area.viewport().setAutoFillBackground(False)
+        inner = QWidget()
+        inner.setStyleSheet("background: transparent;")
+        row = QHBoxLayout(inner)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(4)
+        for c in self.cards:
+            c.setParent(inner)
+            row.addWidget(c)
+            c.show()
+        row.addStretch(1)
+        self.area.setWidget(inner)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(self.area)
+        self._anim = QVariantAnimation(self)
+        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._anim.setDuration(360)
+        self._anim.valueChanged.connect(lambda v: self.area.horizontalScrollBar().setValue(int(v)))
+        self.left = self._arrow("‹", -1)
+        self.right = self._arrow("›", +1)
+        self.area.horizontalScrollBar().valueChanged.connect(self._arrows)
+        self.area.horizontalScrollBar().rangeChanged.connect(lambda *_a: self._arrows())
+        self.setMouseTracking(True)
+        h = max((c.sizeHint().height() for c in self.cards), default=200)
+        self.setFixedHeight(h + 6)
+
+    def _arrow(self, text, step):
+        from PyQt6.QtWidgets import QToolButton
+        b = QToolButton(self)
+        b.setText(text)
+        b.setFixedSize(34, 34)
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.setToolTip("Scroll" + (" left" if step < 0 else " right"))
+        b.setStyleSheet("QToolButton { color: white; background: rgba(0,0,0,0.72); border: none; border-radius: 17px;"
+                        " font-size: 22px; font-weight: 700; padding-bottom: 3px; }"
+                        " QToolButton:hover { background: rgba(40,40,40,0.95); }")
+        b.clicked.connect(lambda: self.scroll_by(step))
+        b.hide()
+        return b
+
+    def scroll_by(self, step):
+        bar = self.area.horizontalScrollBar()
+        page = max(self.card_width, self.area.viewport().width() - self.card_width // 2)
+        target = max(bar.minimum(), min(bar.maximum(), bar.value() + step * page))
+        self._anim.stop()
+        self._anim.setStartValue(bar.value())
+        self._anim.setEndValue(target)
+        self._anim.start()
+
+    def _arrows(self, *_a):
+        bar = self.area.horizontalScrollBar()
+        hover = self.underMouse()
+        self.left.setVisible(hover and bar.value() > bar.minimum())
+        self.right.setVisible(hover and bar.value() < bar.maximum())
+
+    def enterEvent(self, e):
+        self._arrows()
+        super().enterEvent(e)
+
+    def leaveEvent(self, e):
+        self.left.hide()
+        self.right.hide()
+        super().leaveEvent(e)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        y = (self.height() - 34) // 2 - 20
+        self.left.move(4, max(0, y))
+        self.right.move(self.width() - 38, max(0, y))
+        self.left.raise_()
+        self.right.raise_()
+
+
 class BrowseTile(QFrame):
     """Spotify's Browse tile: coloured box, name top-left, picture tilted in the bottom-right corner."""
     clicked = pyqtSignal()
@@ -671,7 +760,8 @@ class GenrePage(QWidget):
                 continue
             body.addSpacing(10)
             body.addWidget(section_title(title))
-            body.addWidget(cards if isinstance(cards, QWidget) else CardGrid(cards, rows=rows))
+            body.addWidget(cards if isinstance(cards, QWidget) else
+                           (Shelf(cards) if rows == 1 else CardGrid(cards, rows=rows)))
         v.addLayout(body)
         v.addStretch()
         theme.replace_scroll_widget(self.scroll, content)

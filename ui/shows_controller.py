@@ -979,9 +979,13 @@ class ShowsMixin:
         self._set_nav("genre", genre["id"])
         token = self._genre_page_token = ("genre", genre["id"], time.time())
 
+        got = {}
+
         def done(data):
             # Only if this page is still the one on screen (not another genre or an artist opened meanwhile).
             if self.stack.currentWidget() is not self.genre_page or self._genre_page_token != token:
+                return
+            if data.get("tracks") is None:              # the charts haven't arrived yet: wait for them
                 return
             sections = []
             songs = self.radio_items(data["tracks"])[:10]
@@ -1010,19 +1014,25 @@ class ShowsMixin:
         from PyQt6.QtCore import QLocale
         country = QLocale.territoryToString(QLocale().territory()) if hasattr(QLocale, "territoryToString") else ""
 
-        def overview():
-            # Deezer's charts for the genre, plus many more playlists (Spotify's genre pages are long). The country
-            # comes from this computer's region setting, only to add "<genre> in <country>"; nothing else is sent.
-            data = self.online.deezer.genre_overview(genre["id"])
-            try:
-                data["more"] = self.online.deezer.genre_playlists(genre["name"], country)
-            except Exception:
-                data["more"] = {}
-            data["country_name"] = country
-            return data
-        self.online_call(overview, on_done=done,
+        # Two lookups at once: Deezer's charts for the genre (shown as soon as they arrive), and many more playlists
+        # (Spotify's genre pages are long), added when they come. The country comes from this computer's region
+        # setting, only to add "<genre> in <country>"; nothing else is sent.
+        def charts_done(data):
+            got.update(data)
+            got["country_name"] = country
+            got.setdefault("more", {})
+            done(got)
+
+        def more_done(more):
+            got["more"] = more or {}
+            if "tracks" in got:
+                done(got)
+
+        self.online_call(lambda: self.online.deezer.genre_overview(genre["id"]), on_done=charts_done,
                          on_error=lambda e: self._genre_page_token == token and
                          self.genre_page.show_message(f"Couldn't load {genre['name']}: {e}"))
+        self.online_call(lambda: self.online.deezer.genre_playlists(genre["name"], country), on_done=more_done,
+                         on_error=lambda _e: None)
 
     def _songs_block(self, songs, source, radio_seed=None, shown=None):
         """Play / Shuffle (and Artist radio) buttons above a list of songs, like Spotify's genre and artist pages.

@@ -25,3 +25,24 @@ def test_the_six_dots_are_saved_as_shown(tmp_path):
 
 def test_an_older_ten_band_setting_still_shows_as_six_dots():
     assert a.six_from_ten([3.0] * 10) == [3.0] * 6
+
+
+def test_a_genre_row_keeps_every_card_and_scrolls_sideways(qapp):
+    """Spotify's genre rows: all the playlists are there (not just the ones that fit), and the row scrolls."""
+    from PyQt6.QtWidgets import QLabel
+    from ui.shows_page import Shelf
+    cards = []
+    for i in range(25):
+        c = QLabel(f"Playlist {i}")
+        c.setFixedSize(180, 220)
+        cards.append(c)
+    shelf = Shelf(cards)
+    shelf.resize(800, 240)
+    shelf.show()
+    qapp.processEvents()
+    bar = shelf.area.horizontalScrollBar()
+    assert all(c.parentWidget() is not None for c in cards) and bar.maximum() > 0
+    shelf.scroll_by(+1)
+    shelf._anim.setCurrentTime(shelf._anim.duration())
+    assert bar.value() > 0
+    shelf.close()
