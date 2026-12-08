@@ -36,36 +36,50 @@ PAGES = [
      "One search box looks through YouTube, Bandcamp, SoundCloud, Deezer and your own music. Click any result and "
      "it plays in full. No account needed."),
     ("save.jpg", "Save with one click",
-     "Click the ⊕ next to a song to save it to your liked songs, or to any playlist. A green tick shows where it's "
+     "Click the [⊕] next to a song to save it to your [liked songs], or to any playlist. A green tick shows where it's "
      "saved."),
     ("expanded.jpg", "Now playing, bigger",
-     "The ⤢ button next to what's playing opens it across the whole window. The cover tilts as your mouse moves, "
+     "The [⤢] button next to what's playing opens it across the whole window. The cover tilts as your mouse moves, "
      "the Canvas video plays wide, and you'll see the credits and what's coming up next."),
     ("import.jpg", "Bring your Spotify playlists",
-     "In your library, click + and choose import a playlist, then paste a link from Spotify, Apple Music or Deezer. "
+     "In [your library], click [+] and choose [import a playlist], then paste a link from Spotify, Apple Music or Deezer. "
      "Over 100 songs? In Spotify, click a song, press Ctrl+A and then Ctrl+C, and paste them into the second box. "
      "Your Spotify account is never signed in to."),
     ("radio.jpg", "Radio and previews",
-     "Right-click any song and choose song radio for an endless mix of music like it. Or flick through quick "
+     "Right-click any song and choose [song radio] for an endless mix of music like it. Or flick through quick "
      "previews and save the ones you like."),
     ("podcast.jpg", "Podcasts and audiobooks",
      "Follow podcasts (with the video version when there is one) and free audiobooks. Sevbify remembers where you "
      "stopped in each one."),
     ("pair.jpg", "Send music from your phone",
-     "Open settings and click pair a phone, then scan the code with Sevbify on your phone. Songs and folders go "
+     "Open [settings] and click [pair a phone], then scan the code with Sevbify on your phone. Songs and folders go "
      "straight to this computer over your own Wi-Fi, encrypted, and never through the internet."),
     ("support.jpg", "Support the artist",
-     "Right-click a song and choose support the artist to buy their music straight from them, on their own "
+     "Right-click a song and choose [support the artist] to buy their music straight from them, on their own "
      "Bandcamp page or official shop. No ads and no middleman."),
     ("mini.jpg", "Mini player and full screen",
      "A small player that stays on top while you work, and a full-screen view with lyrics that follow the song."),
     ("private.jpg", "Private session",
-     "Click the lock at the top and nothing you play is remembered. Either way, Sevbify never sends what you "
+     "Click the [lock] at the top and nothing you play is remembered. Either way, Sevbify never sends what you "
      "listen to anywhere."),
     ("settings.jpg", "Make it yours",
-     "Ctrl and + or − zooms the whole app, and the equalizer shapes the sound. Settings also has crossfade, "
-     "downloads, languages and more. You can watch this tour again from the help menu."),
+     "Ctrl and + or − zooms the whole app, and the [equalizer] shapes the sound. [Settings] also has crossfade, "
+     "downloads, languages and more. You can watch this tour again from the [help] menu."),
 ]
+
+
+def highlight(text):
+    """The tour's text with the names of places and buttons ([like this]) in bright white bold, so they stand out
+    from the grey sentence around them."""
+    import html
+    import re
+    return re.sub(r"\[([^\]]+)\]", r'<b style="color:#ffffff;">\1</b>', html.escape(text, quote=False))
+
+
+def plain(text):
+    """The text without the [ ] marks (for anything that isn't shown as rich text)."""
+    import re
+    return re.sub(r"\[([^\]]+)\]", r"\1", text)
 
 
 def available_pages():
@@ -438,7 +452,7 @@ class FeatureTour(QFrame):
         self.title.setStyleSheet("color: #ffffff; font-size: 22px; font-weight: 800; background: transparent;")
         tv.addWidget(self.title)
         self.text = QLabel()
-        self.text.setTextFormat(Qt.TextFormat.PlainText)
+        self.text.setTextFormat(Qt.TextFormat.RichText)
         self.text.setWordWrap(True)
         self.text.setMinimumHeight(44)
         self.text.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
@@ -553,7 +567,7 @@ class FeatureTour(QFrame):
             pm.setDevicePixelRatio(ratio)
             self.picture.setPixmap(pm)
         self.title.setText(title)
-        self.text.setText(text)
+        self.text.setText(highlight(text))
         # Where you are: the current step is a green dot, the others grey.
         self.dots.setText("&nbsp;".join(
             f'<span style="color:{"#1ed760" if k == self.index else "#535353"}; '
