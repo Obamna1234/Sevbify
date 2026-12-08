@@ -1,11 +1,11 @@
-"""Recommended (under a playlist) never squeezes the playlist's own songs down to a row or two on a short window."""
+"""Recommended (under a playlist) never squeezes the playlist's own songs: the page scrolls, like Spotify's."""
 from PyQt6.QtWidgets import QApplication
 
 from core.online.models import OnlineTrack
 
 
 def _recs():
-    return [OnlineTrack(f"Rec {i}", "Someone") for i in range(10)]
+    return [OnlineTrack(f"Rec {i}", "Someone", preview_url=f"https://example.org/{i}.mp3") for i in range(10)]
 
 
 def _settle(window):
@@ -39,3 +39,22 @@ def test_a_tall_window_shows_recommended_under_the_songs(window):
     assert not window.pl_recs.isHidden()
     assert window.pl_table.height() >= 3 * row
     assert window.pl_recs_table.height() >= int(row * 2.5)
+
+
+def test_the_whole_playlist_page_scrolls_as_one(window):
+    """The songs table has no scroll bar of its own: it's as tall as its rows, and the page scrolls."""
+    pl = window.create_playlist("Long", list(window.songs) * 10)
+    window.show()
+    window.resize(1280, 720)
+    window.show_playlist(pl)
+    window._show_recommendations(pl, _recs())
+    _settle(window)
+    window._fit_recommendations()
+    _settle(window)
+    t = window.pl_table
+    assert t.height() >= sum(t.rowHeight(r) for r in range(t.rowCount()))
+    bar = window.pl_scroll.verticalScrollBar()
+    assert bar.maximum() > 0
+    bar.setValue(bar.maximum())
+    _settle(window)
+    assert window.pl_sticky.isVisible() and window.pl_sticky_name.text() == "Long"

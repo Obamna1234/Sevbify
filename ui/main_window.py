@@ -4805,10 +4805,23 @@ class MainWindow(ShowsMixin, QMainWindow):
 
     # --- Single playlist page --------------------------------------------
     def setup_playlist_page(self):
-        layout = QVBoxLayout()
+        # Like Spotify, the whole page scrolls as one (the header, the songs and Recommended under them), and a slim
+        # bar with Play and the name sticks to the top once the header has scrolled away.
+        outer = QVBoxLayout()
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        self.playlist_page.setLayout(outer)
+        self.pl_scroll = QScrollArea()
+        self.pl_scroll.setWidgetResizable(True)
+        self.pl_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.pl_scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
+        content = QWidget()
+        content.setStyleSheet("background: transparent;")
+        self.pl_scroll.setWidget(content)
+        outer.addWidget(self.pl_scroll)
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        self.playlist_page.setLayout(layout)
 
         # Header with a colour gradient taken from the cover (set in refresh_playlist_page).
         self.pl_header = QFrame()
@@ -4966,11 +4979,15 @@ class MainWindow(ShowsMixin, QMainWindow):
             lambda s, row, pos: self.open_playlist and self._show_song_menu(
                 s, pos, queue=self.open_playlist.songs, playlist=self.open_playlist, row=self._pl_index(row),
                 source=self.open_playlist.name))
+        self.pl_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.pl_table.model().rowsInserted.connect(lambda *_a: QTimer.singleShot(0, self._size_playlist_table))
+        self.pl_table.model().rowsRemoved.connect(lambda *_a: QTimer.singleShot(0, self._size_playlist_table))
+        self.pl_table.model().modelReset.connect(lambda *_a: QTimer.singleShot(0, self._size_playlist_table))
         table_wrap = QWidget()
         tw = QVBoxLayout(table_wrap)
         tw.setContentsMargins(16, 0, 16, 8)
         tw.addWidget(self.pl_table)
-        layout.addWidget(table_wrap, 1)
+        layout.addWidget(table_wrap)
 
         # Recommended (like Spotify, under a playlist): songs like the ones in it; ⊕ adds one, ↻ shows others.
         self.pl_recs = QWidget()
@@ -5001,7 +5018,9 @@ class MainWindow(ShowsMixin, QMainWindow):
         rv.addWidget(self.pl_recs_table)
         self.pl_recs.hide()
         layout.addWidget(self.pl_recs)
+        layout.addStretch(1)
         self.playlist_page.installEventFilter(self)
+        self._make_playlist_sticky_bar()
 
     def show_playlist(self, playlist):
         self.open_playlist = playlist
@@ -5030,6 +5049,10 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.pl_cover.setPixmap(pic)
         c = dominant_colour(cover)
         top = QColor.fromHsv(c.hsvHue(), min(255, c.hsvSaturation() + 30), min(200, c.value() + 50))
+        self._pl_colour = c.darker(140).name()             # the sticky bar's colour (like Spotify's)
+        if getattr(self, "pl_scroll", None) is not None and getattr(self, "_pl_shown_for", None) is not pl:
+            self._pl_shown_for = pl
+            self.pl_scroll.verticalScrollBar().setValue(0)  # a newly opened playlist starts at the top
         self.pl_header.setStyleSheet(
             f"#plHeader {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {top.name()},"
             f" stop:0.7 {c.darker(160).name()}, stop:1 {theme.PANEL}); border-top-left-radius: {theme.RADIUS}px;"
@@ -5114,27 +5137,59 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.pl_recs.hide()
 
     def _fit_recommendations(self):
-        """Recommended sits under the playlist's songs and gets the room left after about five of them, so on a
-        short window (a laptop) the playlist isn't squeezed down to a row or two: Recommended shrinks, and waits
-        out of sight until there's room for it."""
+        """Recommended sits under the playlist's songs (the page scrolls down to it, like Spotify's)."""
+        self._size_playlist_table()
         if not getattr(self, "_recs_ready", False) or self.open_playlist is None:
             return
-        wrap = self.pl_table.parentWidget()
-        page_h = self.playlist_page.height()
-        if wrap is None or page_h <= 0:
-            return
-        fixed = page_h - wrap.height() - (self.pl_recs.height() if self.pl_recs.isVisible() else 0)
-        row = max(1, self.pl_table.verticalHeader().defaultSectionSize())
-        rows = min(5, max(1, len(self.open_playlist.songs)))
-        table_need = self.pl_table.horizontalHeader().height() + rows * row + 16
-        recs_top = 70                                   # "Recommended", its line and the margins
-        left = page_h - fixed - table_need - recs_top
-        if left < int(row * 2.5):
-            self.pl_recs.hide()
-            return
-        self.pl_recs_table.setMinimumHeight(0)
-        self.pl_recs_table.setFixedHeight(min(330, left))
+        t = self.pl_recs_table
+        rows = sum(1 for r in range(t.rowCount()) if not t.isRowHidden(r))
+        t.setFixedHeight(t.horizontalHeader().height() + sum(t.rowHeight(r) for r in range(t.rowCount())
+                                                              if not t.isRowHidden(r)) + 4 if rows else 0)
+        t.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.pl_recs.show()
+
+    def _size_playlist_table(self):
+        """The songs table is as tall as all its rows: the page scrolls, not the table."""
+        t = getattr(self, "pl_table", None)
+        if t is None:
+            return
+        h = t.horizontalHeader().height() if t.horizontalHeader().isVisible() else 0
+        h += sum(t.rowHeight(r) for r in range(t.rowCount()) if not t.isRowHidden(r))
+        t.setFixedHeight(h + 2 * t.frameWidth() + 4)
+
+    def _make_playlist_sticky_bar(self):
+        from .cards import green_play_button
+        bar = QFrame(self.playlist_page)
+        bar.setObjectName("plSticky")
+        bar.setFixedHeight(64)
+        hl = QHBoxLayout(bar)
+        hl.setContentsMargins(24, 0, 24, 0)
+        hl.setSpacing(14)
+        play = green_play_button(44)
+        play.setToolTip("Play")
+        play.clicked.connect(lambda: self.open_playlist is not None and self.open_playlist.songs and self.play_song(
+            self.open_playlist.songs[0], queue=self.open_playlist.songs, source=self.open_playlist.name))
+        hl.addWidget(play)
+        self.pl_sticky_name = QLabel("")
+        self.pl_sticky_name.setStyleSheet("color: white; font-size: 22px; font-weight: 800; background: transparent;")
+        hl.addWidget(self.pl_sticky_name)
+        hl.addStretch()
+        bar.hide()
+        self.pl_sticky = bar
+        self.pl_scroll.verticalScrollBar().valueChanged.connect(self._update_playlist_sticky_bar)
+
+    def _update_playlist_sticky_bar(self, *_a):
+        bar = getattr(self, "pl_sticky", None)
+        if bar is None:
+            return
+        show = self.pl_scroll.verticalScrollBar().value() > max(80, self.pl_header.height() - 64)
+        if show:
+            colour = getattr(self, "_pl_colour", None) or "#2a2a2a"
+            bar.setStyleSheet(f"#plSticky {{ background: {colour}; }}")
+            self.pl_sticky_name.setText(self.open_playlist.name if self.open_playlist is not None else "")
+            bar.setGeometry(0, 0, self.pl_scroll.viewport().width(), 64)
+            bar.raise_()
+        bar.setVisible(show)
 
 
     def _rename_playlist_dialog(self, pl):
