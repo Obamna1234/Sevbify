@@ -16,6 +16,68 @@ def band_labels(vlc):
         return BAND_LABELS
 
 
+# Spotify's equaliser: six dots (60 Hz to 15 kHz) and its list of presets. VLC works with ten bands, so the six
+# values are spread over VLC's ten (straight lines between the dots on a log-frequency scale), and saved as ten.
+SPOTIFY_FREQS = (60, 150, 400, 1000, 2400, 15000)
+SPOTIFY_LABELS = ("60Hz", "150Hz", "400Hz", "1KHz", "2.4KHz", "15KHz")
+VLC_FREQS = (31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+SPOTIFY_PRESETS = {
+    "Flat": (0, 0, 0, 0, 0, 0),
+    "Acoustic": (4.5, 4.5, 3.5, 1, 1.5, 2.5),
+    "Bass booster": (5.5, 4.5, 2.5, 0, 0, 0),
+    "Bass reducer": (-5.5, -4.5, -2.5, 0, 0, 0),
+    "Classical": (4.5, 3.5, -1.5, -1.5, 0, 3.5),
+    "Dance": (3.5, 6, 2, 0, 1.5, 4),
+    "Deep": (4.5, 3, 1.5, -1, -3, -4.5),
+    "Electronic": (4, 3.5, -1, 1, 1.5, 4.5),
+    "HipHop": (5, 4, 1, -1, 1, 3),
+    "Jazz": (4, 3, -1.5, -1.5, 1.5, 4),
+    "Latin": (4.5, 3, 0, -1.5, -1.5, 3.5),
+    "Loudness": (6, 4, 0, -2, 1, 1),
+    "Lounge": (-3, -1.5, 0, 3, 2.5, 1),
+    "Piano": (3, 2, 0, 2.5, 3, 1.5),
+    "Pop": (-1.5, -1, 2.5, 4.5, 1, -1.5),
+    "RnB": (2.5, 7, 4.5, -2, 2, 3),
+    "Rock": (5, 4, -0.5, -1, 1.5, 4.5),
+    "Small speakers": (5.5, 4, 2.5, 1, -0.5, -3.5),
+    "Spoken word": (-3.5, -1, 0, 3.5, 4, 1.5),
+    "Treble booster": (0, 0, 0, 1.5, 3.5, 5.5),
+    "Treble reducer": (0, 0, 0, -1.5, -3.5, -5.5),
+    "Vocal booster": (-1.5, -3, -3, 3, 4, 1.5),
+}
+
+
+def _interp(xs, ys, x):
+    import math
+    lx = [math.log(v) for v in xs]
+    t = math.log(x)
+    if t <= lx[0]:
+        return float(ys[0])
+    if t >= lx[-1]:
+        return float(ys[-1])
+    for i in range(len(lx) - 1):
+        if lx[i] <= t <= lx[i + 1]:
+            k = (t - lx[i]) / (lx[i + 1] - lx[i])
+            return float(ys[i]) + (float(ys[i + 1]) - float(ys[i])) * k
+    return float(ys[-1])
+
+
+def ten_from_six(points):
+    """VLC's ten band values for Spotify's six dots."""
+    return [round(_interp(SPOTIFY_FREQS, points, f), 1) for f in VLC_FREQS]
+
+
+def six_from_ten(bands):
+    """Spotify's six dots for ten saved band values (what the curve shows for an older setting)."""
+    bands = (list(bands) + [0.0] * 10)[:10]
+    return [round(_interp(VLC_FREQS, bands, f), 1) for f in SPOTIFY_FREQS]
+
+
+def spotify_presets():
+    """Spotify's presets as {name: [ten band values]} for VLC."""
+    return {name: ten_from_six(pts) for name, pts in SPOTIFY_PRESETS.items()}
+
+
 def presets(vlc):
     """VLC's built-in equaliser presets as {name: [10 band values]} (Flat, Rock, Pop, Classical, ...)."""
     out = {}

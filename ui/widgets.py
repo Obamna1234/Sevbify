@@ -65,13 +65,15 @@ class EqualizerCurve(QAbstractButton):
         self.values = [max(-self.RANGE, min(self.RANGE, float(v))) for v in values]
         self.update()
 
+    PAD = 22                    # room between the dB labels / edges and the first and last dots
+
     def _plot(self):
-        return QRectF(40, 12, self.width() - 56, self.height() - 48)
+        return QRectF(52, 14, self.width() - 64, self.height() - 50)
 
     def _point(self, i):
         r = self._plot()
         n = max(1, len(self.values) - 1)
-        x = r.left() + r.width() * i / n
+        x = r.left() + self.PAD + (r.width() - 2 * self.PAD) * i / n
         y = r.center().y() - (self.values[i] / self.RANGE) * (r.height() / 2)
         return QPointF(x, y)
 
@@ -91,7 +93,7 @@ class EqualizerCurve(QAbstractButton):
             y = r.center().y() - (db / self.RANGE) * (r.height() / 2)
             p.drawLine(int(r.left()), int(y), int(r.right()), int(y))
             p.setPen(QColor(theme.SUBDUED))
-            p.drawText(QRectF(0, y - 8, 36, 16), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            p.drawText(QRectF(0, y - 8, 44, 16), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
                        f"{int(db):+d}dB" if db else "0dB")
             p.setPen(QPen(QColor(255, 255, 255, 25), 1))
         pts = [self._point(i) for i in range(len(self.values))]
@@ -114,7 +116,7 @@ class EqualizerCurve(QAbstractButton):
         p.drawPath(path)
         for i, pt in enumerate(pts):
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor("white") if (i in (self._drag, self._hover) and enabled) else green)
+            p.setBrush(QColor("white") if enabled else green)            # white dots on the green line, like Spotify
             p.drawEllipse(pt, 7 if i in (self._drag, self._hover) else 6, 7 if i in (self._drag, self._hover) else 6)
             p.setPen(QColor(theme.SUBDUED))
             p.drawText(QRectF(pt.x() - 30, r.bottom() + 10, 60, 16), Qt.AlignmentFlag.AlignCenter,

@@ -600,10 +600,11 @@ class SettingsPage(QWidget):
                               else self._eq_set([0.0] * 10, "Custom"))
         top.addWidget(reset)
         pv.addLayout(top)
-        self.eq_curve = EqualizerCurve(u.eq_bands, _vlc_band_labels())
+        from core.audio_settings import SPOTIFY_LABELS, six_from_ten, ten_from_six
+        self.eq_curve = EqualizerCurve(six_from_ten(u.eq_bands), SPOTIFY_LABELS)     # Spotify's six dots
         self.eq_curve.setEnabled(bool(u.eq_enabled))
         self.eq_curve.released.connect(self._eq_curve_released)
-        self.eq_curve.changed.connect(lambda bands: self.eq_preview.emit([float(b) for b in bands]))
+        self.eq_curve.changed.connect(lambda pts: self.eq_preview.emit(ten_from_six(pts)))
         pv.addWidget(self.eq_curve)
         self.controls["eq_panel"] = panel
         self._v.addWidget(panel)
@@ -713,7 +714,8 @@ class SettingsPage(QWidget):
             self._eq_set(self.eq_presets[name], name)
 
     def _eq_set(self, bands, name):
-        self.eq_curve.set_values(bands)
+        from core.audio_settings import six_from_ten
+        self.eq_curve.set_values(six_from_ten(bands))
         self.eq_curve.setEnabled(True)
         self._emit({"eq_bands": [float(b) for b in bands], "eq_preset": name, "eq_enabled": True})
         sw = self.controls.get("eq_enabled")
@@ -722,8 +724,9 @@ class SettingsPage(QWidget):
             sw.setChecked(True)
             sw.blockSignals(False)
 
-    def _eq_curve_released(self, bands):
-        bands = [float(b) for b in bands]
+    def _eq_curve_released(self, points):
+        from core.audio_settings import ten_from_six
+        bands = ten_from_six(points)
         self.eq_combo.blockSignals(True)
         self.eq_combo.setCurrentText("Custom")
         self.eq_combo.blockSignals(False)

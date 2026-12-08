@@ -539,8 +539,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.saved_page = QWidget()
         self.radio_page = QWidget()
         self.collection_page = QWidget()
-        from core.audio_settings import presets as eq_presets
-        self.settings_page = SettingsPage(eq_presets(vlc))
+        from core.audio_settings import spotify_presets
+        self.settings_page = SettingsPage(spotify_presets())
         self.settings_page.changed.connect(self.apply_settings)
         self.settings_page.zoom_live = self._zoom_live
         self.settings_page.eq_preview.connect(self._preview_equalizer)
