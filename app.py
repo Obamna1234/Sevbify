@@ -453,12 +453,13 @@ def main():
                     problems.append("the bundled Deno (YouTube's JavaScript engine) didn't start")
             except Exception:
                 problems, details = ["download engine failed to load:\n" + traceback.format_exc()], ""
-            # "How to use Sevbify": the tour's pictures and this system's video are packed with the app.
+            # "How to use Sevbify": the tour's pictures are packed with the app, and so is howto.json (what this
+            # system's video is and where to download it the first time it's watched).
             try:
                 from ui import feature_tour
                 missing = [p for p, _t, _x in feature_tour.PAGES if not os.path.isfile(os.path.join(feature_tour.HERE, p))]
-                if not feature_tour.video_path() or missing:
-                    problems.append("the How to use Sevbify video or pictures are missing from the app"
+                if not (feature_tour.video_path() or feature_tour.video_info()) or missing:
+                    problems.append("the How to use Sevbify video details or pictures are missing from the app"
                                     + (f" ({', '.join(missing[:3])})" if missing else ""))
                 else:
                     details += ", how-to video and tour pictures packed"
