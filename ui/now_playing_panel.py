@@ -39,6 +39,7 @@ class AnimatedArtwork(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._pixmap = QPixmap()
+        self._scaled = None
         self._zoom = 1.0
         self._glow = QColor("#2a2a2a")
         self.anim = QVariantAnimation(self)
@@ -57,8 +58,19 @@ class AnimatedArtwork(QWidget):
 
     def set_pixmap(self, pixmap: QPixmap):
         self._pixmap = pixmap
+        self._scaled = None
         self._glow = dominant_colour(pixmap)
         self.update()
+
+    def _scaled_for(self, side):
+        """The cover at the size it's drawn (+10% for the slow zoom), made once per size: scaling the full cover on
+        every frame made the panel stutter while it was being resized or zooming."""
+        ratio = self.devicePixelRatioF() or 1.0
+        want = max(1, int(side * 1.1 * ratio))
+        if self._scaled is None or self._scaled.width() != want:
+            self._scaled = self._pixmap.scaled(want, want, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                               Qt.TransformationMode.SmoothTransformation)
+        return self._scaled
 
     def set_animating(self, on: bool):
         if on and self.anim.state() != QVariantAnimation.State.Running:
@@ -70,7 +82,8 @@ class AnimatedArtwork(QWidget):
         return w
 
     def resizeEvent(self, e):
-        self.setFixedHeight(self.width())
+        if self.height() != self.width():
+            self.setFixedHeight(self.width())      # always square, as wide as the panel
         super().resizeEvent(e)
 
     def paintEvent(self, _):
@@ -88,7 +101,8 @@ class AnimatedArtwork(QWidget):
         if not self._pixmap.isNull():
             side = rect.width() * self._zoom
             target = QRectF(rect.center().x() - side / 2, rect.center().y() - side / 2, side, side)
-            p.drawPixmap(target, self._pixmap, QRectF(self._pixmap.rect()))
+            pm = self._scaled_for(rect.width())
+            p.drawPixmap(target, pm, QRectF(pm.rect()))
         p.end()
 
 
@@ -102,7 +116,6 @@ class NowPlayingPanel(QWidget):
         self._loader = pixmap_loader
         self.song = None
         self.setMinimumWidth(300)
-        self.setMaximumWidth(380)
         self.setObjectName("nowPlaying")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         # Selector by name so the background doesn't leak into child widgets.
@@ -165,6 +178,7 @@ class NowPlayingPanel(QWidget):
             self.video_player.errorOccurred.connect(lambda *_: self._show_artwork())
             self.visual.addWidget(self.video)
         v.addWidget(self.visual)
+        self.visual.installEventFilter(self)          # its width changes after the panel's: fit then
 
         # Title / artist
         self.title = QLabel("Nothing playing")
@@ -231,7 +245,7 @@ class NowPlayingPanel(QWidget):
         if canvas_path and self.video_player is not None:
             self.video_player.setSource(QUrl.fromLocalFile(os.path.abspath(canvas_path)))
             self.visual.setCurrentWidget(self.video)
-            self.video.setFixedHeight(int(max(self.width() - 20, 280) * 1.25))
+            self._fit_visual()
             if playing:
                 self.video_player.play()
         else:
@@ -244,7 +258,7 @@ class NowPlayingPanel(QWidget):
             return
         self.video_player.setSource(QUrl.fromLocalFile(os.path.abspath(canvas_path)))
         self.visual.setCurrentWidget(self.video)
-        self.video.setFixedHeight(int(max(self.width() - 20, 280) * 1.25))   # the clip's middle, tall like Spotify's
+        self._fit_visual()
         if playing and not self.isHidden():
             self.video_player.play()
 
@@ -252,6 +266,27 @@ class NowPlayingPanel(QWidget):
         if self.video_player is not None:
             self.video_player.stop()
         self.visual.setCurrentWidget(self.artwork)
+        self._fit_visual()
+
+    def _fit_visual(self):
+        """The cover is square and the Canvas tall (like Spotify's), both as wide as the panel: they grow and
+        shrink with it when the panel's edge is dragged."""
+        w = max(1, self.visual.width())
+        h = int(w * 1.25) if self.showing_video else w
+        if self.visual.height() != h:
+            self.visual.setFixedHeight(h)
+        if self.video is not None and self.video.height() != int(w * 1.25):
+            self.video.setFixedHeight(int(w * 1.25))
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit_visual()
+
+    def eventFilter(self, obj, e):
+        from PyQt6.QtCore import QEvent
+        if obj is self.visual and e.type() == QEvent.Type.Resize and e.oldSize().width() != e.size().width():
+            self._fit_visual()
+        return super().eventFilter(obj, e)
 
     @property
     def showing_video(self):

@@ -379,7 +379,7 @@ class Storage:
         data.shuffle = bool(settings.get("shuffle", False))
         data.repeat = settings.get("repeat", "off") if settings.get("repeat") in ("off", "all", "one") else "off"
         try:
-            data.right_panel_width = min(720, max(280, int(settings.get("right_panel_width", 340))))
+            data.right_panel_width = min(720, max(300, int(settings.get("right_panel_width", 340))))
         except (TypeError, ValueError):
             data.right_panel_width = 340
         data.right_panel = settings.get("right_panel", "") if settings.get("right_panel") in ("", "queue", "nowplaying") else ""

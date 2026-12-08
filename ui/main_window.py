@@ -528,7 +528,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.top_layout.addWidget(self.right_panel)
         from .widgets import PanelResizeHandle
         # Floats over the gap left of the panel (so the gap stays the same size); follows the panel around.
-        self.right_handle = PanelResizeHandle(self.right_panel, 280, 720, self._right_panel_resized)
+        self.right_handle = PanelResizeHandle(self.right_panel, 300, 720, self._right_panel_resized,
+                                              room=self._right_panel_room)
         self.right_handle.hide()
 
         self.home_page = QWidget()
@@ -6700,6 +6701,22 @@ class MainWindow(ShowsMixin, QMainWindow):
         if save:
             self.schedule_save()
 
+    MIN_MIDDLE = 420                      # the middle of the window is never squeezed narrower than this
+
+    def _right_panel_room(self):
+        """The widest the right panel may be in this window: what's left after Your Library and a readable middle."""
+        lib = self.library_panel.width() if self.library_panel.isVisible() else 0
+        return self.width() - lib - self.MIN_MIDDLE - 4 * theme.GAP
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        # A smaller window: the right panel gives way first, so the middle stays readable (like Spotify).
+        rp = getattr(self, "right_panel", None)
+        if rp is not None and rp.isVisible() and getattr(self, "right_handle", None) is not None:
+            w = self.right_handle.clamp(rp.width())
+            if w != rp.width():
+                rp.setFixedWidth(w)
+
     def _right_panel_resized(self, width):
         self.user_data.right_panel_width = int(width)
         self.schedule_save(1500)
@@ -7920,7 +7937,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             if key in values:
                 setattr(u, key, values[key])
         if "right_panel_width" in values:
-            u.right_panel_width = min(720, max(280, int(values["right_panel_width"])))
+            u.right_panel_width = min(720, max(300, int(values["right_panel_width"])))
             self.right_panel.setFixedWidth(u.right_panel_width)
         if "shuffle" in values and bool(values["shuffle"]) != self.pq.shuffle:
             self.toggle_shuffle()

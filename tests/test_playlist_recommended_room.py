@@ -58,3 +58,27 @@ def test_the_whole_playlist_page_scrolls_as_one(window):
     bar.setValue(bar.maximum())
     _settle(window)
     assert window.pl_sticky.isVisible() and window.pl_sticky_name.text() == "Long"
+
+
+def test_the_right_panel_stops_before_the_middle_gets_squeezed(window):
+    """Spotify's right panel can't be dragged so wide that the middle of the window is cut off."""
+    window.show()
+    window.resize(1280, 800)
+    window.set_right_panel("nowplaying")
+    _settle(window)
+    h = window.right_handle
+    assert h.clamp(5000) == max(300, min(720, window._right_panel_room()))
+    assert h.clamp(10) == 300
+    assert window.width() - h.clamp(5000) - window.library_panel.width() >= window.MIN_MIDDLE
+
+
+def test_the_cover_in_the_right_panel_grows_with_the_panel(window):
+    window.show()
+    window.resize(1600, 900)
+    window.set_right_panel("nowplaying")
+    window.play_song(window.songs[0])
+    for width in (300, 520):
+        window.right_panel.setFixedWidth(width)
+        _settle(window)
+        art = window.now_playing_panel.artwork
+        assert abs(art.height() - art.width()) <= 1 and art.width() > width - 60

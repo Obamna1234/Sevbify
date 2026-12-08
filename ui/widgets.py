@@ -267,9 +267,16 @@ class PanelResizeHandle(QWidget):
     """The thin strip on a side panel's inner edge: drag it to make the panel wider or narrower (Spotify's
     right-hand panel works the same way). `done(width)` is called when the drag ends."""
 
-    def __init__(self, panel, minimum, maximum, done=None):
+    def __init__(self, panel, minimum, maximum, done=None, room=None):
         super().__init__()
         self.panel, self.minimum, self.maximum, self.done = panel, minimum, maximum, done
+        self.room = room                    # callable: the widest the panel may be now (keeps the middle readable)
+        self._pending = None
+        from PyQt6.QtCore import QTimer
+        self._apply = QTimer(self)          # one re-layout per screen frame while dragging, not per mouse event
+        self._apply.setSingleShot(True)
+        self._apply.setInterval(16)
+        self._apply.timeout.connect(self._apply_width)
         self.setFixedWidth(theme.GAP)
         self.setCursor(Qt.CursorShape.SizeHorCursor)
         panel.installEventFilter(self)
@@ -320,12 +327,29 @@ class PanelResizeHandle(QWidget):
         if self._start is None:
             return
         x0, w0 = self._start
-        # The panel is on the right: dragging the edge left makes it wider.
-        width = int(min(self.maximum, max(self.minimum, w0 - (e.globalPosition().x() - x0))))
-        self.panel.setFixedWidth(width)
+        # The panel is on the right: dragging the edge left makes it wider. It stops where Spotify's does: never
+        # narrower than its minimum, never so wide that the middle of the window gets squeezed.
+        self._pending = self.clamp(w0 - (e.globalPosition().x() - x0))
+        if not self._apply.isActive():
+            self._apply.start()
+
+    def clamp(self, width):
+        top = self.maximum
+        if self.room is not None:
+            try:
+                top = min(top, int(self.room()))
+            except Exception:
+                pass
+        return int(min(max(top, self.minimum), max(self.minimum, width)))
+
+    def _apply_width(self):
+        if self._pending is not None and self._pending != self.panel.width():
+            self.panel.setFixedWidth(self._pending)
 
     def mouseReleaseEvent(self, e):
         if self._start is not None:
+            self._apply.stop()
+            self._apply_width()
             self._start = None
             self.update()
             if self.done:
