@@ -144,6 +144,7 @@ class UserData:
     eq_enabled: bool = False   # Settings: equaliser on
     eq_preset: str = 'Flat'   # equaliser preset name (or 'Custom')
     eq_bands: List[float] = field(default_factory=lambda: [0.0] * 10)   # 10 values in dB (-20..20)
+    eq_points: List[float] = field(default_factory=list)   # Spotify's 6 dots as shown ([] = work out from eq_bands)
     np_on_play: bool = True   # Settings: open the Now playing panel when you play
     notify_track: bool = False   # Settings: desktop notification when the song changes
     canvas_enabled: bool = True   # Settings: Canvas loop videos
@@ -195,7 +196,7 @@ APPEARANCE_SETTINGS = ("zoom", "library_view", "library_sort", "library_collapse
 ALL_SETTINGS = APPEARANCE_SETTINGS + (
     "volume", "muted", "shuffle", "repeat", "online_enabled", "download_source", "stream_full", "use_browser_cookies",
     "download_quality", "audiobook_quality", "video_quality", "lyrics_enabled", "show_playlist_origin", "skip_sponsors",
-    "ad_free_podcasts", "playlist_files", "explicit_ok", "autoplay", "fade_seconds", "normalize", "mono", "smart_downloads", "eq_enabled", "eq_preset", "eq_bands",
+    "ad_free_podcasts", "playlist_files", "explicit_ok", "autoplay", "fade_seconds", "normalize", "mono", "smart_downloads", "eq_enabled", "eq_preset", "eq_bands", "eq_points",
     "notify_track", "startup", "close_to_tray", "proxy_mode", "proxy_url", "hw_accel", "auto_update_check",
     "disabled_folders", "language", "save_space", "phone_link")
 
@@ -308,6 +309,7 @@ class Storage:
                 "eq_enabled": data.eq_enabled,
                 "eq_preset": data.eq_preset,
                 "eq_bands": list(data.eq_bands),
+                "eq_points": list(data.eq_points),
                 "np_on_play": data.np_on_play,
                 "notify_track": data.notify_track,
                 "canvas_enabled": data.canvas_enabled,
@@ -449,6 +451,12 @@ class Storage:
             data.eq_bands = _bands(settings.get('eq_bands'))
         except (TypeError, ValueError):
             pass
+        try:
+            pts = settings.get('eq_points')
+            data.eq_points = ([max(-12.0, min(12.0, float(v))) for v in pts[:6]]
+                              if isinstance(pts, list) and len(pts) == 6 else [])
+        except (TypeError, ValueError):
+            data.eq_points = []
         try:
             data.np_on_play = bool(settings.get('np_on_play', True))
         except (TypeError, ValueError):

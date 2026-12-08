@@ -7930,9 +7930,11 @@ class MainWindow(ShowsMixin, QMainWindow):
                 self.phone_link.stop() if not u.phone_link else self.phone_link.start_if_paired()
         if "library_compact" in values:
             self.library_panel.set_view_options(view="compact" if values["library_compact"] else "list")
-        if any(k in values for k in ("eq_enabled", "eq_bands", "eq_preset")):
+        if any(k in values for k in ("eq_enabled", "eq_bands", "eq_preset", "eq_points")):
             u.eq_enabled = bool(values.get("eq_enabled", u.eq_enabled))
             u.eq_bands = list(values.get("eq_bands", u.eq_bands))
+            if "eq_points" in values or "eq_bands" in values:
+                u.eq_points = list(values.get("eq_points") or [])
             u.eq_preset = values.get("eq_preset", u.eq_preset)
             self._apply_equalizer()
         if "canvas_enabled" in values:

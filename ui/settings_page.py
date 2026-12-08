@@ -601,7 +601,8 @@ class SettingsPage(QWidget):
         top.addWidget(reset)
         pv.addLayout(top)
         from core.audio_settings import SPOTIFY_LABELS, six_from_ten, ten_from_six
-        self.eq_curve = EqualizerCurve(six_from_ten(u.eq_bands), SPOTIFY_LABELS)     # Spotify's six dots
+        shown = list(u.eq_points) if len(getattr(u, "eq_points", []) or []) == 6 else six_from_ten(u.eq_bands)
+        self.eq_curve = EqualizerCurve(shown, SPOTIFY_LABELS)                       # Spotify's six dots
         self.eq_curve.setEnabled(bool(u.eq_enabled))
         self.eq_curve.released.connect(self._eq_curve_released)
         self.eq_curve.changed.connect(lambda pts: self.eq_preview.emit(ten_from_six(pts)))
@@ -710,14 +711,18 @@ class SettingsPage(QWidget):
             self._emit({"download_folder": folder})
 
     def _eq_preset_chosen(self, name):
-        if name in self.eq_presets:
+        from core.audio_settings import SPOTIFY_PRESETS
+        if name in SPOTIFY_PRESETS:
+            self._eq_set(self.eq_presets[name], name, points=list(SPOTIFY_PRESETS[name]))
+        elif name in self.eq_presets:
             self._eq_set(self.eq_presets[name], name)
 
-    def _eq_set(self, bands, name):
+    def _eq_set(self, bands, name, points=None):
         from core.audio_settings import six_from_ten
-        self.eq_curve.set_values(six_from_ten(bands))
+        points = [float(p) for p in (points or six_from_ten(bands))]
+        self.eq_curve.set_values(points)
         self.eq_curve.setEnabled(True)
-        self._emit({"eq_bands": [float(b) for b in bands], "eq_preset": name, "eq_enabled": True})
+        self._emit({"eq_bands": [float(b) for b in bands], "eq_points": points, "eq_preset": name, "eq_enabled": True})
         sw = self.controls.get("eq_enabled")
         if sw is not None and not sw.isChecked():
             sw.blockSignals(True)
@@ -730,7 +735,8 @@ class SettingsPage(QWidget):
         self.eq_combo.blockSignals(True)
         self.eq_combo.setCurrentText("Custom")
         self.eq_combo.blockSignals(False)
-        self._emit({"eq_bands": bands, "eq_preset": "Custom", "eq_enabled": True})
+        self._emit({"eq_bands": bands, "eq_points": [float(p) for p in points], "eq_preset": "Custom",
+                    "eq_enabled": True})
 
     def set_sizes(self, download_size=None, cache_size=None):
         for label, value in ((self.download_size_label, download_size), (self.cache_size_label, cache_size)):

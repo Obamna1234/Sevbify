@@ -12,10 +12,15 @@ def test_spotify_presets_are_all_there_and_flat_is_flat():
     assert all(len(v) == 10 and all(-12 <= x <= 12 for x in v) for v in a.spotify_presets().values())
 
 
-def test_six_dots_survive_the_trip_through_vlcs_ten_bands():
-    for pts in a.SPOTIFY_PRESETS.values():
-        back = a.six_from_ten(a.ten_from_six(pts))
-        assert all(abs(x - y) <= 0.3 for x, y in zip(back, pts)), (pts, back)
+def test_the_six_dots_are_saved_as_shown(tmp_path):
+    """VLC's ten bands can't hold every dot exactly, so the six dots are saved too: they don't move after a restart."""
+    from core.storage import Storage, UserData
+    st = Storage(str(tmp_path))
+    u = UserData()
+    u.eq_points = [4.5, 3.5, -1.5, -1.5, 0.0, 3.5]
+    u.eq_bands = a.ten_from_six(u.eq_points)
+    st.save(u)
+    assert st.load().eq_points == [4.5, 3.5, -1.5, -1.5, 0.0, 3.5]
 
 
 def test_an_older_ten_band_setting_still_shows_as_six_dots():
