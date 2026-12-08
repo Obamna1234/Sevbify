@@ -66,13 +66,39 @@ def download_verified_ytdlp(tag, fetch=None, dest_dir=None):
     e = downloader.engine()
     folder = dest_dir or str(e.YTDLP_UPDATE_DIR)
     os.makedirs(folder, mode=0o700, exist_ok=True)
-    for name, blob in (("yt-dlp", data), ("yt-dlp.sha256", expected.encode("ascii"))):
-        tmp = os.path.join(folder, name + ".part")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "wb") as f:
-            f.write(blob)
-        os.replace(tmp, os.path.join(folder, name))
+    import tempfile
+    import time
+    with _ytdlp_lock:                # two updates at once (start-up check + the Settings button) used the same file
+        for old in os.listdir(folder):
+            if old.endswith(".part"):            # left over from an update that was stopped half-way
+                try:
+                    os.remove(os.path.join(folder, old))
+                except OSError:
+                    pass
+        for name, blob in (("yt-dlp", data), ("yt-dlp.sha256", expected.encode("ascii"))):
+            fd, tmp = tempfile.mkstemp(prefix=name + ".", suffix=".part", dir=folder)   # a new name each time
+            try:
+                with os.fdopen(fd, "wb") as f:
+                    f.write(blob)
+                for attempt in range(5):         # Windows: a virus scanner may hold the new file for a moment
+                    try:
+                        os.replace(tmp, os.path.join(folder, name))
+                        break
+                    except PermissionError:
+                        if attempt == 4:
+                            raise
+                        time.sleep(0.5)
+            except OSError as err:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+                return False, f"Couldn't save the update ({err}). Close other copies of Sevbify and try again."
     return True, "ok"
+
+
+import threading as _threading
+_ytdlp_lock = _threading.Lock()
 
 
 def update_ytdlp(download=None):

@@ -106,3 +106,24 @@ def test_a_new_version_is_offered_once_then_only_when_you_check(window, qapp, mo
     assert offered == ["5.0.0-beta.21"]
     window.check_for_updates(manual=True)                  # pressing Check for updates does
     assert wait_until(qapp, lambda: len(offered) == 2)
+
+
+def test_a_half_finished_ytdlp_update_left_behind_doesnt_block_the_next_one(tmp_path):
+    from core import updates
+    """Windows said "Permission denied: yt-dlp.part": a leftover from an earlier update was in the way."""
+    import hashlib
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("__main__.py", "print('yt-dlp')")
+    good = buf.getvalue()
+    sums = f"{hashlib.sha256(good).hexdigest()}  yt-dlp\n".encode()
+    (tmp_path / "yt-dlp.part").write_bytes(b"half")
+
+    def fetch(url):
+        return sums if url.endswith("SHA2-256SUMS") else good
+    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch, dest_dir=str(tmp_path))
+    assert ok, msg
+    assert (tmp_path / "yt-dlp").read_bytes() == good
+    assert not [p for p in tmp_path.iterdir() if p.name.endswith(".part")]

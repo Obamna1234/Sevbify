@@ -223,6 +223,27 @@ def link_failed(url):
     return True
 
 
+BANDCAMP_PAUSE_S = 30 * 60
+_bandcamp_paused_until = 0.0
+
+
+def bandcamp_refused(exc):
+    """Bandcamp asked this connection to prove it's a browser (a "client challenge"): it will ask again for every song
+    for a while, so Bandcamp is skipped for half an hour and songs come straight from YouTube (no wait per song)."""
+    global _bandcamp_paused_until
+    text = str(exc).lower()
+    if "challenge" in text or "prove it's a browser" in text or "http error 403" in text:
+        if time.time() >= _bandcamp_paused_until:
+            _note("Bandcamp is refusing this connection for now: songs come from YouTube for the next 30 minutes")
+        _bandcamp_paused_until = time.time() + BANDCAMP_PAUSE_S
+        return True
+    return False
+
+
+def bandcamp_paused():
+    return time.time() < _bandcamp_paused_until
+
+
 def _extract(e, page):
     """Direct audio link (+ the HTTP headers it needs) for a Bandcamp or YouTube page, without downloading."""
     global _preferred_attempt
@@ -230,12 +251,18 @@ def _extract(e, page):
     if bandcamp.is_track_page(page):
         try:
             return bandcamp.stream(page)          # Bandcamp's own player link (yt-dlp's reader needs curl_cffi now)
-        except Exception:
-            pass                                  # page changed: try yt-dlp below
+        except Exception as exc:
+            if bandcamp_refused(exc):
+                raise NoFullSong("Bandcamp refused this connection for now") from exc
+            # page changed: try yt-dlp below
     if e.yt_dlp is None:
         raise NoFullSong("yt-dlp is not installed")
     attempts = _attempts(e)
-    order = list(range(_preferred_attempt, len(attempts))) + list(range(0, min(_preferred_attempt, len(attempts))))
+    youtube_page = not ("bandcamp.com" in page or "soundcloud.com" in page)
+    if not youtube_page:
+        attempts = attempts[:1]           # the YouTube player clients mean nothing to Bandcamp / SoundCloud: ask once
+    start = _preferred_attempt if youtube_page else 0
+    order = list(range(start, len(attempts))) + list(range(0, min(start, len(attempts))))
     last = None
     for i in order:
         fmt = __import__("core.quality", fromlist=["x"]).STREAM_AUDIO_FORMAT
@@ -260,9 +287,12 @@ def _extract(e, page):
         except Exception as exc:
             last = exc
             site = "Bandcamp" if "bandcamp.com" in page else "SoundCloud" if "soundcloud.com" in page else "YouTube"
-            _note(f"{site} link {_client_name(attempts[i])}: {str(exc)[:160]}")
+            _note(f"{site} link {_client_name(attempts[i]) if youtube_page else ''}: {str(exc)[:160]}".replace(" :", ":"))
+            if site == "Bandcamp" and bandcamp_refused(exc):
+                break
             continue
-        _preferred_attempt = i
+        if youtube_page:
+            _preferred_attempt = i
         return url, headers, info.get("duration") or 0
     raise last if last else NoFullSong("no playable audio link")
 
@@ -319,6 +349,8 @@ def _find(line, key, duration_ms, source, extract):
         found["bc"] = bc if (bc or {}).get("found") and bc.get("url") else None
         if not found["bc"] and (bc or {}).get("error"):
             search_errors["Bandcamp"] = str(bc["error"])[:300]          # refused / failed, not "not there"
+        if not found["bc"] and "Bandcamp" in search_errors:
+            bandcamp_refused(search_errors["Bandcamp"])
         timings["bandcamp"] = round(time.time() - t, 1)
 
     def youtube():
@@ -343,7 +375,7 @@ def _find(line, key, duration_ms, source, extract):
         """(name, page) to try, in order; the searches run at the same time and YouTube is only waited for when
         Bandcamp has nothing, SoundCloud when neither has it."""
         threads = {}
-        for name, fn, wanted in (("bc", bandcamp, source != downloader.SOURCE_YOUTUBE),
+        for name, fn, wanted in (("bc", bandcamp, source != downloader.SOURCE_YOUTUBE and not bandcamp_paused()),
                                  ("yt", youtube, source != downloader.SOURCE_BANDCAMP)):
             if wanted:
                 threads[name] = threading.Thread(target=fn, daemon=True)
@@ -364,6 +396,8 @@ def _find(line, key, duration_ms, source, extract):
     last = None
     known = _pages.get(key)
     tried = set()
+    if known and known[0] == "Bandcamp" and bandcamp_paused() and source != downloader.SOURCE_BANDCAMP:
+        known = None                                # Bandcamp is refusing for now: look on YouTube instead
     if known:                                       # found before: no searches, just a fresh link
         tried.add(known[1])
         t = time.time()
