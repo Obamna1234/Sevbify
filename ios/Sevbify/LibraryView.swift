@@ -450,6 +450,25 @@ struct ImportView: View {
         busy = true
         Task {
             do {
+                // A Spotify profile link: every public playlist on it (nobody signs in).
+                if link.range(of: #"open\.spotify\.com/(intl-[a-z-]+/)?user/"#, options: [.regularExpression, .caseInsensitive]) != nil,
+                   songs.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    let r = try await Bridge.object("import_profile", [link, lib.settings.spotifyFull])
+                    let lists = r["playlists"] as? [[String: Any]] ?? []
+                    for p in lists {
+                        let tracks = (p["tracks"] as? [[String: Any]] ?? []).map(Track.init(dict:))
+                        let pl = lib.newPlaylist(p["name"] as? String ?? "Spotify playlist", tracks: tracks, origin: "spotify")
+                        let cover = p["cover_url"] as? String ?? ""
+                        lib.update(pl.id) { $0.coverUrl = cover.hasPrefix("https://") ? cover : "" }
+                    }
+                    let failed = r["failed"] as? Int ?? 0
+                    player.status = lists.isEmpty && failed == 0 ? "That profile has no public playlists to import"
+                        : "Imported \(lists.count) playlists from the profile" + (failed > 0 ? "; \(failed) couldn't be read" : "")
+                    nav.library = NavigationPath()
+                    nav.tab = .library
+                    busy = false
+                    return
+                }
                 let o = try await Bridge.object("import_link", [link, songs, lib.settings.jamendoId, lib.settings.spotifyFull,
                                                                 Listens.json()])
                 let tracks = (o["tracks"] as? [[String: Any]] ?? []).map(Track.init(dict:))

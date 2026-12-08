@@ -89,6 +89,25 @@ fun ImportScreen(start: String) {
             busy = true
             scope.launch {
                 try {
+                    // A Spotify profile link: every public playlist on it (nobody signs in).
+                    if (Regex("open\\.spotify\\.com/(intl-[a-z-]+/)?user/", RegexOption.IGNORE_CASE).containsMatchIn(link)
+                        && songs.isBlank()) {
+                        val r = Bridge.obj("import_profile", link, Library.settings.spotifyFull)
+                        val lists = r.getJSONArray("playlists")
+                        for (i in 0 until lists.length()) {
+                            val p = lists.getJSONObject(i)
+                            val pl = Library.newPlaylist(p.optString("name", "Spotify playlist"), p.getJSONArray("tracks").tracks())
+                            pl.coverUrl = p.optString("cover_url").takeIf { it.startsWith("https://") } ?: ""
+                            pl.origin = "spotify"
+                        }
+                        Library.changed()
+                        Nav.back()
+                        val failed = r.optInt("failed")
+                        Nav.say(if (lists.length() == 0 && failed == 0) "That profile has no public playlists to import"
+                                else "Imported ${lists.length()} playlists from the profile" +
+                                     (if (failed > 0) "; $failed couldn't be read" else ""))
+                        return@launch
+                    }
                     val o = Bridge.obj("import_link", link, songs, Library.settings.jamendoId, Library.settings.spotifyFull,
                                        Library.listensJson())
                     val tracks = o.getJSONArray("tracks").tracks()

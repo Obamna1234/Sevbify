@@ -414,6 +414,25 @@ def import_link(text, song_links="", jamendo_client_id="", spotify_full=False, l
     return head
 
 
+@_call
+def import_profile(text, spotify_full=False):
+    """A Spotify profile link: every public playlist on it ({"playlists": [...], "failed": n}). Nobody signs in."""
+    from core import importers
+    found = importers.spotify_profile_playlists(_net(), text)
+    out, failed = [], 0
+    for p in found:
+        try:
+            head = importers.fetch_from_link(_net(), f"https://open.spotify.com/playlist/{p['id']}", "",
+                                             bool(spotify_full))
+        except Exception:
+            failed += 1
+            continue
+        head["tracks"] = _tracks(head["tracks"])
+        head["origin"] = "spotify"
+        out.append(head)
+    return {"playlists": out, "failed": failed}
+
+
 def _open_shared(text, listens_json="[]"):
     """A playlist or taste a friend shared (core/share_playlist.py): read strictly, nothing looked up or opened."""
     from core import share_playlist as SP
