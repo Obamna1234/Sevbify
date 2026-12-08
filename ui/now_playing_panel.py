@@ -197,14 +197,16 @@ class NowPlayingPanel(QWidget):
         cv = QVBoxLayout(self.card)
         cv.setContentsMargins(0, 0, 0, 14)
         cv.setSpacing(8)
-        self.card_heading = QLabel("About the artist")
-        self.card_heading.setStyleSheet("color: white; font-size: 15px; font-weight: bold; padding: 14px 16px 2px 16px;")
-        cv.addWidget(self.card_heading)
+        # Like Spotify's: the artist's photo fills the top of the card, edge to edge, with "About the artist" on it.
         self.card_image = QLabel()
-        self.card_image.setFixedHeight(170)
+        self.card_image.setFixedHeight(220)
         self.card_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.card_image.hide()
         cv.addWidget(self.card_image)
+        self.card_heading = QLabel("About the artist")
+        self.card_heading.setStyleSheet("color: white; font-size: 16px; font-weight: bold; padding: 14px 16px 2px 16px;"
+                                        " background: transparent;")
+        cv.addWidget(self.card_heading)
         self.card_name = QLabel("")
         self.card_name.setWordWrap(True)
         self.card_name.setStyleSheet("color: white; font-size: 16px; font-weight: bold; padding: 0 16px;")
@@ -281,6 +283,8 @@ class NowPlayingPanel(QWidget):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self._fit_visual()
+        if self.card_image.isVisible():
+            self._paint_artist_image()           # the photo stays edge to edge when the panel is widened
 
     def eventFilter(self, obj, e):
         from PyQt6.QtCore import QEvent
@@ -307,7 +311,7 @@ class NowPlayingPanel(QWidget):
     # ------------------------------------------------------------------
     def set_card_message(self, message):
         """Show a single line in the artist card (loading / offline / switched off)."""
-        self.card_image.hide()
+        self._hide_artist_image()
         self.card_name.setText("")
         self.card_stats.setText(message)
         self.card_bio.setText("")
@@ -342,17 +346,58 @@ class NowPlayingPanel(QWidget):
                 links.append(f'<a style="color:#ffffff; text-decoration:none" href="{_html.escape(u, quote=True)}">'
                              f'{label} ↗</a>')
         self.card_links.setText("   ".join(links))
-        self.card_image.hide()
+        self._hide_artist_image()
 
     def set_artist_image(self, path):
         pm = QPixmap(path) if path else QPixmap()
         if pm.isNull():
-            self.card_image.hide()
+            self._hide_artist_image()
             return
-        w = max(self.card.width(), 280)
-        h = self.card_image.height()
-        scaled = pm.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
-        x = max(0, (scaled.width() - w) // 2)
-        y = max(0, (scaled.height() - h) // 3)
-        self.card_image.setPixmap(scaled.copy(x, y, w, h))
+        self._artist_pm = pm
+        self._paint_artist_image()
+
+    def _hide_artist_image(self):
+        self._artist_pm = None
+        self.card_image.hide()
+        self.card_heading.show()
+
+    def _paint_artist_image(self):
+        """The photo across the card's whole width (rounded top corners), darkened at the top so "About the artist"
+        reads on it, like Spotify's."""
+        from PyQt6.QtGui import QPainter, QPainterPath, QLinearGradient, QColor
+        from PyQt6.QtCore import QRectF
+        pm = getattr(self, "_artist_pm", None)
+        if pm is None or pm.isNull():
+            return
+        ratio = self.devicePixelRatioF() or 1.0
+        w, h = max(self.card.width(), 200), self.card_image.height()
+        scaled = pm.scaled(int(w * ratio), int(h * ratio), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                           Qt.TransformationMode.SmoothTransformation)
+        x = max(0, (scaled.width() - int(w * ratio)) // 2)
+        y = max(0, (scaled.height() - int(h * ratio)) // 3)
+        crop = scaled.copy(x, y, int(w * ratio), int(h * ratio))
+        crop.setDevicePixelRatio(ratio)
+        out = QPixmap(int(w * ratio), int(h * ratio))
+        out.setDevicePixelRatio(ratio)
+        out.fill(Qt.GlobalColor.transparent)
+        p = QPainter(out)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        path = QPainterPath()
+        path.addRoundedRect(QRectF(0, 0, w, h + 12), 10, 10)          # only the top corners show as rounded
+        p.setClipPath(path)
+        p.drawPixmap(0, 0, crop)
+        g = QLinearGradient(0, 0, 0, h)
+        g.setColorAt(0, QColor(0, 0, 0, 150))
+        g.setColorAt(0.35, QColor(0, 0, 0, 0))
+        p.fillRect(QRectF(0, 0, w, h), g)
+        p.setPen(QColor("white"))
+        f = p.font()
+        f.setPixelSize(16)
+        f.setBold(True)
+        p.setFont(f)
+        p.drawText(QRectF(16, 12, w - 32, 24), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                   "About the artist")
+        p.end()
+        self.card_image.setPixmap(out)
         self.card_image.show()
+        self.card_heading.hide()                 # it's written on the photo instead
