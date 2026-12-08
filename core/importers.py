@@ -168,7 +168,7 @@ def parse_spotify_embed(html):
             "_token": token}
 
 
-LINK_HELP = "Paste a Spotify, Apple Music, Deezer, SoundCloud or Jamendo playlist or album link"
+LINK_HELP = "Paste a Spotify, Apple Music, Deezer, SoundCloud or Jamendo playlist or album link (or a Spotify profile link for all its public playlists)"
 DEEZER_API = "https://api.deezer.com"
 JAMENDO_API = "https://api.jamendo.com/v3.0"
 MAX_IMPORT = 2000
@@ -524,3 +524,63 @@ def read_playlist_file(path):
         if t:
             items.append(("track", t))
     return {"name": name, "items": items}
+
+
+# --- a whole Spotify profile: every public playlist on it ------------------------------------------------------
+# Paste a profile link (open.spotify.com/user/<name>) and every playlist that person has made public is imported,
+# one after another, the same way a single playlist link is. Nobody signs in: the only key used is the anonymous one
+# Spotify's own embed player hands to any visitor, and the only thing sent is the profile's name. Private playlists
+# can't be seen this way (on Spotify they're private too).
+PROFILE_RE = re.compile(r"open\.spotify\.com/(?:intl-[a-z-]+/)?user/([A-Za-z0-9._-]{1,64})", re.IGNORECASE)
+_PUBLIC_PLAYLIST = "37i9dQZF1DXcBWIGoYBM5M"          # any public playlist's embed page hands out the anonymous key
+
+
+def parse_profile_link(text):
+    m = PROFILE_RE.search(text or "")
+    return m.group(1) if m else None
+
+
+def _anonymous_token(net):
+    res = parse_spotify_embed(net.get_text(spotify_embed_url("playlist", _PUBLIC_PLAYLIST), ttl=600))
+    token = res.get("_token", "")
+    if not token:
+        raise ImportError_("Spotify didn't hand out its usual anonymous key, so the profile couldn't be read.")
+    return token
+
+
+def spotify_profile_playlists(net, text, opener=None):
+    """[{"id", "name", "cover_url", "songs"}] for the public playlists on a Spotify profile link (network)."""
+    user = parse_profile_link(text)
+    if not user:
+        raise ImportError_("That isn't a Spotify profile link (open.spotify.com/user/…).")
+    token = _anonymous_token(net)
+    from urllib.parse import quote
+    ways = (
+        # what Spotify's web player itself asks for a profile's playlists
+        (f"https://spclient.wg.spotify.com/user-profile-view/v3/profile/{quote(user)}/playlists"
+         "?offset=0&limit=200&market=from_token", "public_playlists"),
+        # the public Web API (often refused for this key; tried second)
+        (f"https://api.spotify.com/v1/users/{quote(user)}/playlists?limit=50", "items"),
+    )
+    last = None
+    for url, key in ways:
+        try:
+            body = _http(url, {"Authorization": "Bearer " + token, "Accept": "application/json"}, opener=opener,
+                         limit=4_000_000)
+            data = json.loads(body.decode("utf-8") if isinstance(body, bytes) else body)
+        except Exception as exc:
+            last = exc
+            continue
+        out = []
+        for p in (data.get(key) or []):
+            pid = p.get("id") or (p.get("uri") or "").split(":")[-1]
+            if not re.fullmatch(r"[A-Za-z0-9]{10,40}", pid or ""):
+                continue
+            images = p.get("images") or []
+            out.append({"id": pid, "name": p.get("name") or "Spotify playlist",
+                        "cover_url": p.get("image_url") or (images[0].get("url", "") if images else ""),
+                        "songs": int((p.get("tracks") or {}).get("total") or p.get("total_tracks") or 0)})
+        if out or key == "items":
+            return out
+    raise ImportError_("Spotify didn't share that profile's playlists"
+                       + (f" ({str(last)[:120]})" if last else "") + ". Paste the playlists' own links instead.")

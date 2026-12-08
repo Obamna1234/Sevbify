@@ -3902,6 +3902,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         if "sevbify://" in (text or "") or (text or "").lstrip().startswith("{"):
             return self.open_shared(text)                    # a shared Sevbify playlist / taste (no server, no lookup)
         from core import importers
+        if importers.parse_profile_link(text) and importers.parse_link(text) is None and not song_links.strip():
+            return self.import_spotify_profile(text)
         ids = importers.parse_track_links(song_links) or (importers.parse_track_links(text)
                                                           if importers.parse_link(text) is None else [])
         if importers.parse_link(text) is None and not ids:
@@ -3954,6 +3956,65 @@ class MainWindow(ShowsMixin, QMainWindow):
             timer.stop()
             self.show_status(f"⚠ Couldn't import: {err}", 12000)
         self.online_call(work, on_done=done, on_error=failed)
+
+    def import_spotify_profile(self, text):
+        """A Spotify profile link: every public playlist on it becomes a playlist here (asked first). Nobody signs
+        in; private playlists can't be seen this way."""
+        from core import importers
+        if not self.online_enabled:
+            self.show_status("⚠ Importing from a link needs Online features (Settings).", 8000)
+            return
+        self.show_status("Reading the profile's public playlists…", kind="info", timeout_ms=15000)
+
+        def listed(found):
+            if not found:
+                self.show_status("That profile has no public playlists to import.", kind="info", timeout_ms=8000)
+                return
+            have = {pl.name.casefold() for pl in self.playlists}
+            names = "\n".join(f"• {p['name']}" + (" (you have one with this name)" if p["name"].casefold() in have
+                                                   else "") for p in found[:15])
+            more = f"\n…and {len(found) - 15} more" if len(found) > 15 else ""
+            answer = QMessageBox.question(self, "Import a Spotify profile",
+                                          f"Import all {len(found)} public playlists from this profile?\n\n"
+                                          f"{names}{more}")
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            progress = {"done": 0}
+            timer = QTimer(self)
+            timer.timeout.connect(lambda: self.show_status(
+                f"Importing playlists… {progress['done']} of {len(found)}", kind="info", timeout_ms=3000))
+            timer.start(800)
+
+            def work():
+                out = []
+                for p in found:
+                    if getattr(self, "_shut_down", False):
+                        break
+                    try:
+                        out.append(importers.fetch_from_link(self.net, f"https://open.spotify.com/playlist/{p['id']}",
+                                                             spotify_full=self.user_data.spotify_full))
+                    except Exception:
+                        out.append(None)
+                    progress["done"] += 1
+                return out
+
+            def done(results):
+                timer.stop()
+                made = 0
+                for r in results:
+                    if r and r.get("tracks"):
+                        if self._create_imported_playlist(r["name"], [("track", t) for t in r["tracks"]],
+                                                          r.get("cover_url"), r.get("truncated"),
+                                                          origin="spotify") is not None:
+                            made += 1
+                skipped = len(found) - made
+                self.show_status(f"Imported {made} playlist{'s' if made != 1 else ''} from the profile"
+                                 + (f"; {skipped} couldn't be read." if skipped else "."), kind="info", timeout_ms=10000)
+
+            self.online_call(work, on_done=done, on_error=lambda e: (timer.stop(),
+                                                                     self.show_status(f"⚠ Couldn't import: {e}", 12000)))
+        self.online_call(importers.spotify_profile_playlists, self.net, text, on_done=listed,
+                         on_error=lambda e: self.show_status(f"⚠ Couldn't read that profile: {e}", 12000))
 
     # --- Your own music servers (Jellyfin, Nextcloud / WebDAV) ------------------------------------------------
     def _server_for_track(self, track):
