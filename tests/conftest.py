@@ -58,6 +58,7 @@ def no_ad_free_lookups(monkeypatch):
     from core import streamer
     monkeypatch.setattr(streamer, "_sc_search", lambda *a, **k: {})      # no real SoundCloud searches in tests
     monkeypatch.setattr(streamer, "_sc_api", lambda *a, **k: {})         # ...or SoundCloud playlist reads
+    monkeypatch.setattr(streamer, "_bandcamp_paused_until", 0.0)          # a refused Bandcamp never carries over
 
 
 @pytest.fixture(autouse=True)
