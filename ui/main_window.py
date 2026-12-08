@@ -1658,8 +1658,6 @@ class MainWindow(ShowsMixin, QMainWindow):
         act(v, "Browse", self.show_browse)
         act(v, "Podcasts", self.show_podcasts)
         act(v, "Audiobooks", self.show_audiobooks)
-        if self._radio_songs:
-            act(v, self._radio_name, self.show_radio_page)
         v.addSeparator()
         act(v, "Now playing view", lambda: self.toggle_right_panel("nowplaying"),
             checked=self.user_data.right_panel == "nowplaying")
@@ -1742,7 +1740,7 @@ class MainWindow(ShowsMixin, QMainWindow):
 
     def _add_speed_menu(self, menu):
         """Playback speed for podcasts and audiobooks (music always plays at normal speed), like Spotify's."""
-        sub = menu.addMenu(f"⏩  Playback speed ({self._speed_text(self.user_data.speed)})")
+        sub = menu.addMenu(f"⏩  Podcast and audiobook speed ({self._speed_text(self.user_data.speed)})")
         sub.setStyleSheet(MENU_STYLE)
         for r in self.SPEEDS:
             a = sub.addAction(self._speed_text(r))
@@ -1763,8 +1761,10 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.user_data.speed = max(0.5, min(3.0, float(rate)))
         self.schedule_save()
         self._apply_speed()
-        self.show_status(f"Podcasts and audiobooks play at {self._speed_text(self.user_data.speed)}", kind="info",
-                         timeout_ms=3000)
+        music = self.current_song is not None and not self._is_talk(self.current_song)
+        self.show_status(f"Podcasts and audiobooks play at {self._speed_text(self.user_data.speed)}"
+                         + (" (songs always play at normal speed, like on Spotify)" if music else ""),
+                         kind="info", timeout_ms=4000)
 
     def _apply_speed(self):
         try:

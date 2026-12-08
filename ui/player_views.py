@@ -211,14 +211,34 @@ class FullScreenView(QWidget):
         self.art = QPixmap()
         v = QVBoxLayout(self)
         v.setContentsMargins(48, 32, 48, 32)
-        top = QHBoxLayout()
+        # The top bar (what's playing + Exit) drops down when the mouse moves and slides away after a few still
+        # seconds, like Spotify's full screen.
+        self.topbar = QWidget()
+        self.topbar.setStyleSheet("background: transparent;")
+        top = QHBoxLayout(self.topbar)
+        top.setContentsMargins(0, 0, 0, 0)
         self.context = QLabel("")
         self.context.setStyleSheet("color: white; font-size: 14px; font-weight: 700; background: transparent;")
         top.addWidget(self.context)
         top.addStretch()
-        exit_btn = _round(icons.fullscreen(theme.TEXT, 22, exit_=True), "Exit full screen (Esc)", self.close, 44)
-        top.addWidget(exit_btn)
-        v.addLayout(top)
+        self.exit_btn = _round(icons.fullscreen(theme.TEXT, 22, exit_=True), "Exit full screen (Esc)", self.close, 44)
+        top.addWidget(self.exit_btn)
+        v.addWidget(self.topbar)
+        from PyQt6.QtWidgets import QGraphicsOpacityEffect
+        from PyQt6.QtCore import QVariantAnimation, QEasingCurve
+        self._bar_fx = QGraphicsOpacityEffect(self.topbar)
+        self._bar_fx.setOpacity(1.0)
+        self.topbar.setGraphicsEffect(self._bar_fx)
+        self._bar_shown = 1.0
+        self._bar_anim = QVariantAnimation(self)
+        self._bar_anim.setDuration(220)
+        self._bar_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._bar_anim.valueChanged.connect(self._set_bar)
+        self._bar_idle = QTimer(self)
+        self._bar_idle.setSingleShot(True)
+        self._bar_idle.setInterval(3000)
+        self._bar_idle.timeout.connect(lambda: self._show_bar(False))
+        self._bar_idle.start()
         v.addStretch()
         bottom = QHBoxLayout()
         bottom.setSpacing(28)
@@ -259,6 +279,43 @@ class FullScreenView(QWidget):
         self.timer.timeout.connect(self.refresh)
         self.timer.start(250)
         self.refresh()
+
+    def _set_bar(self, t):
+        """t = 1: the bar is down and visible; 0: slid up out of sight."""
+        t = float(t)
+        self._bar_shown = t
+        self._bar_fx.setOpacity(t)
+        m = self.layout().contentsMargins()
+        self.layout().setContentsMargins(m.left(), int(8 + 24 * t), m.right(), m.bottom())
+        self.exit_btn.setEnabled(t > 0.5)
+        if t < 0.05:
+            self.setCursor(Qt.CursorShape.BlankCursor)
+        else:
+            self.unsetCursor()
+
+    def _show_bar(self, show):
+        target = 1.0 if show else 0.0
+        if show:
+            self._bar_idle.start()
+        if abs(self._bar_shown - target) < 1e-3 or (self._bar_anim.state() == self._bar_anim.State.Running
+                                                     and self._bar_anim.endValue() == target):
+            return
+        self._bar_anim.stop()
+        self._bar_anim.setStartValue(self._bar_shown)
+        self._bar_anim.setEndValue(target)
+        self._bar_anim.start()
+
+    def showEvent(self, e):
+        from PyQt6.QtWidgets import QApplication
+        QApplication.instance().installEventFilter(self)
+        self._show_bar(True)
+        super().showEvent(e)
+
+    def eventFilter(self, obj, e):
+        from PyQt6.QtCore import QEvent
+        if e.type() in (QEvent.Type.MouseMove, QEvent.Type.HoverMove, QEvent.Type.MouseButtonPress) and self.isVisible():
+            self._show_bar(True)
+        return False
 
     def _new_frame(self, f):
         img = f.toImage() if f is not None and f.isValid() else None
@@ -334,6 +391,9 @@ class FullScreenView(QWidget):
 
     def closeEvent(self, e):
         self.timer.stop()
+        from PyQt6.QtWidgets import QApplication
+        QApplication.instance().removeEventFilter(self)
+        self.unsetCursor()
         if self.canvas_player is not None:
             self.canvas_player.stop()
         if getattr(self.win, "full_screen_view", None) is self:

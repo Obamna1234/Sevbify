@@ -365,3 +365,23 @@ def test_no_window_flashes_while_downloads_refresh_the_pages(window, qapp):
         wait_until(qapp, lambda: False, 0.6)
     watch.stop()
     assert watch.seen == []
+
+
+def test_full_screen_top_bar_drops_down_on_mouse_move_and_slides_away_when_still(window, qapp):
+    """Like Spotify: the Exit button sits in a top bar that hides after a few still seconds and comes back down
+    as soon as the mouse moves."""
+    from PyQt6.QtCore import QEvent, QPointF, Qt
+    from PyQt6.QtGui import QMouseEvent
+    window.open_full_screen()
+    fs = window.full_screen_view
+    fs._bar_idle.timeout.emit()                  # 3 still seconds
+    fs._bar_anim.setCurrentTime(fs._bar_anim.duration())
+    qapp.processEvents()
+    assert fs._bar_shown < 0.05 and not fs.exit_btn.isEnabled()
+    ev = QMouseEvent(QEvent.Type.MouseMove, QPointF(10, 10), QPointF(10, 10), Qt.MouseButton.NoButton,
+                     Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier)
+    fs.eventFilter(fs, ev)
+    fs._bar_anim.setCurrentTime(fs._bar_anim.duration())
+    qapp.processEvents()
+    assert fs._bar_shown > 0.95 and fs.exit_btn.isEnabled()
+    fs.close()
