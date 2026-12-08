@@ -82,3 +82,20 @@ def test_the_cover_in_the_right_panel_grows_with_the_panel(window):
         _settle(window)
         art = window.now_playing_panel.artwork
         assert abs(art.height() - art.width()) <= 1 and art.width() > width - 60
+
+
+def test_home_shows_playlists_when_every_song_streams(open_window, tmp_path):
+    """No music files at all, but playlists of streamed songs: Home shows them (it used to say "No music found
+    yet" and list the music folders)."""
+    from PyQt6.QtWidgets import QLabel
+    from ui.main_window import RemoteSong
+    empty = tmp_path / "music"
+    empty.mkdir()
+    w = open_window(audio_folder=str(empty), data_dir=str(tmp_path / "data"))
+    songs = [RemoteSong(t) for t in _recs()[:3]]
+    w.create_playlist("Death Metal", songs)
+    w.refresh_home()
+    _settle(w)
+    texts = [l.text() for l in w.home_scroll.widget().findChildren(QLabel)]
+    assert "No music found yet" not in texts
+    assert any("Death Metal" in t for t in texts) or w._home_quick.count() > 0

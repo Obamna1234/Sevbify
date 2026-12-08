@@ -2539,9 +2539,10 @@ class MainWindow(ShowsMixin, QMainWindow):
             self._relayout_home()
             return
 
-        if not self.songs:
-            # Laid out like Spotify's Settings ("Show songs from"): a bold heading, grey help text, then the
-            # folders in white.
+        if not self.songs and not self.playlists:
+            # Nothing at all yet (no music files and no playlists). Laid out like Spotify's Settings ("Show songs
+            # from"): a bold heading, grey help text, then the folders in white. With playlists (even if every song
+            # in them streams), Home shows them instead, like Spotify's.
             head = QLabel("No music found yet")
             head.setStyleSheet("color: #ffffff; font-size: 16px; font-weight: 700;")
             v.addWidget(head)
@@ -2576,7 +2577,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         quick = QGridLayout()
         quick.setSpacing(8)
         tiles = [(self.library_panel._special_songs, "Your Songs", self.show_library,
-                  lambda: self.play_song(self.songs[0], queue=self.songs, source="Your Songs"), "Your Songs")]
+                  lambda: self.play_song(self.songs[0], queue=self.songs, source="Your Songs"), "Your Songs")] \
+            if self.songs else []
         if self.user_data.save_for_later:
             tiles.append((self.library_panel._special_saved, "To download", self.show_saved,
                           lambda: self._play_saved(sorted(self.user_data.save_for_later)[0]), "Saved:"))
@@ -2600,7 +2602,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             shelf("Made for you", self._made_for_you_cards())
             shelf(self._country_title(), self._country_cards())
 
-        recent = [s for s in list(self.pq.recent)[:20] if not getattr(s, "is_remote", False)]
+        recent = list(self.pq.recent)[:20]              # streamed songs too: they play just the same
         rc = []
         for song in recent:
             c = Card(cover_thumb(song.album_cover_path, 160), song.title, song.artist)
