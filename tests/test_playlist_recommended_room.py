@@ -99,3 +99,24 @@ def test_home_shows_playlists_when_every_song_streams(open_window, tmp_path):
     texts = [l.text() for l in w.home_scroll.widget().findChildren(QLabel)]
     assert "No music found yet" not in texts
     assert any("Death Metal" in t for t in texts) or w._home_quick.count() > 0
+
+
+def test_find_more_under_a_playlist_adds_songs_with_one_click(window):
+    """Spotify's "Find more": a search under the playlist's songs, each result with an Add button."""
+    from PyQt6.QtWidgets import QPushButton
+    pl = window.create_playlist("Mix", [window.songs[0]])
+    window.show()
+    window.show_playlist(pl)
+    window._show_find_more(True)
+    assert window.pl_find_more.isVisible() and not window.pl_find_more_link.isVisible()
+    target = window.songs[1]
+    window.pl_find_input.setText(target.title)
+    window._run_find_more()
+    _settle(window)
+    adds = [b for b in window.pl_find_more.findChildren(QPushButton) if b.text() == "Add"]
+    assert adds
+    adds[0].click()
+    _settle(window)
+    assert len(pl.songs) == 2 and adds[0].text() == "Added"
+    window._show_find_more(False)
+    assert not window.pl_find_more.isVisible() and window.pl_find_input.text() == ""

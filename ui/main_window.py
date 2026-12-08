@@ -120,6 +120,15 @@ def draw_play_button(button_size: int = 48) -> QPixmap:
     return pixmap
 
 
+def _alive(widget):
+    """False once Qt has deleted the widget (a late reply for a row that's gone)."""
+    try:
+        from PyQt6 import sip
+        return not sip.isdeleted(widget)
+    except Exception:
+        return True
+
+
 class ScanThread(QThread):
     """Scans music folders in the background so the window never freezes."""
     scanned = pyqtSignal(list, list)  # songs, problems
@@ -5085,6 +5094,54 @@ class MainWindow(ShowsMixin, QMainWindow):
         tw.addWidget(self.pl_table)
         layout.addWidget(table_wrap)
 
+        # "Find more" (like Spotify's, under the songs): a search right here, each result with an Add button.
+        fm_row = QHBoxLayout()
+        fm_row.setContentsMargins(24, 0, 24, 0)
+        fm_row.addStretch()
+        self.pl_find_more_link = QPushButton("Find more")
+        self.pl_find_more_link.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.pl_find_more_link.setStyleSheet("QPushButton { color: #b3b3b3; background: transparent; border: none;"
+                                             " font-size: 14px; font-weight: 700; }"
+                                             " QPushButton:hover { color: white; text-decoration: underline; }")
+        self.pl_find_more_link.clicked.connect(lambda: self._show_find_more(True))
+        fm_row.addWidget(self.pl_find_more_link)
+        layout.addLayout(fm_row)
+        self.pl_find_more = QWidget()
+        fv = QVBoxLayout(self.pl_find_more)
+        fv.setContentsMargins(24, 12, 24, 8)
+        fv.setSpacing(10)
+        top = QHBoxLayout()
+        ft = QLabel("Let's find something for your playlist")
+        ft.setStyleSheet("color: white; font-size: 22px; font-weight: 800;")
+        top.addWidget(ft)
+        top.addStretch()
+        fclose = QPushButton("✕")
+        fclose.setToolTip("Close")
+        fclose.setCursor(Qt.CursorShape.PointingHandCursor)
+        fclose.setFixedSize(32, 32)
+        fclose.setStyleSheet("QPushButton { color: #b3b3b3; background: transparent; border: none; font-size: 18px; }"
+                             " QPushButton:hover { color: white; }")
+        fclose.clicked.connect(lambda: self._show_find_more(False))
+        top.addWidget(fclose)
+        fv.addLayout(top)
+        self.pl_find_input = QLineEdit()
+        self.pl_find_input.setPlaceholderText("Search for songs")
+        self.pl_find_input.setClearButtonEnabled(True)
+        self.pl_find_input.setFixedWidth(360)
+        self.pl_find_input.setStyleSheet("QLineEdit { background: #2a2a2a; color: white; border: none; border-radius: 4px;"
+                                         " padding: 8px 10px; font-size: 14px; }")
+        fv.addWidget(self.pl_find_input)
+        self.pl_find_results = QVBoxLayout()
+        self.pl_find_results.setSpacing(0)
+        fv.addLayout(self.pl_find_results)
+        self.pl_find_timer = QTimer(self)
+        self.pl_find_timer.setSingleShot(True)
+        self.pl_find_timer.setInterval(400)
+        self.pl_find_timer.timeout.connect(self._run_find_more)
+        self.pl_find_input.textChanged.connect(lambda _t: self.pl_find_timer.start())
+        self.pl_find_more.hide()
+        layout.addWidget(self.pl_find_more)
+
         # Recommended (like Spotify, under a playlist): songs like the ones in it; ⊕ adds one, ↻ shows others.
         self.pl_recs = QWidget()
         rv = QVBoxLayout(self.pl_recs)
@@ -5118,7 +5175,103 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.playlist_page.installEventFilter(self)
         self._make_playlist_sticky_bar()
 
+    def _show_find_more(self, show):
+        self.pl_find_more.setVisible(show)
+        self.pl_find_more_link.setVisible(not show)
+        if show:
+            self.pl_find_input.setFocus()
+            QTimer.singleShot(50, lambda: self.pl_scroll.ensureWidgetVisible(self.pl_find_input, 0, 120))
+        else:
+            self.pl_find_input.clear()
+            self._clear_find_more()
+
+    def _clear_find_more(self):
+        while self.pl_find_results.count():
+            w = self.pl_find_results.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+
+    def _run_find_more(self):
+        """Search for songs to add to the open playlist: your own music first, then the web (the same search as
+        the search page: songs play in full from Bandcamp, YouTube or SoundCloud)."""
+        q = self.pl_find_input.text().strip()
+        self._clear_find_more()
+        pl = self.open_playlist
+        if len(q) < 2 or pl is None:
+            return
+        words = q.casefold().split()
+        mine = [x for x in self.songs if all(w in f"{x.title} {x.artist} {x.album}".casefold() for w in words)][:5]
+        self._fill_find_more(pl, q, mine)
+        if not self.online_enabled:
+            return
+
+        def done(tracks):
+            if self.pl_find_input.text().strip() != q or self.open_playlist is not pl:
+                return
+            known = {x.key for x in mine}
+            web = [x for x in self.radio_items(self._allowed(tracks)) if x.key not in known][:15]
+            self._fill_find_more(pl, q, web, append=True)
+        self.online_call(self.online.search, q, 20, on_done=done, on_error=lambda _e: None, lane="songs")
+
+    def _fill_find_more(self, pl, q, songs, append=False):
+        if not append:
+            self._clear_find_more()
+        have = {x.key for x in pl.songs}
+        for song in songs:
+            row = QFrame()
+            row.setObjectName("findRow")
+            row.setStyleSheet("#findRow { border-radius: 4px; } #findRow:hover { background: rgba(255,255,255,0.07); }")
+            h = QHBoxLayout(row)
+            h.setContentsMargins(8, 6, 8, 6)
+            h.setSpacing(12)
+            art = QLabel()
+            art.setFixedSize(40, 40)
+            art.setStyleSheet("background: #333; border-radius: 3px;")
+            path = getattr(song, "album_cover_path", "") or ""
+            if path and os.path.isfile(path):
+                art.setPixmap(QPixmap(path).scaled(40, 40, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                                   Qt.TransformationMode.SmoothTransformation))
+            else:
+                url = getattr(getattr(song, "track", None), "cover_url", "") or ""
+                if url and self.online_enabled:
+                    self.online_call(self.net.get_image, url, lane="images",
+                                     on_done=lambda p, a=art: _alive(a) and a.setPixmap(QPixmap(p).scaled(
+                                         40, 40, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                         Qt.TransformationMode.SmoothTransformation)),
+                                     on_error=lambda _e: None)
+            h.addWidget(art)
+            text = QLabel(f"<span style='color:white; font-size:14px;'>{_html.escape(song.title)}</span><br>"
+                          f"<span style='color:#b3b3b3; font-size:13px;'>{_html.escape(song.artist)}</span>")
+            text.setTextFormat(Qt.TextFormat.RichText)
+            h.addWidget(text, 3)
+            album = QLabel(getattr(song, "album", "") or "")
+            album.setTextFormat(Qt.TextFormat.PlainText)
+            album.setStyleSheet("color: #b3b3b3; font-size: 13px;")
+            h.addWidget(album, 2)
+            add = QPushButton("Added" if song.key in have else "Add")
+            add.setEnabled(song.key not in have)
+            add.setFixedHeight(30)
+            add.setMinimumWidth(72)
+            add.setCursor(Qt.CursorShape.PointingHandCursor)
+            add.setStyleSheet("QPushButton { color: white; background: transparent; border: 1px solid #7c7c7c;"
+                              " border-radius: 15px; padding: 0 16px; font-weight: 700; }"
+                              " QPushButton:hover { border-color: white; }"
+                              " QPushButton:disabled { color: #7c7c7c; border-color: #3e3e3e; }")
+
+            def do_add(_c=False, s=song, b=add):
+                if self.add_to_playlist(pl, [s]):
+                    b.setText("Added")
+                    b.setEnabled(False)
+                    self.show_status(f"Added to {pl.name}", kind="info", timeout_ms=2500)
+                    self._show_playlist_songs()
+            add.clicked.connect(do_add)
+            h.addWidget(add)
+            row.mouseDoubleClickEvent = lambda e, s=song: self.play_song(s, queue=[s], source=f"Search: {q}")
+            self.pl_find_results.addWidget(row)
+
     def show_playlist(self, playlist):
+        if getattr(self, "open_playlist", None) is not playlist and hasattr(self, "pl_find_more"):
+            self._show_find_more(False)
         self.open_playlist = playlist
         self.refresh_playlist_page()
         self.stack.setCurrentWidget(self.playlist_page)
