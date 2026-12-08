@@ -26,14 +26,156 @@ def portable_dir():
     return os.path.join(app_folder(), FOLDER)
 
 
+def _owned(d):
+    return not hasattr(os, "getuid") or (not os.path.islink(d) and os.path.isdir(d) and os.stat(d).st_uid == os.getuid())
+
+
 def apply_at_start():
-    """Called first thing by app.py: use the portable folder when it exists."""
+    """Called first thing by app.py: use the portable folder when it exists, otherwise a folder you chose in
+    Settings (written down in the usual folder), otherwise the usual folder (AppData on Windows)."""
+    if os.environ.get("SEVBIFY_DATA_DIR"):
+        return False
     d = portable_dir()
-    owned = not hasattr(os, "getuid") or (not os.path.islink(d) and os.path.isdir(d) and os.stat(d).st_uid == os.getuid())
-    if not os.environ.get("SEVBIFY_DATA_DIR") and os.path.isdir(d) and owned:
-        os.environ["SEVBIFY_DATA_DIR"] = portable_dir()
+    if os.path.isdir(d) and _owned(d):
+        os.environ["SEVBIFY_DATA_DIR"] = d
+        return True
+    chosen = chosen_dir()
+    if chosen:
+        os.environ["SEVBIFY_DATA_DIR"] = chosen
         return True
     return False
+
+
+# --- a data folder of your own choosing (Settings → Storage → "Data folder") ---------------------------------
+# The usual folder keeps one small file saying where your data is now ("data-location.json"). Moving copies
+# everything across and checks the copy; the old folder is left as it was until you click "Remove old copy".
+POINTER = "data-location.json"
+
+
+def _usual_dir():
+    from core.storage import default_data_dir
+    saved = os.environ.pop("SEVBIFY_DATA_DIR", None)
+    try:
+        return default_data_dir()
+    finally:
+        if saved is not None:
+            os.environ["SEVBIFY_DATA_DIR"] = saved
+
+
+def _read_pointer():
+    import json
+    try:
+        with open(os.path.join(_usual_dir(), POINTER), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_pointer(data):
+    import json
+    usual = _usual_dir()
+    os.makedirs(usual, exist_ok=True)
+    path = os.path.join(usual, POINTER)
+    if not data:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+    os.replace(tmp, path)
+
+
+def chosen_dir():
+    """The folder you chose for your data, if it's still there (a USB stick that isn't plugged in: the usual one)."""
+    d = str(_read_pointer().get("data_dir") or "")
+    return d if d and os.path.isabs(d) and os.path.isdir(d) and _owned(d) else ""
+
+
+def previous_dir():
+    """The folder your data was copied from (kept as a backup until you remove it), or ""."""
+    d = str(_read_pointer().get("previous") or "")
+    return d if d and os.path.isdir(d) else ""
+
+
+def has_data(folder):
+    from core.storage import DATA_FILE_NAME
+    return os.path.isfile(os.path.join(folder, DATA_FILE_NAME))
+
+
+def _files(folder):
+    out = {}
+    for root, dirs, names in os.walk(folder):
+        dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(root, d))]
+        for n in names:
+            p = os.path.join(root, n)
+            if not os.path.islink(p) and not n.endswith((".part", ".tmp")):
+                out[os.path.relpath(p, folder)] = os.path.getsize(p)
+    return out
+
+
+def move_to(current_dir, new_dir, use_existing=False):
+    """Use `new_dir` for your data from the next start. Unless `use_existing` (that folder already has Sevbify data
+    you want to keep, e.g. from a USB stick), everything is copied there first and the copy is checked file by
+    file. Nothing is moved or deleted: the old folder stays as it was. Raises OSError if anything goes wrong."""
+    new_dir = os.path.abspath(new_dir)
+    cur = os.path.abspath(current_dir)
+    if os.path.normcase(new_dir) == os.path.normcase(cur):
+        raise OSError("That's the folder Sevbify is using already.")
+    if os.path.normcase(new_dir).startswith(os.path.normcase(cur) + os.sep):
+        raise OSError("Choose a folder outside Sevbify's current data folder.")
+    os.makedirs(new_dir, exist_ok=True)
+    probe = os.path.join(new_dir, ".sevbify-write-test")
+    with open(probe, "w") as f:
+        f.write("x")
+    os.remove(probe)
+    if not use_existing:
+        _copy(cur, new_dir)
+        want, got = _files(cur), _files(new_dir)
+        missing = [k for k, size in want.items() if got.get(k) != size and k != POINTER]
+        if missing:
+            raise OSError(f"{len(missing)} file(s) didn't copy properly (e.g. {missing[0]}), so nothing was changed.")
+    elif not has_data(new_dir):
+        raise OSError("That folder has no Sevbify data in it.")
+    usual = _usual_dir()
+    if os.path.normcase(new_dir) == os.path.normcase(os.path.abspath(usual)):
+        _write_pointer({"previous": cur})            # back to the usual folder
+    else:
+        _write_pointer({"data_dir": new_dir, "previous": cur})
+    return new_dir
+
+
+def remove_previous(current_dir):
+    """Delete the old copy left behind by a move (Settings → "Remove old copy"). Only a folder that is clearly an
+    old Sevbify data folder, never the one in use and never a drive's top folder."""
+    old = previous_dir()
+    if not old:
+        return False
+    old_abs, cur = os.path.abspath(old), os.path.abspath(current_dir)
+    if (os.path.normcase(old_abs) == os.path.normcase(cur) or os.path.dirname(old_abs) == old_abs
+            or not has_data(old_abs) or os.path.normcase(cur).startswith(os.path.normcase(old_abs) + os.sep)):
+        raise OSError("That folder can't be removed safely; delete it yourself if you're sure.")
+    keep_pointer = os.path.normcase(old_abs) == os.path.normcase(os.path.abspath(_usual_dir()))
+    if keep_pointer:
+        # The old copy is the usual folder, which also holds the note saying where your data is: empty it but keep
+        # the note.
+        for name in os.listdir(old_abs):
+            if name == POINTER:
+                continue
+            p = os.path.join(old_abs, name)
+            if os.path.isdir(p) and not os.path.islink(p):
+                shutil.rmtree(p)
+            else:
+                os.remove(p)
+    else:
+        shutil.rmtree(old_abs)
+    data = _read_pointer()
+    data.pop("previous", None)
+    _write_pointer(data)
+    return True
 
 
 def is_portable(current_dir):

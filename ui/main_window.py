@@ -549,6 +549,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.settings_page.add_folder_requested.connect(lambda: (self._choose_music_folder(), self.open_settings()))
         self.settings_page.remove_folder_requested.connect(lambda f: (self.remove_music_folder(f), self.open_settings()))
         self.settings_page.restart_requested.connect(self.restart_app)
+        self.settings_page.data_folder_change_requested.connect(self.change_data_folder)
+        self.settings_page.old_data_remove_requested.connect(self.remove_old_data_copy)
         self.settings_page.tour_requested.connect(lambda: self.show_feature_tour(again=True))
         self.settings_page.clear_cache_requested.connect(lambda: (self.net.clear_cache(), self._refresh_storage_sizes()))
         self.settings_page.open_folder_requested.connect(
@@ -7674,7 +7676,8 @@ class MainWindow(ShowsMixin, QMainWindow):
                     download_folder=self.user_data.download_folder or self._download_folder_preview(),
                     can_start_at_login=can_start_at_login(), can_make_shortcuts=shortcuts.can_create(),
                     portable=__import__("core.portable", fromlist=["x"]).is_portable(self.storage.data_dir),
-                    data_folder=self.storage.data_dir)
+                    data_folder=self.storage.data_dir,
+                    old_data_folder=__import__("core.portable", fromlist=["x"]).previous_dir())
         self.settings_page.build(self.user_data, info)
         self.stack.setCurrentWidget(self.settings_page)
         self._set_nav("settings")
@@ -7902,6 +7905,59 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.show_status(f"Saved {os.path.basename(path)}. Send that file along with what went wrong.",
                          kind="info", timeout_ms=8000)
         return path
+
+    def change_data_folder(self):
+        """Settings → Data folder → Change…: copy everything to a folder you choose (checked file by file) and use it
+        from the next start. Nothing is moved or deleted; the old copy stays until "Remove old copy"."""
+        from PyQt6.QtWidgets import QFileDialog
+        from core import portable
+        folder = QFileDialog.getExistingDirectory(self, "Choose where Sevbify keeps your data", self.storage.data_dir)
+        if not folder:
+            return False
+        use_existing = False
+        if portable.has_data(folder):
+            box = QMessageBox(self)
+            box.setWindowTitle("Sevbify")
+            box.setText("That folder already has Sevbify data in it (playlists and settings).")
+            box.setInformativeText("Use what's there, or replace it with your current data?")
+            use = box.addButton("Use what's there", QMessageBox.ButtonRole.AcceptRole)
+            replace = box.addButton("Replace it", QMessageBox.ButtonRole.DestructiveRole)
+            box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
+            box.exec()
+            if box.clickedButton() is use:
+                use_existing = True
+            elif box.clickedButton() is not replace:
+                return False
+        self.save_now()
+        try:
+            where = portable.move_to(self.storage.data_dir, folder, use_existing=use_existing)
+        except OSError as e:
+            QMessageBox.warning(self, "Sevbify", "Your data folder wasn't changed:\n" + str(e))
+            return False
+        answer = QMessageBox.question(self, "Sevbify", f"Sevbify will keep your data in:\n{where}\n\nRestart now to "
+                                      "start using it? The old copy stays where it was until you remove it in "
+                                      "Settings.")
+        if answer == QMessageBox.StandardButton.Yes:
+            self.restart_app()
+        return True
+
+    def remove_old_data_copy(self):
+        from core import portable
+        old = portable.previous_dir()
+        if not old:
+            return False
+        answer = QMessageBox.question(self, "Sevbify", f"Delete the old copy of your data in:\n{old}\n\nYour "
+                                      "playlists and settings in the folder Sevbify uses now aren't touched.")
+        if answer != QMessageBox.StandardButton.Yes:
+            return False
+        try:
+            portable.remove_previous(self.storage.data_dir)
+        except OSError as e:
+            QMessageBox.warning(self, "Sevbify", "The old copy wasn't removed:\n" + str(e))
+            return False
+        self.show_status("Old copy removed.", kind="info", timeout_ms=4000)
+        self.open_settings()
+        return True
 
     def set_portable(self, on):
         """Settings → "Keep my data next to the app": copy your data there (or back), used from the next start."""

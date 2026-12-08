@@ -59,6 +59,8 @@ class SettingsPage(QWidget):
     add_folder_requested = pyqtSignal()
     remove_folder_requested = pyqtSignal(str)
     restart_requested = pyqtSignal()
+    data_folder_change_requested = pyqtSignal()
+    old_data_remove_requested = pyqtSignal()
     clear_cache_requested = pyqtSignal()
     open_folder_requested = pyqtSignal(str)
     shortcuts_requested = pyqtSignal()
@@ -415,6 +417,15 @@ class SettingsPage(QWidget):
                                                 self.clear_cache_requested.emit,
                                                 "Cover art, artist info and search results kept for speed and for "
                                                 "offline use. They download again when needed.")
+        self.data_folder_label = self._value_row(
+            "Data folder", info.get("data_folder", ""), "Change…", self.data_folder_change_requested.emit,
+            "Where your playlists, settings and caches are kept. Choose another folder (another drive, a USB stick) "
+            "and everything is copied there and used from the next start. The old copy stays where it is until "
+            "you remove it.")
+        if info.get("old_data_folder"):
+            self._value_row("Old copy", info["old_data_folder"], "Remove old copy", self.old_data_remove_requested.emit,
+                            "Left behind when your data was copied to the folder above. Remove it once everything "
+                            "looks right.")
         self._toggle("portable", "Keep my data next to the app (portable)",
                      "Your playlists, settings and caches live in a \"Sevbify data\" folder next to Sevbify instead of "
                      "your user folder, e.g. to carry Sevbify on a USB stick. Your data is copied across and used from "
