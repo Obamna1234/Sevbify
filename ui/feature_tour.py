@@ -24,11 +24,94 @@ HERE = os.path.join(getattr(sys, "_MEIPASS", ""), "ui", "tour") if getattr(sys, 
     else os.path.join(os.path.dirname(os.path.abspath(__file__)), "tour")
 
 
+def _system():
+    return {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
+
+
+# The how-to video isn't packed into the app (it would make every download bigger). The first time someone clicks
+# "Watch the video", the full-HD video for their system is downloaded from Sevbify's GitHub (where the app itself
+# comes from) and kept. Its size and SHA-256 are written in ui/tour/howto.json, which ships with the app, so only
+# that exact file is ever played.
+VIDEO_HOST = "https://raw.githubusercontent.com/Obamna1234/Sevbify/"
+_data_dir = None
+
+
+def set_data_dir(folder):
+    global _data_dir
+    _data_dir = folder
+
+
+def video_info():
+    """{"url", "sha256", "bytes"} for this system's video, or None."""
+    import json
+    try:
+        with open(os.path.join(HERE, "howto.json"), encoding="utf-8") as f:
+            info = (json.load(f) or {}).get(_system())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(info, dict) or not str(info.get("url", "")).startswith(VIDEO_HOST) \
+            or len(str(info.get("sha256", ""))) != 64:
+        return None
+    return info
+
+
+def _cached_path():
+    return os.path.join(_data_dir, "tour", f"howto_{_system()}.mp4") if _data_dir else ""
+
+
 def video_path():
-    """The how-to video for this computer's system (only that one is packed with the app), or ""."""
-    name = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
-    path = os.path.join(HERE, f"howto_{name}.mp4")
-    return path if os.path.isfile(path) else ""
+    """The how-to video for this computer's system, if it's here (packed with a build from source, or downloaded
+    before), or ""."""
+    packed = os.path.join(HERE, f"howto_{_system()}.mp4")
+    if os.path.isfile(packed):
+        return packed
+    cached = _cached_path()
+    info = video_info()
+    if cached and os.path.isfile(cached) and info and os.path.getsize(cached) == int(info.get("bytes") or -1):
+        return cached
+    return ""
+
+
+def download_video(progress=None, should_stop=None):
+    """Download this system's how-to video into the data folder and check it against howto.json. Returns its path;
+    raises OSError (offline, or the file didn't match, in which case it's thrown away)."""
+    import hashlib
+    import urllib.request
+    info = video_info()
+    cached = _cached_path()
+    if not info or not cached:
+        raise OSError("The how-to video isn't available for this version.")
+    os.makedirs(os.path.dirname(cached), exist_ok=True)
+    tmp = cached + ".part"
+    want = int(info.get("bytes") or 0)
+    h = hashlib.sha256()
+    got = 0
+    req = urllib.request.Request(info["url"], headers={"User-Agent": "Sevbify"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r, open(tmp, "wb") as f:
+            while True:
+                if should_stop and should_stop():
+                    raise OSError("stopped")
+                chunk = r.read(256 * 1024)
+                if not chunk:
+                    break
+                got += len(chunk)
+                if want and got > want:
+                    raise OSError("The video was bigger than expected.")
+                h.update(chunk)
+                f.write(chunk)
+                if progress:
+                    progress(got, want)
+        if h.hexdigest() != info["sha256"].lower():
+            raise OSError("The downloaded video didn't match, so it was thrown away.")
+        os.replace(tmp, cached)
+    except Exception:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+    return cached
 
 # (picture, title, text). Short and practical: what it is and where to find it.
 PAGES = [
@@ -195,6 +278,86 @@ class WelcomeCard(QFrame):
 
 
 # --- the video, with controls drawn over it that fade away while it plays ---------------------------------------------
+class _VideoDownload(QWidget):
+    """Shown in the video's place until it's been downloaded: what it is, its size, and a Download button."""
+
+    def __init__(self, guide):
+        super().__init__()
+        from PyQt6.QtWidgets import QProgressBar
+        self.guide = guide
+        v = QVBoxLayout(self)
+        v.addStretch()
+        mb = (int((video_info() or {}).get("bytes") or 0) + 999_999) // 1_000_000
+        t = QLabel("Watch how Sevbify works in about two minutes.")
+        t.setStyleSheet("color: #ffffff; font-size: 18px; font-weight: 700; background: transparent;")
+        t.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        v.addWidget(t)
+        self.note = QLabel(f"The video is downloaded the first time ({mb} MB) and kept for next time.")
+        self.note.setStyleSheet("color: #b3b3b3; font-size: 14px; background: transparent;")
+        self.note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.note.setWordWrap(True)
+        v.addWidget(self.note)
+        self.bar = QProgressBar()
+        self.bar.setTextVisible(False)
+        self.bar.setFixedHeight(4)
+        self.bar.setStyleSheet("QProgressBar { background: #4d4d4d; border: none; border-radius: 2px; }"
+                               " QProgressBar::chunk { background: #1ed760; border-radius: 2px; }")
+        self.bar.hide()
+        v.addWidget(self.bar)
+        self.button = _button("Download the video", GREEN_PILL)
+        self.button.clicked.connect(self.start)
+        v.addWidget(self.button, alignment=Qt.AlignmentFlag.AlignCenter)
+        v.addStretch()
+        self._state = {"got": 0, "want": 0, "done": None, "error": None}
+
+    def play(self):            # the guide calls these on its video page
+        pass
+
+    def pause(self):
+        pass
+
+    def toggle(self):
+        pass
+
+    def stop(self):
+        pass
+
+    def start(self):
+        import threading
+        from PyQt6.QtCore import QTimer
+        self.button.setEnabled(False)
+        self.button.setText("Downloading…")
+        self.bar.setRange(0, 1000)
+        self.bar.setValue(0)
+        self.bar.show()
+        st = self._state
+
+        def work():
+            try:
+                st["done"] = download_video(progress=lambda g, w: st.update(got=g, want=w))
+            except Exception as e:
+                st["error"] = e
+        threading.Thread(target=work, daemon=True).start()
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start(150)
+
+    def _tick(self):
+        st = self._state
+        if st["want"]:
+            self.bar.setValue(int(1000 * st["got"] / st["want"]))
+        if st["done"]:
+            self._timer.stop()
+            self.guide._video_ready(st["done"])
+        elif st["error"] is not None:
+            self._timer.stop()
+            self.bar.hide()
+            self.button.setEnabled(True)
+            self.button.setText("Try again")
+            self.note.setText("Couldn't download the video (are you online?). The quick tour works without it.")
+            st["error"] = None
+
+
 class VideoView(QWidget):
     """Plays the how-to video into this widget (frames drawn here, so the controls can sit on top of the picture on
     every system). Click the picture to play or pause; move the mouse to see the controls."""
@@ -437,6 +600,10 @@ class FeatureTour(QFrame):
                 self.stack.addWidget(self.video)
             except Exception:
                 self.video = None
+        elif video_info() is not None:
+            # Not downloaded yet: a "Download the video" page in its place (fetched once, then kept).
+            self.video = _VideoDownload(self)
+            self.stack.addWidget(self.video)
         # the quick tour
         self.tour_page = QWidget()
         tv = QVBoxLayout(self.tour_page)
@@ -525,6 +692,19 @@ class FeatureTour(QFrame):
                 self.video.pause()
             self.stack.setCurrentWidget(self.tour_page)
             self.go(self.index)
+
+    def _video_ready(self, path):
+        """The video finished downloading: put the real player in place and start it."""
+        old = self.video
+        try:
+            self.video = VideoView(path, on_play=self._pause_music)
+        except Exception:
+            return
+        self.stack.addWidget(self.video)
+        if old is not None:
+            self.stack.removeWidget(old)
+            old.deleteLater()
+        self.set_mode("video")
 
     def _pause_music(self):
         """Your music pauses while the video plays, so the two don't play over each other."""

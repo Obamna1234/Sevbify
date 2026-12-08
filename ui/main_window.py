@@ -5884,7 +5884,8 @@ class MainWindow(ShowsMixin, QMainWindow):
     def show_feature_tour(self, again=False, mode="video"):
         """How to use Sevbify (ui/feature_tour.py). On the first start (app.py) a small welcome card in the corner
         offers it; once it's answered it doesn't come back. again=True (Settings / Help) opens the guide itself."""
-        from .feature_tour import FeatureTour, WelcomeCard
+        from .feature_tour import FeatureTour, WelcomeCard, set_data_dir
+        set_data_dir(self.storage.data_dir)          # where the how-to video is kept once it's downloaded
         if not again:
             if self.user_data.tour_seen:
                 return None

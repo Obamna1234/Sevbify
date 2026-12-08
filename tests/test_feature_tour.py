@@ -11,10 +11,39 @@ def test_every_page_has_its_picture_and_text():
         assert os.path.getsize(os.path.join(feature_tour.HERE, pic)) < 250_000      # small pictures: the app stays small
 
 
-def test_the_how_to_video_for_each_system_is_small_and_there():
+def test_the_how_to_video_is_downloaded_once_and_checked(tmp_path, monkeypatch):
+    """The video isn't packed into the app: it's fetched from Sevbify's GitHub the first time, kept, and only a
+    file with the size and SHA-256 written in howto.json is played."""
+    import hashlib
+    import io
+    import json
     for name in ("windows", "macos", "linux"):
-        path = os.path.join(feature_tour.HERE, f"howto_{name}.mp4")
-        assert os.path.isfile(path) and os.path.getsize(path) < 7_000_000, name
+        info = json.load(open(os.path.join(feature_tour.HERE, "howto.json")))[name]
+        assert info["url"].startswith(feature_tour.VIDEO_HOST) and len(info["sha256"]) == 64 and info["bytes"] > 0
+    data = b"pretend video" * 1000
+    fake = {"url": feature_tour.VIDEO_HOST + "abc/howto.mp4", "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest()}
+    monkeypatch.setattr(feature_tour, "video_info", lambda: fake)
+    monkeypatch.setattr(feature_tour, "HERE", str(tmp_path / "app"))
+    feature_tour.set_data_dir(str(tmp_path))
+
+    class _Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=0: _Resp(data))
+    assert feature_tour.video_path() == ""
+    path = feature_tour.download_video()
+    assert open(path, "rb").read() == data and feature_tour.video_path() == path
+    os.remove(path)
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=0: _Resp(b"tampered" * 1000))
+    import pytest
+    with pytest.raises(OSError):
+        feature_tour.download_video()
+    assert feature_tour.video_path() == "" and not os.listdir(os.path.dirname(path))
+    feature_tour.set_data_dir(None)
 
 
 def test_first_start_shows_only_a_small_welcome_card(window):
@@ -54,6 +83,11 @@ def test_the_guide_sits_inside_the_window_and_grows_with_it(window, qapp):
     if g.video is None:                                           # no Qt video player on this test computer
         assert g.mode == "tour" and not g.video_chip.isVisible()
         g.close_guide()
+        return
+    if isinstance(g.video, feature_tour._VideoDownload):          # not downloaded yet: the Download page
+        assert g.mode == "video" and g.stack.currentWidget() is g.video and g.video.button.isEnabled()
+        g.close_btn.click()
+        assert not g.isVisible()
         return
     assert g.mode == "video" and g.video_chip.isChecked() and g.stack.currentWidget() is g.video
     g.video.volume.setValue(30)

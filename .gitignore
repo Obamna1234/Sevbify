@@ -31,3 +31,6 @@ android/app/*.jks
 ios/Sevbify/*.lproj/
 # made only inside the Demo pictures workflow (tools/demo/patch_phone.py): never committed
 android/app/src/main/python/sevbify_demo/
+
+# The how-to videos live on the howto-videos branch (downloaded on first use; tools/howto_videos.py)
+ui/tour/howto_*.mp4
