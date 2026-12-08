@@ -113,6 +113,11 @@ class Deezer:
         local = fresh(find(f"{genre_name} {country_name}", 30))[:30] if country_name else []
         return {"featured": featured, "popular": popular, "moods": moods, "local": local}
 
+    def search_albums(self, query, limit=20):
+        """Albums matching a search (Spotify's search shows an Albums row)."""
+        data = self._get("/search/album", {"q": query, "limit": limit}, ttl=12 * 3600)
+        return [a for a in data.get("data", []) if isinstance(a, dict) and a.get("id")]
+
     def search_playlists(self, query, limit=5):
         """Public Deezer playlists matching a name (for mood mixes)."""
         data = self._get("/search/playlist", {"q": query, "limit": limit}, ttl=12 * 3600)

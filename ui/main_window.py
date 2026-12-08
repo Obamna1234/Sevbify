@@ -2903,8 +2903,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         chips.setSpacing(8)
         self.search_chip = "all"
         self.search_chips = {}
-        for key, label in (("all", "All"), ("songs", "Songs"), ("artists", "Artists"), ("podcasts", "Podcasts"),
-                           ("audiobooks", "Audiobooks")):
+        for key, label in (("all", "All"), ("songs", "Songs"), ("artists", "Artists"), ("albums", "Albums"),
+                           ("playlists", "Playlists"), ("podcasts", "Podcasts"), ("audiobooks", "Audiobooks")):
             b = QPushButton(label)
             b.setCheckable(True)
             b.setChecked(key == "all")
@@ -3012,6 +3012,13 @@ class MainWindow(ShowsMixin, QMainWindow):
         rl.addWidget(self.web_table)
         # "On SoundCloud": music that isn't in the catalogue above (e.g. taken down elsewhere, or only uploaded
         # there). Playing or downloading one uses exactly that SoundCloud track.
+        self.search_show_all = QPushButton("Show all songs")
+        self.search_show_all.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.search_show_all.setStyleSheet("QPushButton { color: #b3b3b3; background: transparent; border: none;"
+                                           " font-size: 14px; font-weight: 700; text-align: left; padding: 4px 16px; }"
+                                           " QPushButton:hover { color: white; text-decoration: underline; }")
+        self.search_show_all.clicked.connect(lambda: self.set_search_chip("songs"))
+        self.search_show_all.hide()
         self.sc_header = self._section_label("On SoundCloud")
         self.sc_header.hide()
         rl.addWidget(self.sc_header)
@@ -3024,6 +3031,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             lambda s, row, pos: self._show_song_menu(s, pos, queue=self.sc_table.songs_in_view(), source=src()))
         self.sc_table.hide()
         rl.addWidget(self.sc_table)
+        rl.addWidget(self.search_show_all)
         self.search_more = QVBoxLayout()              # Artists / Podcasts / Audiobooks shelves (filled per search)
         self.search_more_box = QWidget()
         self.search_more_box.setLayout(self.search_more)
@@ -3324,7 +3332,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             b.setChecked(k == key)
         self._apply_search_chip()
         q = self.search_input.text().strip()
-        if q and key in ("artists", "podcasts", "audiobooks"):
+        if q and key in ("artists", "albums", "playlists", "podcasts", "audiobooks"):
             self._search_extras(q)
 
     def _apply_search_chip(self):
@@ -3342,6 +3350,15 @@ class MainWindow(ShowsMixin, QMainWindow):
         has_sc = self.sc_table.rowCount() > 0
         self.sc_header.setVisible(songs_shown and has_sc)
         self.sc_table.setVisible(songs_shown and has_sc)
+        # Like Spotify's "All": a handful of songs, then Artists, Albums, Playlists and Podcasts; "Show all songs"
+        # (or the Songs chip) lists every song found.
+        short = chip == "all"
+        for table, keep in ((self.web_table, 8), (self.sc_table, 4)):
+            for r in range(table.rowCount()):
+                table.setRowHidden(r, short and r >= keep)
+            self._fit_table(table, keep if short else 50)
+        more = short and (self.web_table.rowCount() > 8 or self.sc_table.rowCount() > 4)
+        self.search_show_all.setVisible(more)
         self._render_search_more()
 
     def _update_top_result(self):
@@ -3411,13 +3428,16 @@ class MainWindow(ShowsMixin, QMainWindow):
         from core import podcasts as _pods, audiobooks as _books
         from .shows_controller import country_code
         chip = getattr(self, "search_chip", "all")
-        wanted = {"all": ("artists", "podcasts"), "artists": ("artists",), "podcasts": ("podcasts_full",),
+        wanted = {"all": ("artists", "albums", "playlists", "podcasts"), "artists": ("artists",),
+                  "albums": ("albums",), "playlists": ("playlists",), "podcasts": ("podcasts_full",),
                   "audiobooks": ("audiobooks",)}.get(chip, ())
         for kind in wanted:
             if kind in self._extra_results:
                 continue
             self._extra_results[kind] = None                      # asked
             fn = {"artists": lambda q=query: self.online.deezer.search_artists(q, 10),
+                  "albums": lambda q=query: self.online.deezer.search_albums(q, 20),
+                  "playlists": lambda q=query: self.online.deezer.search_playlists(q, 20),
                   "podcasts": lambda q=query: _pods.relevant(q, _pods.search(self.net, q, 10, country_code())),
                   # The Podcasts chip also looks for the show's own YouTube channel when Apple doesn't have it.
                   "podcasts_full": lambda q=query: _pods.search_with_youtube(self.net, q, 20, country_code()),
@@ -3438,7 +3458,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         self._clear_search_more()
         chip = getattr(self, "search_chip", "all")
         res = getattr(self, "_extra_results", {}) or {}
-        order = {"all": ("artists", "podcasts"), "artists": ("artists",), "podcasts": ("podcasts_full",),
+        order = {"all": ("artists", "albums", "playlists", "podcasts"), "artists": ("artists",),
+                 "albums": ("albums",), "playlists": ("playlists",), "podcasts": ("podcasts_full",),
                  "audiobooks": ("audiobooks",)}.get(chip, ())
         rows = 1 if chip == "all" else 0
         for kind in order:
@@ -3451,17 +3472,25 @@ class MainWindow(ShowsMixin, QMainWindow):
                 if chip != "all":
                     self.search_more.addWidget(self._muted_label(f"No {kind.replace('_full', '')} found."))
                 continue
-            title = {"artists": "Artists", "podcasts": "Podcasts", "podcasts_full": "Podcasts",
-                     "audiobooks": "Audiobooks"}[kind]
+            title = {"artists": "Artists", "albums": "Albums", "playlists": "Playlists", "podcasts": "Podcasts",
+                     "podcasts_full": "Podcasts", "audiobooks": "Audiobooks"}[kind]
             self.search_more.addWidget(self._section_label(title))
             if kind == "artists":
                 cards = [self._card(a.get("name", ""), "Artist", a.get("picture_xl") or a.get("picture_big") or "",
                                     lambda n=a.get("name", ""): self.go_to_artist(n), round_art=True) for a in items]
+            elif kind == "albums":
+                cards = [self._album_card(a) for a in items]
+            elif kind == "playlists":
+                cards = [self._card(p.get("title", ""), f"Playlist • {p.get('nb_tracks') or 0} songs",
+                                    p.get("picture_xl") or p.get("picture_big") or "",
+                                    lambda p=p: self.open_web_playlist(p)) for p in items]
             elif kind in ("podcasts", "podcasts_full"):
                 cards = self._show_cards(items)
             else:
                 cards = self._book_cards(items)
-            self.search_more.addWidget(CardGrid(cards, rows=rows))
+            # "All": one row per kind that scrolls sideways (like Spotify's); a chip: everything in a grid.
+            from .shows_page import Shelf
+            self.search_more.addWidget(Shelf(cards) if rows == 1 else CardGrid(cards, rows=rows))
 
     def _run_web_search(self):
         query = self.search_input.text().strip()
