@@ -156,6 +156,29 @@ struct SongsPage: View {
     @State private var askDownload = false
     @State private var recs: [Track] = []
     @State private var recsFor = -1
+    @State private var findOpen = false
+    @State private var findQuery = ""
+    @State private var found: [Track] = []
+    @State private var findTask: Task<Void, Never>?
+
+    /// "Find more": your own songs first, then the web (the same search as the Search tab).
+    private func runFind() {
+        findTask?.cancel()
+        let q = findQuery.trimmingCharacters(in: .whitespaces)
+        guard q.count >= 2 else { found = []; return }
+        findTask = Task {
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            if Task.isCancelled { return }
+            let opts: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
+            let mine = Array(lib.localSongs.filter { t in [t.title, t.artist, t.album].contains { $0.range(of: q, options: opts) != nil } }.prefix(5))
+            found = mine
+            guard lib.settings.online else { return }
+            let web = (try? await Bridge.tracks("search", [q, 20])) ?? []
+            if Task.isCancelled { return }
+            let known = Set(mine.map(\.matchKey))
+            found = mine + Array(web.filter { (lib.settings.explicitOk || !$0.explicit) && !known.contains($0.matchKey) }.prefix(15))
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -190,6 +213,36 @@ struct SongsPage: View {
                 if tracks.isEmpty {
                     Text(playlist != nil ? "Let's find something for your playlist: search for songs and use ••• ▸ Add to playlist."
                          : "Nothing here yet.").foregroundColor(C.dim).padding(16)
+                }
+                if let pl = playlist {
+                    // "Find more" (like Spotify's): a search under the songs, each result with an Add button.
+                    if !findOpen {
+                        HStack { Spacer(); Button("Find more") { findOpen = true }.foregroundColor(C.dim).font(.subheadline.bold()) }
+                            .padding(.horizontal, 16).padding(.top, 8)
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Let's find something for your playlist").font(.title3.bold())
+                                Spacer()
+                                Button { findOpen = false; findQuery = ""; found = [] } label: { Image(systemName: "xmark") }
+                                    .foregroundColor(C.dim).accessibilityLabel("Close")
+                            }
+                            TextField("Search for songs", text: $findQuery)
+                                .textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                                .onChange(of: findQuery) { _ in runFind() }
+                        }.padding(16)
+                        ForEach(found) { t in
+                            let inIt = pl.tracks.contains { $0.matchKey == t.matchKey }
+                            HStack(spacing: 0) {
+                                TrackRow(track: t) { player.play(t, in: [t], source: "Search: \(findQuery)") }
+                                Button(inIt ? "Added" : "Add") { lib.add([t], to: pl.id) }
+                                    .disabled(inIt).font(.subheadline.bold()).foregroundColor(inIt ? C.dim : C.text)
+                                    .padding(.horizontal, 14).padding(.vertical, 6)
+                                    .overlay(Capsule().stroke(inIt ? C.dim.opacity(0.4) : C.dim, lineWidth: 1))
+                                    .padding(.trailing, 12)
+                            }
+                        }
+                    }
                 }
                 if let pl = playlist, !recs.isEmpty {
                     // Recommended songs, like Spotify's: song radio from a few of this playlist's songs.

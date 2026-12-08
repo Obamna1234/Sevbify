@@ -7,6 +7,9 @@ struct SearchView: View {
     @State private var query = Smoke.initialQuery
     @State private var songs: [Track] = []
     @State private var artists: [[String: Any]] = []
+    @State private var albums: [[String: Any]] = []
+    @State private var playlists: [[String: Any]] = []
+    @State private var allSongs = false                    // "Show all songs" pressed
     @State private var genres: [[String: Any]] = []
     @State private var busy = false
     @State private var error = ""
@@ -70,8 +73,42 @@ struct SearchView: View {
                         }
                     }
                     if !songs.isEmpty {
+                        // Like Spotify: a few songs, then Albums and Playlists; "Show all songs" lists every one.
                         SectionTitle("Songs")
-                        ForEach(songs) { t in TrackRow(track: t) { player.play(t, in: songs, source: "Search: \(query)") } }
+                        ForEach(allSongs ? songs : Array(songs.prefix(8))) { t in
+                            TrackRow(track: t) { player.play(t, in: songs, source: "Search: \(query)") }
+                        }
+                        if !allSongs && songs.count > 8 {
+                            Button("Show all songs") { allSongs = true }
+                                .foregroundColor(C.text).font(.subheadline.bold()).padding(.horizontal, 16).padding(.vertical, 8)
+                        }
+                    }
+                    if !albums.isEmpty {
+                        SectionTitle("Albums")
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: 14) {
+                                ForEach(Array(albums.enumerated()), id: \.offset) { _, a in
+                                    let ref = AlbumRef(a)
+                                    Card(title: ref.title, subtitle: ref.artist, art: ref.cover) { nav.go(.album(ref)) }
+                                }
+                            }.padding(.horizontal, 16)
+                        }
+                    }
+                    if !playlists.isEmpty {
+                        SectionTitle("Playlists")
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: 14) {
+                                ForEach(Array(playlists.enumerated()), id: \.offset) { _, p in
+                                    let t = p["title"] as? String ?? ""
+                                    Card(title: t, subtitle: "\(p["nb_tracks"] as? Int ?? 0) songs", art: p["picture_xl"] as? String ?? "") {
+                                        Task {
+                                            let found = (try? await Bridge.tracks("playlist_tracks", [p["id"] as? Int ?? 0])) ?? []
+                                            if !found.isEmpty { nav.go(.songs(t, found)) }
+                                        }
+                                    }
+                                }
+                            }.padding(.horizontal, 16)
+                        }
                     }
                     if busy { ProgressView().frame(maxWidth: .infinity).padding(24) }
                     if !error.isEmpty { Text(error).foregroundColor(C.dim).padding(16) }
@@ -101,7 +138,8 @@ struct SearchView: View {
         searchTask?.cancel()
         let q = query.trimmingCharacters(in: .whitespaces)
         if q != better { better = ""; correctedFrom = "" }
-        guard !q.isEmpty, lib.settings.online else { songs = []; artists = []; return }
+        allSongs = false
+        guard !q.isEmpty, lib.settings.online else { songs = []; artists = []; albums = []; playlists = []; return }
         searchTask = Task {
             try? await Task.sleep(nanoseconds: 350_000_000)          // wait until typing pauses
             if Task.isCancelled { return }
@@ -114,6 +152,11 @@ struct SearchView: View {
                 songs = lib.settings.explicitOk ? foundSongs : foundSongs.filter { !$0.explicit }
                 artists = foundArtists
                 player.warmUp(songs)
+                async let al = Bridge.list("search_albums", [q, 20])
+                async let pl = Bridge.list("search_playlists", [q, 20])
+                albums = (try? await al) ?? []
+                playlists = (try? await pl) ?? []
+                if Task.isCancelled { return }
                 if lib.settings.source == "Bandcamp + YouTube" {
                     // Music that's only on SoundCloud joins the end of the songs (like the PC and Android).
                     let known = songs.map { [$0.artist, $0.title] }

@@ -252,8 +252,59 @@ fun PlaylistScreen(id: String) {
         recs = try { Bridge.tracks("recommend", json.toString(), 10).filter { Library.settings.explicitOk || !it.explicit } }
                catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
     }
+    // "Find more" (like Spotify's): a search under the songs, each result with an Add button.
+    var findOpen by remember(pl.id) { mutableStateOf(false) }
+    var findQ by remember(pl.id) { mutableStateOf("") }
+    var found by remember(pl.id) { mutableStateOf<List<Track>>(emptyList()) }
+    LaunchedEffect(findQ) {
+        val q = findQ.trim()
+        if (q.length < 2) { found = emptyList(); return@LaunchedEffect }
+        kotlinx.coroutines.delay(400)
+        val words = q.lowercase().split(" ").filter { it.isNotBlank() }
+        val mine = Library.localSongs.filter { t -> words.all { "${t.title} ${t.artist} ${t.album}".lowercase().contains(it) } }.take(5)
+        found = mine
+        if (!Library.settings.online) return@LaunchedEffect
+        val web = try { Bridge.tracks("search", q, 20).filter { Library.settings.explicitOk || !it.explicit } }
+                  catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
+        val known = mine.map { it.matchKey }.toSet()
+        if (findQ.trim() == q) found = mine + web.filter { it.matchKey !in known }.take(15)
+    }
     SongsPage(pl.name, subtitle, playlistCover(pl), pl.tracks.toList(), pl.name, onMore = { Nav.playlistMenu = pl }, playlist = pl,
               bottom = {
+                  item {
+                      if (!findOpen) {
+                          Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.End) {
+                              TextButton(onClick = { findOpen = true }) { Text(tr("Find more"), color = C.Sub) }
+                          }
+                      } else {
+                          Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                              Row(verticalAlignment = Alignment.CenterVertically) {
+                                  Text(tr("Let's find something for your playlist"), style = MaterialTheme.typography.titleMedium,
+                                       modifier = Modifier.weight(1f))
+                                  IconButton(onClick = { findOpen = false; findQ = "" }) {
+                                      Icon(Icons.Filled.Close, tr("Close"), tint = C.Sub)
+                                  }
+                              }
+                              androidx.compose.material3.OutlinedTextField(findQ, { findQ = it }, singleLine = true,
+                                  placeholder = { Text(tr("Search for songs"), color = C.Sub) },
+                                  modifier = Modifier.fillMaxWidth())
+                          }
+                      }
+                  }
+                  if (findOpen) {
+                      items(found.size) { i ->
+                          val t = found[i]
+                          val inIt = pl.tracks.any { it.matchKey == t.matchKey }
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              Box(Modifier.weight(1f)) {
+                                  TrackRow(t, onClick = { Player.play(t, listOf(t), "Search: $findQ") }, onMore = { Nav.songMenu = SongMenu(t) })
+                              }
+                              androidx.compose.material3.OutlinedButton(
+                                  onClick = { Library.add(pl, listOf(t)); Nav.say("Added to ${pl.name}") }, enabled = !inIt,
+                                  modifier = Modifier.padding(end = 12.dp)) { Text(if (inIt) tr("Added") else tr("Add")) }
+                          }
+                      }
+                  }
                   if (recs.isNotEmpty()) {
                       item {
                           Text("Recommended songs", style = MaterialTheme.typography.titleMedium,

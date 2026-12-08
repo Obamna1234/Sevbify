@@ -201,6 +201,18 @@ def search_artists(query, limit=10):
 
 
 @_call
+def search_albums(query, limit=20):
+    """Albums matching a search (Spotify's search has an Albums row)."""
+    return _state["music"].deezer.search_albums(query, int(limit))
+
+
+@_call
+def search_playlists(query, limit=20):
+    """Public playlists matching a search (Spotify's search has a Playlists row)."""
+    return _state["music"].deezer.search_playlists(query, int(limit))
+
+
+@_call
 def credits(artist, title):
     """Who wrote, produced and performed a song (MusicBrainz, the open music encyclopedia): [{"name", "roles"}]."""
     from core import credits as C

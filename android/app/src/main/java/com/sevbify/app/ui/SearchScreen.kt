@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -72,6 +73,8 @@ object SearchState {
     var chip by mutableStateOf("all")
     var web by mutableStateOf<List<Track>>(emptyList())
     var artists by mutableStateOf<List<JSONObject>>(emptyList())
+    var albums by mutableStateOf<List<JSONObject>>(emptyList())
+    var playlists by mutableStateOf<List<JSONObject>>(emptyList())
     var shows by mutableStateOf<List<Show>>(emptyList())
     var books by mutableStateOf<List<Show>>(emptyList())
     var note by mutableStateOf("")
@@ -98,6 +101,8 @@ fun SearchScreen() {
     var web by SearchState::web
     var artists by SearchState::artists
     var shows by SearchState::shows
+    var albums by SearchState::albums
+    var playlists by SearchState::playlists
     var books by SearchState::books
     var note by SearchState::note
     var genres by SearchState::genres
@@ -131,7 +136,8 @@ fun SearchScreen() {
         val key = "$chip|${query.trim()}"
         if (key == SearchState.doneKey) return@LaunchedEffect       // already showing this search's results
         SearchState.doneKey = ""
-        web = emptyList(); artists = emptyList(); shows = emptyList(); books = emptyList(); note = ""
+        web = emptyList(); artists = emptyList(); albums = emptyList(); playlists = emptyList(); shows = emptyList()
+        books = emptyList(); note = ""
         val q = query.trim()
         if (q.length < 2 || !Library.settings.online) return@LaunchedEffect
         delay(450)                                    // wait until typing pauses
@@ -150,6 +156,12 @@ fun SearchScreen() {
             }
             if (chip == "all" || chip == "artists") {
                 val a = Bridge.arr("search_artists", q, 10); artists = (0 until a.length()).map { a.getJSONObject(it) }
+            }
+            if (chip == "all" || chip == "albums") {
+                val a = Bridge.arr("search_albums", q, 20); albums = (0 until a.length()).map { a.getJSONObject(it) }
+            }
+            if (chip == "all" || chip == "playlists") {
+                val a = Bridge.arr("search_playlists", q, 20); playlists = (0 until a.length()).map { a.getJSONObject(it) }
             }
             if (chip == "all" || chip == "podcasts") {
                 val a = Bridge.arr("search_podcasts", q, "us", chip == "podcasts"); shows = (0 until a.length()).map { Show(a.getJSONObject(it)) }
@@ -287,7 +299,8 @@ fun SearchScreen() {
         if (query.isBlank()) return@LazyColumn            // the search page with nothing typed yet: just Recents
         item {
             LazyRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf("all" to tr("All"), "songs" to tr("Songs"), "artists" to tr("Artists"), "podcasts" to tr("Podcasts"),
+                items(listOf("all" to tr("All"), "songs" to tr("Songs"), "artists" to tr("Artists"), "albums" to tr("Albums"),
+                             "playlists" to tr("Playlists"), "podcasts" to tr("Podcasts"),
                              "audiobooks" to tr("Audiobooks"))) { (k, l) -> Chip(l, chip == k) { chip = k } }
             }
         }
@@ -323,10 +336,42 @@ fun SearchScreen() {
             }
         }
         if (web.isNotEmpty()) {
+            // Like Spotify's "All": a few songs, then Albums and Playlists; "Show all songs" (or Songs) lists them all.
+            val shown = if (chip == "all") web.take(8) else web
             item { SectionTitle(tr("Songs")) }
-            items(web) { t ->
+            items(shown) { t ->
                 TrackRow(t, onClick = { Player.play(t, web, "Search: $query") },
                          onMore = { Nav.songMenu = SongMenu(t, queue = web, source = "Search: $query") })
+            }
+            if (chip == "all" && web.size > shown.size) {
+                item {
+                    TextButton(onClick = { chip = "songs" }, modifier = Modifier.padding(start = 8.dp)) {
+                        Text(tr("Show all songs"), color = C.Text)
+                    }
+                }
+            }
+        }
+        if (albums.isNotEmpty()) {
+            item { SectionTitle(tr("Albums")) }
+            item {
+                LazyRow(Modifier.padding(start = 16.dp)) {
+                    items(albums) { a ->
+                        ShelfCard(a.optString("title"), a.optJSONObject("artist")?.optString("name") ?: "",
+                                  a.optString("cover_xl")) { openWebAlbum(a) }
+                    }
+                }
+            }
+        }
+        if (playlists.isNotEmpty()) {
+            item { SectionTitle(tr("Playlists")) }
+            item {
+                LazyRow(Modifier.padding(start = 16.dp)) {
+                    items(playlists) { p ->
+                        ShelfCard(p.optString("title"), "${p.optInt("nb_tracks")} songs", p.optString("picture_xl")) {
+                            openWebPlaylist(p)
+                        }
+                    }
+                }
             }
         }
         if (shows.isNotEmpty()) {
