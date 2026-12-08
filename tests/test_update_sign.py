@@ -104,9 +104,23 @@ def test_phones_and_32_bit_car_head_units_each_get_their_own_apk():
     class Net:
         def get_json(self, *a, **k):
             return [{"tag_name": "v9.9.9", "prerelease": True, "assets": [
-                {"name": "Sevbify-Android-32bit.apk", "browser_download_url": "https://x/a32.apk"},
+                {"name": "Sevbify-CarStereo-32bit.apk", "browser_download_url": "https://x/a32.apk"},
                 {"name": "Sevbify-Android.apk", "browser_download_url": "https://x/a.apk"},
                 {"name": "Sevbify-iOS.ipa", "browser_download_url": "https://x/i.ipa"}]}]
     assert updates.check_app(Net(), current="5.0.0-beta.1", plat="android")["url"] == "https://x/a.apk"
     assert updates.check_app(Net(), current="5.0.0-beta.1", plat="android32")["url"] == "https://x/a32.apk"
     assert updates.check_app(Net(), current="5.0.0-beta.1", plat="ios")["url"] == "https://x/i.ipa"
+
+
+def test_phones_still_on_beta_51_or_older_are_offered_the_usual_apk_not_the_32_bit_one():
+    """beta.51 and older take the first .apk of a release, and GitHub lists a release's files by name. So the 32-bit
+    app's name must sort after Sevbify-Android.apk, or every phone updating from an old version gets the 32-bit app."""
+    from core import sevby_engine
+    names = sorted(["Sevbify-Android.apk", "Sevbify-CarStereo-32bit.apk", "Sevbify-iOS.ipa", "Sevbify-Linux.tar.gz",
+                    "Sevbify-Mac.dmg", "Sevbify-macOS.zip", "Sevbify-update-signatures.json",
+                    "Sevbify-Windows-Setup.exe", "Sevbify-Windows.zip"])
+    rel = [{"tag_name": "v9.9.9", "prerelease": True, "html_url": "https://x",
+            "assets": [{"name": n, "browser_download_url": "https://x/" + n} for n in names]}]
+    assert sevby_engine.app_pick_release(rel, include_pre=True, plat="android")["url"].endswith("/Sevbify-Android.apk")
+    for plat in ("windows", "linux", "ios"):
+        assert not sevby_engine.app_pick_release(rel, include_pre=True, plat=plat)["url"].endswith(".apk")

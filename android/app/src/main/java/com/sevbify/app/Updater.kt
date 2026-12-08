@@ -34,7 +34,7 @@ object Updater {
         if (!manual && System.currentTimeMillis() - s.lastAppCheck < 24L * 3600 * 1000) return ""
         // A manual "Check for updates" skips the cache so a just-published release shows straight away.
         // betaUpdates = also offer pre-releases (Settings ▸ About and updates ▸ Beta updates).
-        // A 32-bit car head unit gets the 32-bit app (Sevbify-Android-32bit.apk); everything else the usual one.
+        // A 32-bit car head unit gets the 32-bit app (Sevbify-CarStereo-32bit.apk); everything else the usual one.
         val plat = if (Build.SUPPORTED_64_BIT_ABIS.isEmpty()) "android32" else "android"
         val r = Bridge.obj("check_updates", Library.coreVersion, plat, manual, s.betaUpdates)
         s.lastAppCheck = System.currentTimeMillis(); Library.changed()

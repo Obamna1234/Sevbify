@@ -407,12 +407,12 @@ jobs:
           mkdir -p car32
           if [ -f "$RUNNER_TEMP/debug-signed" ]; then
             cp android/app/build/outputs/apk/release/app-release.apk Sevbify-Android-debug-signed.apk
-            cp android/app/build/outputs/apk/release/app-car32-release.apk car32/Sevbify-Android-32bit-debug-signed.apk
+            cp android/app/build/outputs/apk/release/app-car32-release.apk car32/Sevbify-CarStereo-32bit-debug-signed.apk
             ls -la Sevbify-Android-debug-signed.apk car32
             exit 0
           fi
           cp android/app/build/outputs/apk/release/app-release.apk Sevbify-Android.apk
-          cp android/app/build/outputs/apk/release/app-car32-release.apk car32/Sevbify-Android-32bit.apk
+          cp android/app/build/outputs/apk/release/app-car32-release.apk car32/Sevbify-CarStereo-32bit.apk
           ls -la Sevbify-Android.apk car32
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -422,8 +422,8 @@ jobs:
       # The 32-bit car head-unit app: its own download (kept apart, so the emulator tests pick the usual APK).
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: Sevbify-Android-32bit
-          path: car32/Sevbify-Android-32bit*.apk
+          name: Sevbify-CarStereo-32bit
+          path: car32/Sevbify-CarStereo-32bit*.apk
           retention-days: 30
       # The throwaway-key APKs from the rotation test, for the install check on the emulator (not a release file).
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
