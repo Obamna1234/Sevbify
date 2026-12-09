@@ -347,12 +347,18 @@ def search_rows():
     """Further down a search, like Spotify's: Show all songs, then the Albums and Playlists rows; an album opens."""
     ui.tap("Search")
     time.sleep(1.5)
+    for _ in range(4):                                   # the tab remembers the last page opened in it (a podcast)
+        if has("What do you want to listen to?") or has("golden hour"):
+            break
+        ui.back()
     if not has("golden hour"):
         ui.tap("What do you want to listen to?", tries=2)
         time.sleep(1)
         ui.sh("input text golden%shour")
         time.sleep(6)
         ui.hide_keyboard()
+    ui.tap("All", tries=2)                               # the chip chosen last time (Podcasts) is remembered
+    time.sleep(3)
     for _ in range(6):
         if has("Summer Static (Deluxe)") and has("Neon Nights"):
             break
@@ -380,11 +386,11 @@ def find_more():
     if not ui.tap("Find more", tries=2):
         home()
         return
-    time.sleep(1)
+    shot("find_more_open", 1.5)                          # the page brings the search to the top by itself
     ui.tap("Search for songs", tries=2)
     time.sleep(1)
     ui.sh("input text low")
-    time.sleep(7)
+    shot("find_more_typing", 6)                          # with the keyboard up
     ui.hide_keyboard()
     shot("find_more", 2)
     if ui.tap("Add", tries=2):
