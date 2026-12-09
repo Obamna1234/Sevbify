@@ -1,17 +1,17 @@
 {
   "windows": {
-    "url": "https://raw.githubusercontent.com/Obamna1234/Sevbify/3e5f96f7bbea8532a796350699ea3c2068073e0c/howto_windows.mp4",
-    "bytes": 4379618,
-    "sha256": "fac1157c793c16dc3b90856de78c1f1e515855aaf082a7604919d6e3b6626d3f"
+    "url": "https://raw.githubusercontent.com/Obamna1234/Sevbify/b93de63752efc2fc41c87fd063a1379936029289/howto_windows.mp4",
+    "bytes": 13845278,
+    "sha256": "122248e5f40b678748537c5a1484e5feeb8ab1a3ea64e96c9e126277e7f63ce7"
   },
   "macos": {
-    "url": "https://raw.githubusercontent.com/Obamna1234/Sevbify/3e5f96f7bbea8532a796350699ea3c2068073e0c/howto_macos.mp4",
-    "bytes": 4377275,
-    "sha256": "a72b9101cdd35ae94e00460f3d114144fbc40a7a578ca077caf96a75ff30cf79"
+    "url": "https://raw.githubusercontent.com/Obamna1234/Sevbify/b93de63752efc2fc41c87fd063a1379936029289/howto_macos.mp4",
+    "bytes": 14143125,
+    "sha256": "39c6d13fd3cd5507258ecb90ae6e5ced7c1a6a5d13500049a878f8fbbbfea848"
   },
   "linux": {
-    "url": "https://raw.githubusercontent.com/Obamna1234/Sevbify/3e5f96f7bbea8532a796350699ea3c2068073e0c/howto_linux.mp4",
-    "bytes": 4379833,
-    "sha256": "3ef7d947da9db3e43d46d5fdcc3e56084d715b571f4c6080addeb1c70e066feb"
+    "url": "https://raw.githubusercontent.com/Obamna1234/Sevbify/b93de63752efc2fc41c87fd063a1379936029289/howto_linux.mp4",
+    "bytes": 14084798,
+    "sha256": "755ee6267c3dcd12affb724c915857728f134f22a3c9bf885e78880f3cffc6e5"
   }
 }
