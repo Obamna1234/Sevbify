@@ -393,26 +393,30 @@ def fetch_from_link(net, text, jamendo_client_id="", spotify_full=False):
     if link[0] == "spotify":
         res = parse_spotify_embed(net.get_text(spotify_embed_url(link[1], link[2]), ttl=600), allow_empty=True)
         token = res.pop("_token", "")
+        tried_whole = False
+        if spotify_full and link[1] == "playlist":
+            # "Read whole Spotify playlists" is on: read it from the first song the way Spotify's web player does.
+            # That is the only way that gives everything: the shared page stops after 100 songs, leaves out songs
+            # from the owner's own computer, and doesn't say how many songs there are. Anonymous, like the page.
+            tried_whole = True
+            try:
+                whole = fetch_spotify_full(link[2], token or _anonymous_token(net), 0)
+            except Exception:
+                whole = []
+            if whole and len(whole) >= len(res["tracks"]):
+                res["tracks"] = whole
+                res["truncated"] = len(whole) >= MAX_IMPORT
+                res["chosic_url"] = ""
+                return res
         if not res["tracks"]:
             # Nothing on the shared page (a playlist of its owner's own files): only the web player's way lists it.
-            if not spotify_full:
-                raise ImportError_(LOCAL_FILES_HELP)
-            try:
-                res["tracks"] = fetch_spotify_full(link[2], token or _anonymous_token(net), 0)
-            except ImportError_:
-                raise
-            except Exception:
-                res["tracks"] = []
-            if not res["tracks"]:
-                raise ImportError_("That Spotify link has no songs Sevbify can read.")
-            res["truncated"] = len(res["tracks"]) >= MAX_IMPORT
-            res["chosic_url"] = ""
-            return res
+            raise ImportError_("That Spotify link has no songs Sevbify can read." if spotify_full else LOCAL_FILES_HELP)
         if res["truncated"] and link[1] == "playlist":
-            # More than 100 songs: with "Read whole Spotify playlists" on, read the rest the way Spotify's web player
-            # does; else (or if that's refused) try the embed player's key on the public API (often refused). Both
-            # are anonymous. If neither works, the app offers Paste copied songs and Chosic.
-            ways = ([fetch_spotify_full] if spotify_full else []) + [lambda pid, tok, have: fetch_spotify_rest(net, pid, tok, have)]
+            # More than 100 songs and the whole-playlist way is off or was refused: try the embed player's key on
+            # the public API (often refused; anonymous too). If that fails, the app offers Paste copied songs and
+            # Chosic.
+            ways = (([] if tried_whole or not spotify_full else [fetch_spotify_full])
+                    + [lambda pid, tok, have: fetch_spotify_rest(net, pid, tok, have)])
             for way in ways:
                 try:
                     more = way(link[2], token, len(res["tracks"]))

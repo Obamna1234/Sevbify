@@ -194,6 +194,34 @@ def test_a_playlist_of_someones_own_files_imports_by_title_and_artist(monkeypatc
     assert [t.title for t in res["tracks"]] == ["Divider", "Carefree"] and res["name"] == "My files"
 
 
+def test_reading_whole_playlists_starts_from_the_first_song(monkeypatch):
+    """Setting on: the playlist is read the web player's way from song 1, because the shared page can hold fewer than
+    100 songs of a longer playlist (it leaves out the owner's own files) and never says how many there are."""
+    from core import importers
+    page = {"name": "Long", "cover_url": "c", "tracks": [OnlineTrack(title=f"S{n}", artist="A") for n in range(93)],
+            "owner": "", "truncated": False, "_token": "tok"}
+    monkeypatch.setattr(importers, "parse_spotify_embed", lambda html, **k: dict(page))
+    whole = [OnlineTrack(title=f"S{n}", artist="A") for n in range(245)]
+    asked = []
+    monkeypatch.setattr(importers, "fetch_spotify_full", lambda pid, tok, have, opener=None: asked.append(have) or whole)
+    monkeypatch.setattr(importers, "fetch_spotify_rest", lambda *a, **k: (_ for _ in ()).throw(AssertionError("not needed")))
+
+    class Net:
+        def get_text(self, url, ttl=0):
+            return ""
+    link = "https://open.spotify.com/playlist/37i9dQZF1DX5Ejj0EkURtP"
+    res = importers.fetch_from_link(Net(), link, spotify_full=True)
+    assert asked == [0] and len(res["tracks"]) == 245 and not res["truncated"] and res["cover_url"] == "c"
+    assert len(importers.fetch_from_link(Net(), link)["tracks"]) == 93 and asked == [0]      # off: the page only
+    # refused: what the page had is kept
+    monkeypatch.setattr(importers, "fetch_spotify_full", lambda *a, **k: (_ for _ in ()).throw(OSError("refused")))
+    assert len(importers.fetch_from_link(Net(), link, spotify_full=True)["tracks"]) == 93
+    # albums are never read that way
+    monkeypatch.setattr(importers, "fetch_spotify_full", lambda *a, **k: (_ for _ in ()).throw(AssertionError("album")))
+    assert len(importers.fetch_from_link(Net(), "https://open.spotify.com/album/37i9dQZF1DX5Ejj0EkURtP",
+                                         spotify_full=True)["tracks"]) == 93
+
+
 def test_an_empty_shared_page_is_still_refused_for_albums():
     import json as _j
     from core import importers
