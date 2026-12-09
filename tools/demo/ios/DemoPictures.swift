@@ -311,7 +311,6 @@ final class DemoPictures: XCTestCase {
         }
         step("search rows") {
             // Further down a search, like Spotify's: Show all songs, then the Albums and Playlists rows; an album opens.
-            for _ in 0..<2 where app.buttons["Play full song"].exists { tapMenu("Close", timeout: 3) }   // the preview card
             tab("Search")
             if find("Songs", timeout: 2) == nil {
                 let sf = app.searchFields.firstMatch

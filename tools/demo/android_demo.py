@@ -386,16 +386,7 @@ def find_more():
     if not ui.tap("Find more", tries=2):
         home()
         return
-<<<<<<< HEAD
-    time.sleep(1)
-    for _ in range(3):                                   # the search opens under the songs: bring it into view
-        if has("Search for songs"):
-            break
-        swipe_up()
-    shot("find_more_open", 1)
-=======
     shot("find_more_open", 1.5)                          # the page brings the search to the top by itself
->>>>>>> pc-polish
     ui.tap("Search for songs", tries=2)
     time.sleep(1)
     ui.sh("input text low")
