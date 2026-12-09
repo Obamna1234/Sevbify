@@ -69,6 +69,23 @@ def main():
                                 why.append(f"#{len(read)} {name}: {len(got or [])} songs")
                             except Exception as e3:
                                 why.append(f"#{len(read)} {name}: {type(e3).__name__}: {str(e3)[:100]}")
+                        try:                               # what Spotify's web player is given for it (kinds only)
+                            from collections import Counter as C2
+                            body = json.dumps({"variables": {"uri": f"spotify:playlist:{p['id']}", "offset": 0, "limit": 100},
+                                               "operationName": "fetchPlaylistContents",
+                                               "extensions": {"persistedQuery": {"version": 1,
+                                                                                 "sha256Hash": importers._playlist_query_id()}}}).encode()
+                            data = json.loads(importers._http(importers.PATHFINDER, {
+                                "Authorization": "Bearer " + token, "Content-Type": "application/json;charset=UTF-8",
+                                "App-Platform": "WebPlayer", "Accept": "application/json"}, body))
+                            content = (((data.get("data") or {}).get("playlistV2") or {}).get("content")) or {}
+                            items = content.get("items") or []
+                            kinds2 = C2(str(((i.get("itemV2") or {}).get("__typename"))) + "/" +
+                                        str((((i.get("itemV2") or {}).get("data") or {}).get("__typename"))) for i in items)
+                            why.append(f"#{len(read)} web player: total={content.get('totalCount')} items={len(items)} "
+                                       f"kinds={dict(kinds2)} playlist type={((data.get('data') or {}).get('playlistV2') or {}).get('__typename')}")
+                        except Exception as e4:
+                            why.append(f"#{len(read)} web player raw: {type(e4).__name__}: {str(e4)[:100]}")
                     except Exception as e2:
                         why.append(f"#{len(read)} page: {type(e2).__name__}: {str(e2)[:120]}")
                 else:
