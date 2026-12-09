@@ -82,7 +82,7 @@ check("Genre", deezer_genre)
 check("Wikipedia", wikipedia)
 check("Spotify profile (no sign-in)", spotify_profile)
 
-for extra in ("archive", "jamendo"):
+for extra in ("archive", "jamendo", "profiles"):
     mod_path = os.path.join(os.path.dirname(__file__), f"online_check_{extra}.py")
     if os.path.exists(mod_path):
         exec(open(mod_path, encoding="utf-8").read())
