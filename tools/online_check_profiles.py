@@ -4,6 +4,9 @@ import json as _json
 import re as _re
 import urllib.request as _rq
 
+net = globals().get("net")          # both set by online_check.py, which runs this file
+check = globals().get("check")
+
 
 def _shape(v, depth=0):
     if depth > 5:

@@ -82,6 +82,16 @@ def main():
                             items = content.get("items") or []
                             kinds2 = C2(str(((i.get("itemV2") or {}).get("__typename"))) + "/" +
                                         str((((i.get("itemV2") or {}).get("data") or {}).get("__typename"))) for i in items)
+                            def shape(v, depth=0):
+                                if isinstance(v, dict) and depth < 5:
+                                    return {k: shape(x, depth + 1) for k, x in list(v.items())[:25]}
+                                if isinstance(v, list):
+                                    return [shape(v[0], depth + 1)] if v else []
+                                return type(v).__name__
+                            if items:
+                                why.append(f"#{len(read)} first item shape: {json.dumps(shape(items[0]))[:900]}")
+                                uri = str((((items[0].get('itemV2') or {}).get('data') or {}).get('uri')) or '')
+                                why.append(f"#{len(read)} uri starts '{uri[:14]}' and has {uri.count(':')} colons")
                             why.append(f"#{len(read)} web player: total={content.get('totalCount')} items={len(items)} "
                                        f"kinds={dict(kinds2)} playlist type={((data.get('data') or {}).get('playlistV2') or {}).get('__typename')}")
                         except Exception as e4:
