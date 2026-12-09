@@ -42,14 +42,21 @@ fun ImportScreen(start: String) {
     var busy by remember { mutableStateOf(false) }
     var mergeAsk by remember { mutableStateOf<Triple<com.sevbify.app.Playlist, List<com.sevbify.app.Track>, List<com.sevbify.app.Track>>?>(null) }
     val scope = rememberCoroutineScope()
-    var profileAsk by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var profileAsk by remember { mutableStateOf<List<Triple<String, String, Int>>?>(null) }
     profileAsk?.let { found ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { profileAsk = null },
             title = { Text("Import ${found.size} playlist${if (found.size == 1) "" else "s"}?") },
-            text = { Text("Every public playlist on this profile becomes a playlist here:\n\n" +
-                          found.take(12).joinToString("\n") { "• " + it.second } +
-                          (if (found.size > 12) "\n…and ${found.size - 12} more" else "")) },
+            text = {
+                val long = found.count { it.third > 100 }
+                Text("Every public playlist on this profile becomes a playlist here:\n\n" +
+                     found.take(12).joinToString("\n") { "• " + it.second } +
+                     (if (found.size > 12) "\n…and ${found.size - 12} more" else "") +
+                     (if (long > 0 && !Library.settings.spotifyFull)
+                          "\n\n$long of them ${if (long == 1) "has" else "have"} more than 100 songs. Without signing in, " +
+                          "Spotify shares only the first 100 of each. To get every song, first turn on " +
+                          "Settings → Read whole Spotify playlists." else ""))
+            },
             confirmButton = { androidx.compose.material3.TextButton(onClick = {
                 profileAsk = null
                 busy = true
@@ -68,7 +75,10 @@ fun ImportScreen(start: String) {
                         Nav.back()
                         val failed = r.optInt("failed")
                         Nav.say("Imported ${lists.length()} playlists from the profile" +
-                                (if (failed > 0) "; $failed couldn't be read" else ""))
+                                (if (failed > 0) "; $failed couldn't be read" +
+                                    (if (Library.settings.spotifyFull) "" else
+                                     " (a playlist of its owner's own files needs Settings → Read whole Spotify playlists)")
+                                 else ""))
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         Nav.say("⚠ Couldn't import: ${e.message}")
@@ -130,7 +140,7 @@ fun ImportScreen(start: String) {
                         && !link.contains("/playlist/", ignoreCase = true) && songs.isBlank()) {
                         val found = Bridge.obj("list_profile", link).optJSONArray("playlists") ?: org.json.JSONArray()
                         if (found.length() == 0) { Nav.say("That profile has no public playlists to import"); return@launch }
-                        profileAsk = (0 until found.length()).map { found.getJSONObject(it).let { p -> p.optString("id") to p.optString("name") } }
+                        profileAsk = (0 until found.length()).map { found.getJSONObject(it).let { p -> Triple(p.optString("id"), p.optString("name"), p.optInt("songs")) } }
                         return@launch
                     }
                     val o = Bridge.obj("import_link", link, songs, Library.settings.jamendoId, Library.settings.spotifyFull,

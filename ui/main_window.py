@@ -4016,9 +4016,15 @@ class MainWindow(ShowsMixin, QMainWindow):
             names = "\n".join(f"• {p['name']}" + (" (you have one with this name)" if p["name"].casefold() in have
                                                    else "") for p in found[:15])
             more = f"\n…and {len(found) - 15} more" if len(found) > 15 else ""
+            long = sum(1 for p in found if int(p.get("songs") or 0) > 100)
+            note = ""
+            if long and not self.user_data.spotify_full:
+                note = (f"\n\n{long} of them {'has' if long == 1 else 'have'} more than 100 songs. Without signing in, "
+                        "Spotify shares only the first 100 of each. To get every song, first turn on "
+                        "Settings → Read whole Spotify playlists.")
             answer = QMessageBox.question(self, "Import a Spotify profile",
                                           f"Import all {len(found)} public playlists from this profile?\n\n"
-                                          f"{names}{more}")
+                                          f"{names}{more}{note}")
             if answer != QMessageBox.StandardButton.Yes:
                 return
             progress = {"done": 0}
@@ -4050,8 +4056,11 @@ class MainWindow(ShowsMixin, QMainWindow):
                                                           origin="spotify") is not None:
                             made += 1
                 skipped = len(found) - made
+                why = ("" if self.user_data.spotify_full else
+                       " (a playlist of its owner's own files needs Settings → Read whole Spotify playlists)")
                 self.show_status(f"Imported {made} playlist{'s' if made != 1 else ''} from the profile"
-                                 + (f"; {skipped} couldn't be read." if skipped else "."), kind="info", timeout_ms=10000)
+                                 + (f"; {skipped} couldn't be read{why}." if skipped else "."), kind="info",
+                                 timeout_ms=15000 if skipped else 10000)
 
             self.online_call(work, on_done=done, on_error=lambda e: (timer.stop(),
                                                                      self.show_status(f"⚠ Couldn't import: {e}", 12000)))
