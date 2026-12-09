@@ -120,3 +120,29 @@ def test_find_more_under_a_playlist_adds_songs_with_one_click(window):
     assert len(pl.songs) == 2 and adds[0].text() == "Added"
     window._show_find_more(False)
     assert not window.pl_find_more.isVisible() and window.pl_find_input.text() == ""
+
+
+def test_search_shows_albums_and_playlists_that_open(window, monkeypatch):
+    """Spotify's search: Albums and Playlists rows under the songs, and clicking one opens it (not just for show)."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtTest import QTest
+    from PyQt6.QtWidgets import QLabel
+    opened = []
+    monkeypatch.setattr(window, "open_web_playlist", lambda p: opened.append(("playlist", p["id"])))
+    monkeypatch.setattr(window, "open_web_album", lambda a: opened.append(("album", a["id"])), raising=False)
+    window.show()
+    window.search_chip = "all"
+    window._extra_query = "night"
+    window._extra_results = {
+        "albums": [{"id": 11, "title": "Night Garden", "artist": {"name": "Mira Sol"}, "cover_xl": ""}],
+        "playlists": [{"id": 22, "title": "Late Night Drive", "nb_tracks": 40, "picture_xl": ""}]}
+    window._render_search_more()
+    _settle(window)
+    holder = window.search_more.parentWidget()
+    texts = [l.text() for l in holder.findChildren(QLabel)]
+    assert "Albums" in texts and "Playlists" in texts
+    assert any("Night Garden" in t for t in texts) and any("Late Night Drive" in t for t in texts)
+    card = next(l for l in holder.findChildren(QLabel) if "Late Night Drive" in l.text()).parentWidget()
+    QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+    _settle(window)
+    assert ("playlist", 22) in opened
