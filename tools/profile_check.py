@@ -59,6 +59,16 @@ def main():
                         titled = sum(1 for r in rows if isinstance(r, dict) and (r.get("title") or r.get("name")))
                         why.append(f"#{len(read)} page: type={entity.get('type')} rows={len(rows)} kinds={dict(kinds)} "
                                    f"with a title={titled} keys={sorted(rows[0].keys()) if rows else sorted(entity.keys())}")
+                        why.append(f"#{len(read)} playable={entity.get('isPlayable')} reason={entity.get('playabilityReason')} "
+                                   f"format={entity.get('format')} duration={entity.get('duration')}")
+                        token = importers._anonymous_token(net)
+                        for name, way in (("web player's way", lambda: importers.fetch_spotify_full(p["id"], token, 0)),
+                                          ("public API", lambda: importers.fetch_spotify_rest(net, p["id"], token, 0))):
+                            try:
+                                got = way()
+                                why.append(f"#{len(read)} {name}: {len(got or [])} songs")
+                            except Exception as e3:
+                                why.append(f"#{len(read)} {name}: {type(e3).__name__}: {str(e3)[:100]}")
                     except Exception as e2:
                         why.append(f"#{len(read)} page: {type(e2).__name__}: {str(e2)[:120]}")
                 else:
