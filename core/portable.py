@@ -41,6 +41,10 @@ def apply_at_start():
         return True
     chosen = chosen_dir()
     if chosen:
+        try:
+            _check_downloaded_code(chosen)
+        except OSError:
+            pass
         os.environ["SEVBIFY_DATA_DIR"] = chosen
         return True
     return False
@@ -165,6 +169,34 @@ def _drop_downloaded_code(folder):
         shutil.rmtree(p)
 
 
+def _code_mark(folder):
+    """The checksum written next to the downloaded yt-dlp update in `folder` ("" if there is none)."""
+    try:
+        with open(os.path.join(folder, "yt-dlp-update", "yt-dlp.sha256"), encoding="ascii") as f:
+            mark = f.read().strip().lower()
+        return mark if len(mark) == 64 else ""
+    except (OSError, ValueError):
+        return ""
+
+
+def _check_downloaded_code(chosen):
+    """A folder you chose can travel (a USB stick, a shared drive) and be changed somewhere else. The downloaded
+    yt-dlp update in it is code, so it is only used while it is still the one this computer downloaded and checked
+    (its checksum is written down in the usual folder). Anything else is removed; Sevbify fetches it again itself."""
+    if os.path.lexists(os.path.join(chosen, "yt-dlp-update")):
+        known = str(_read_pointer().get("downloader") or "")
+        if not known or _code_mark(chosen) != known:
+            _drop_downloaded_code(chosen)
+
+
+def note_downloaded_code(data_dir):
+    """Called after Sevbify itself downloaded and checked a yt-dlp update into `data_dir` (core/updates.py)."""
+    data = _read_pointer()
+    if data.get("data_dir") and _same(str(data["data_dir"]), data_dir):
+        data["downloader"] = _code_mark(data_dir)
+        _write_pointer(data)
+
+
 def move_to(current_dir, new_dir, use_existing=False):
     """Use `new_dir` (see target_for) for your data from the next start. Unless `use_existing` (that folder already
     has Sevbify data you want to keep, e.g. from a USB stick), everything is copied there first and the copy is
@@ -201,7 +233,7 @@ def move_to(current_dir, new_dir, use_existing=False):
     if _same(new_dir, _usual_dir()):
         _write_pointer({"previous": cur})            # back to the usual folder
     else:
-        _write_pointer({"data_dir": new_dir, "previous": cur})
+        _write_pointer({"data_dir": new_dir, "previous": cur, "downloader": _code_mark(new_dir)})
     return new_dir
 
 
@@ -259,8 +291,8 @@ def _copy(src, dst):
     os.makedirs(dst, exist_ok=True)
     for name in os.listdir(src):
         s, d = os.path.join(src, name), os.path.join(dst, name)
-        if os.path.islink(s):
-            continue                # never copy what a shortcut points at
+        if os.path.islink(s) or name == MARKER:
+            continue                # never copy what a shortcut points at; "Sevbify made this folder" is never copied
         if os.path.isdir(s):
             shutil.copytree(s, d, dirs_exist_ok=True, symlinks=True)
         else:

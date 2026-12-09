@@ -27,6 +27,10 @@ def test_profile_links_are_recognised():
     assert importers.parse_profile_link("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M") is None
     # an old-style playlist link names a user too, but it is one playlist
     assert importers.parse_profile_link("https://open.spotify.com/user/someone/playlist/37i9dQZF1DXcBWIGoYBM5M") is None
+    assert importers.parse_link("https://open.spotify.com/user/someone/playlist/37i9dQZF1DXcBWIGoYBM5M") == (
+        "spotify", "playlist", "37i9dQZF1DXcBWIGoYBM5M")
+    assert importers.parse_link("spotify:user:someone:playlist:37i9dQZF1DXcBWIGoYBM5M")[2] == "37i9dQZF1DXcBWIGoYBM5M"
+    assert importers.parse_link("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=1")[1] == "playlist"
     # a name made only of dots would point somewhere else in the address
     for odd in ("..", ".", "..."):
         assert importers.parse_profile_link(f"https://open.spotify.com/user/{odd}") is None

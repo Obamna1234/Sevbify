@@ -17,7 +17,8 @@ import re
 
 from core.online.models import OnlineTrack
 
-SPOTIFY_RE = re.compile(r"(?:open\.spotify\.com/(?:intl-[a-z]{2}/)?(?:embed/)?|spotify:)(playlist|album)[/:]([A-Za-z0-9]{10,})")
+SPOTIFY_RE = re.compile(r"(?:open\.spotify\.com/(?:intl-[a-z]{2}/)?(?:embed/)?(?:user/[A-Za-z0-9._-]{1,64}/)?|spotify:(?:user:[A-Za-z0-9._-]{1,64}:)?)"
+                        r"(playlist|album)[/:]([A-Za-z0-9]{10,})")      # old links name the user first
 APPLE_RE = re.compile(r"https?://music\.apple\.com/\S+")
 DEEZER_RE = re.compile(r"(?:www\.)?deezer\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?(playlist|album)/(\d+)", re.I)
 SOUNDCLOUD_RE = re.compile(r"(?:https?://)?(?:www\.|m\.)?soundcloud\.com/([\w-]+)/sets/([\w-]+)", re.I)

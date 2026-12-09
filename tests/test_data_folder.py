@@ -112,3 +112,47 @@ def test_a_chosen_folder_cannot_bring_its_own_downloader_code(usual, tmp_path):
     (stick / "library.json").write_text("{}")
     portable.move_to(str(usual), str(stick), use_existing=True)
     assert not (stick / "yt-dlp-update").exists()
+
+
+def test_replacing_what_is_in_a_folder_of_yours_never_makes_it_sevbifys_to_delete(usual, tmp_path):
+    """The "Sevbify made this folder" note is never copied: a folder with your own files that takes a copy of the
+    data ("Replace it") still isn't one Sevbify may delete."""
+    made = tmp_path / "Made by Sevbify"
+    portable.move_to(str(usual), str(made))                                   # a fresh folder: marked
+    assert (made / portable.MARKER).exists()
+    mine = tmp_path / "Mine"
+    mine.mkdir()
+    (mine / "library.json").write_text('{"playlists": [9]}')                  # old Sevbify data beside…
+    (mine / "thesis.docx").write_text("mine")                                 # …your own file
+    assert portable.target_for(str(mine)) == str(mine)
+    portable.move_to(str(made), str(mine))                                    # "Replace it"
+    assert not (mine / portable.MARKER).exists()
+    third = tmp_path / "Third"
+    portable.move_to(str(mine), str(third))
+    assert not portable.can_remove_previous(str(third))
+    with pytest.raises(OSError):
+        portable.remove_previous(str(third))
+    assert (mine / "thesis.docx").read_text() == "mine"
+
+
+def test_downloader_code_in_a_chosen_folder_is_only_used_when_this_computer_checked_it(usual, tmp_path):
+    """A chosen folder can travel (USB stick). Its yt-dlp update runs as code, so at start it must still be the one
+    this computer downloaded and checked; anything changed elsewhere is removed (and fetched again later)."""
+    upd = usual / "yt-dlp-update"
+    upd.mkdir()
+    (upd / "yt-dlp").write_text("checked here")
+    (upd / "yt-dlp.sha256").write_text("a" * 64)
+    stick = tmp_path / "Stick"
+    portable.move_to(str(usual), str(stick))
+    assert portable.apply_at_start() and (stick / "yt-dlp-update" / "yt-dlp").exists()     # copied from here: kept
+    os.environ.pop("SEVBIFY_DATA_DIR", None)
+    (stick / "yt-dlp-update" / "yt-dlp").write_text("changed on another computer")
+    (stick / "yt-dlp-update" / "yt-dlp.sha256").write_text("b" * 64)
+    assert portable.apply_at_start() and not (stick / "yt-dlp-update").exists()
+    os.environ.pop("SEVBIFY_DATA_DIR", None)
+    # an update Sevbify downloads into the chosen folder itself is written down and kept
+    (stick / "yt-dlp-update").mkdir()
+    (stick / "yt-dlp-update" / "yt-dlp").write_text("new")
+    (stick / "yt-dlp-update" / "yt-dlp.sha256").write_text("c" * 64)
+    portable.note_downloaded_code(str(stick))
+    assert portable.apply_at_start() and (stick / "yt-dlp-update" / "yt-dlp").exists()

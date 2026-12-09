@@ -120,6 +120,12 @@ def download_video(progress=None, should_stop=None):
     with _download_lock:
         if os.path.isfile(cached) and _matches(cached, info):
             return cached                                  # another download finished while this one waited
+        for old in os.listdir(os.path.dirname(cached)):     # left over from a download that was stopped half-way
+            if old.startswith("howto.") and old.endswith(".part"):
+                try:
+                    os.remove(os.path.join(os.path.dirname(cached), old))
+                except OSError:
+                    pass
         return _download(info, cached, progress, should_stop, hashlib, urllib.request, tempfile)
 
 

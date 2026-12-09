@@ -94,6 +94,12 @@ def download_verified_ytdlp(tag, fetch=None, dest_dir=None):
                 except OSError:
                     pass
                 return False, f"Couldn't save the update ({err}). Close other copies of Sevbify and try again."
+    if not dest_dir:
+        try:                                     # a data folder you chose: write down which update this computer checked
+            from core import portable
+            portable.note_downloaded_code(os.path.dirname(folder))
+        except OSError:
+            pass
     return True, "ok"
 
 

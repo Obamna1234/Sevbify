@@ -35,7 +35,11 @@ def test_the_how_to_video_is_downloaded_once_and_checked(tmp_path, monkeypatch):
             return False
     monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=0: _Resp(data))
     assert feature_tour.video_path() == ""
+    os.makedirs(os.path.dirname(feature_tour._cached_path()), exist_ok=True)
+    left = os.path.join(os.path.dirname(feature_tour._cached_path()), "howto.abc123.part")
+    open(left, "wb").write(b"half a download from last time")
     path = feature_tour.download_video()
+    assert not os.path.exists(left)                           # a stopped download's leftovers are cleared
     assert open(path, "rb").read() == data and feature_tour.video_path() == path
     os.remove(path)
     monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=0: _Resp(b"tampered" * 1000))
