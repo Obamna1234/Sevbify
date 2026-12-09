@@ -1,0 +1,106 @@
+== first start
+picture first_notice
+tap 'Got it'
+picture welcome
+tap 'Quick tour'
+picture tour_1
+tap 'Next'
+picture tour_2
+tap 'Video'
+picture tour_video_start
+picture tour_video_playing
+tap 'Close'
+== playlists
+tap 'Create'
+menu 'Import a playlist'
+picture shared_link
+tap 'Import'
+picture playlist_saved
+tap 'Create'
+menu 'Import a playlist'
+tap 'Import'
+tap 'Create'
+menu 'Import a playlist'
+tap 'Import'
+== search
+picture search_a
+picture search_b
+== now playing
+tap 'Road Trip'
+picture nowplaying_a
+tap 'Play'
+picture playing_playlist
+picture nowplaying_b
+== saved
+!! couldn't find 'Add to Liked Songs'
+tap 'Saved in…'
+picture saved_b
+tap 'Done'
+== listen
+tap 'Next'
+tap 'Next'
+tap 'Next'
+tap 'Next'
+tap 'Next'
+tap 'Next'
+== discover
+picture home
+!! no Made for you yet
+== import
+tap 'Create'
+menu 'Import a playlist'
+!! no link field
+picture import_b
+== origins
+tap 'Settings'
+picture origins_setting
+picture origins_setting_on
+picture origins_a
+== offline
+tap 'Downloaded'
+picture offline_a
+tap 'Downloaded'
+== energy
+tap 'Chill Evenings'
+tap 'More'
+menu 'Sort by energy…'
+picture energy_a
+tap 'Create sorted playlist'
+picture energy_ask
+tap 'Measure now'
+picture energy_running
+picture energy_b
+== blend
+tap 'Create'
+!! no menu item 'Import a playlist'
+picture blend_b
+tap 'Create'
+picture create_sheet
+== podcast
+tap 'Podcasts'
+picture podcast_browse
+picture podcast_search
+tap 'The Quiet Hour'
+picture podcast_a
+tap 'Follow'
+picture podcast_followed
+picture podcast_b
+== search rows
+picture search_rows
+tap 'Summer Static (Deluxe)'
+picture search_album
+== find more
+picture find_more_library
+tap 'Road Trip'
+tap 'Find more'
+picture find_more
+tap 'Add'
+picture find_more_added
+== pair and profile
+tap 'Settings'
+picture pair_a
+picture profile_b
+== preview
+picture preview_menu
+!! couldn't find 'Preview (30 s)'
+done
