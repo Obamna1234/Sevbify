@@ -300,6 +300,12 @@ def podcast():
     ui.sh("input text the%squiet%shour")
     time.sleep(5)
     ui.hide_keyboard()
+    if not has("Podcasts"):                               # the row of chips is longer than the screen: slide it along
+        chips = [n for n in ui.nodes() if "Songs" in (n[0], n[1])]
+        chip = min(chips, key=lambda n: n[3]) if chips else None          # the chip is above the "Songs" heading
+        if chip:
+            ui.sh(f"input swipe 900 {chip[3]} 200 {chip[3]} 400")
+            time.sleep(1)
     ui.tap("Podcasts", tries=2)
     time.sleep(3)
     shot("podcast_search", 1)
