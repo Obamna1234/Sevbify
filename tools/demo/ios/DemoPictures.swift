@@ -302,13 +302,6 @@ final class DemoPictures: XCTestCase {
             snap("podcast_b")
         }
 
-        step("pair and profile") {
-            settings()
-            for _ in 0..<8 where find("Your computer", timeout: 1) == nil { app.swipeUp() }
-            snap("pair_a")
-            for _ in 0..<8 where find("Export profile…", timeout: 1) == nil { app.swipeUp() }
-            snap("profile_b")
-        }
         step("search rows") {
             // Further down a search, like Spotify's: Show all songs, then the Albums and Playlists rows; an album opens.
             tab("Search")
@@ -353,6 +346,13 @@ final class DemoPictures: XCTestCase {
             }
         }
 
+        step("pair and profile") {
+            settings()
+            for _ in 0..<8 where find("Your computer", timeout: 1) == nil { app.swipeUp() }
+            snap("pair_a")
+            for _ in 0..<8 where find("Export profile…", timeout: 1) == nil { app.swipeUp() }
+            snap("profile_b")
+        }
         step("preview") {
             tab("Search")
             let sf = app.searchFields.firstMatch

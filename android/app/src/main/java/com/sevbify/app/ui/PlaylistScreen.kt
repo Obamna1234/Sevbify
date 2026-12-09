@@ -102,10 +102,12 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
     androidx.activity.compose.BackHandler(enabled = selecting) { selecting = false; selection = emptySet() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     // Something opened further down the page (Find more): bring it to the top, so what it shows is in view.
+    val topRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // clear of the status bar
     LaunchedEffect(scrollToKey) {
         if (scrollToKey != null) {
             kotlinx.coroutines.delay(150)
-            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == scrollToKey }?.let { listState.animateScrollToItem(it.index) }
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == scrollToKey }
+                ?.let { listState.animateScrollToItem(it.index, -topRoom) }
         }
     }
     FastScrollBox(listState) {
