@@ -328,6 +328,12 @@ final class DemoPictures: XCTestCase {
             // Under a playlist's songs: Find more → search → Add.
             tab("Your Library")
             toRoot()
+            for _ in 0..<4 {                                   // the row can be under the mini player: bring it up
+                if let el = find("Road Trip", timeout: 1), el.isHittable, el.frame.maxY < app.frame.height * 0.78 { break }
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            snap("find_more_library", wait: 0.5)
             if tap("Road Trip") {
                 Thread.sleep(forTimeInterval: 2)
                 for _ in 0..<10 {
