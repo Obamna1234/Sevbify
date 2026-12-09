@@ -386,6 +386,7 @@ jobs:
           # The newest release people can see. Hidden (draft) releases are listed first for this job's token, and
           # there can be dozens of them, so every page is read, not just the first ten.
           TAG=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[]|select(.draft == false)|.tag_name' | sed -n 1p)
+          [ -n "$TAG" ] || { echo "::error title=Signing::no public release found to compare the keys with"; exit 1; }
           gh release download "$TAG" -R "$REPO" -p Sevbify-Android.apk -O /tmp/previous.apk
           OLD=$(cert --min-sdk-version 26 --max-sdk-version 27 artifacts/Sevbify-Android.apk)
           NEW=$(cert --min-sdk-version 28 artifacts/Sevbify-Android.apk)
