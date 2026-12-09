@@ -49,6 +49,18 @@ def main():
                 if attempt == 2:
                     failed += 1
                     read.append("failed")
+                    try:                                   # what kind of rows does Spotify's page hold? (kinds only)
+                        from collections import Counter
+                        html = net.get_text(importers.spotify_embed_url("playlist", p["id"]), ttl=0)
+                        m = importers.NEXT_DATA_RE.search(html or "")
+                        entity = json.loads(m.group(1))["props"]["pageProps"]["state"]["data"]["entity"]
+                        rows = entity.get("trackList") or []
+                        kinds = Counter(str(r.get("entityType")) for r in rows if isinstance(r, dict))
+                        titled = sum(1 for r in rows if isinstance(r, dict) and (r.get("title") or r.get("name")))
+                        why.append(f"#{len(read)} page: type={entity.get('type')} rows={len(rows)} kinds={dict(kinds)} "
+                                   f"with a title={titled} keys={sorted(rows[0].keys()) if rows else sorted(entity.keys())}")
+                    except Exception as e2:
+                        why.append(f"#{len(read)} page: {type(e2).__name__}: {str(e2)[:120]}")
                 else:
                     time.sleep(4)
     if why:
