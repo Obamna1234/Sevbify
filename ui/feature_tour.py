@@ -63,28 +63,21 @@ def video_info():
 
 
 MAX_VIDEO_BYTES = 60_000_000
-_checked = {}                                        # (path, size, modified) -> True once its SHA-256 matched
 _download_lock = threading.Lock()                    # one download at a time, even if the guide is reopened
 
 
 def _matches(path, info):
-    """True when the file at `path` is exactly the video howto.json describes (size and SHA-256)."""
+    """True when the file at `path` is exactly the video howto.json describes (size and SHA-256). Worked out from
+    the file's contents every time (a few hundredths of a second): nothing about the file is taken on trust."""
     import hashlib
     try:
-        st = os.stat(path)
-        if st.st_size != int(info["bytes"]):
+        if os.path.islink(path) or os.path.getsize(path) != int(info["bytes"]):
             return False
-        key = (path, st.st_size, st.st_mtime_ns)
-        if key not in _checked:
-            h = hashlib.sha256()
-            with open(path, "rb") as f:
-                for chunk in iter(lambda: f.read(1024 * 1024), b""):
-                    h.update(chunk)
-            if h.hexdigest() != str(info["sha256"]).lower():
-                return False
-            _checked.clear()
-            _checked[key] = True
-        return True
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(chunk)
+        return h.hexdigest() == str(info["sha256"]).lower()
     except (OSError, KeyError, ValueError):
         return False
 
