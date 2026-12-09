@@ -1,0 +1,102 @@
+tap 'Maybe later' at 996,1909
+screenshot android-journey/01_app_opens.png
+[journey] PASS     App opens: on screen: Settings, All, Music, Podcasts, Audiobooks, ♪, Your Songs, Popular right now, Dracula (with JENNIE), Tame Impala, All I Want for Christmas Is You, Mariah Carey, Choosin' Texas, Ella Langley, Welcome to Sevbify. Search for a song, make a playlist with Create (+), or import one from Spotify under Your Library. Songs on your phone show up in Your Songs., Home, Home, Search, Search, Your Library, Your Library, Create, Create
+tap 'Home' at 135,2241
+tap 'Search' at 405,2241
+!! couldn't find 'Clear'
+tap 'What do you want to listen to?' at 457,357
+tap first song 'Candlepower'
+!! couldn't find 'Play full songs'
+tap 'Home' at 135,2241
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Settings and privacy' at 339,1124
+tap 'About and updates' at 331,1778
+tap 'Home' at 135,2241
+screenshot android-journey/02_stream_a_song_bandcamp.png
+[journey] BLOCKED  Stream a song (Bandcamp): the website refused this cloud computer; never playing within 90 s (state=0, title=) | connected=true  playing=false  playWhenReady=false  state=IDLE  out=This phone&#10;18:53:01  full song not found: YouTube is blocking this connection for now (try again later or on another network)&#10;&#10;YouTube doesn't seem to be working with Sevbify right now. It may have changed something on its side; an update usually fixes this within days (Settings → About → Check for updates). Your own music files and downloa / Candlepower / Chris Zabriskie / Home / Search / Your Library / Create
+tap 'Home' at 135,2241
+tap 'Search' at 405,2241
+tap 'Clear' at 984,220
+!! couldn't find 'What do you want to listen to?'
+tap first song 'Monkeys Spinning Monkeys'
+!! couldn't find 'Play full songs'
+screenshot android-journey/03_stream_a_song_youtube.png
+[journey] PASS     Stream a song (YouTube): playing “Monkeys Spinning Monkeys, Kevin MacLeod, Monkeys Spinning Monkeys”, position moved 6008 ms in 6 s
+screenshot android-journey/04_pause_and_resume.png
+[journey] PASS     Pause and resume: paused: state=2, held=True; resumed: playing “Monkeys Spinning Monkeys, Kevin MacLeod, Monkeys Spinning Monkeys”, position moved 6122 ms in 4 s
+screenshot android-journey/05_next_song_from_another_app_car_bluetooth.png
+[journey] PASS     Next song from another app (car / Bluetooth): 'Monkeys Spinning Monkeys, Kevin MacLeod, Monkeys Spinning Monkeys' → 'Monkeys Spinning Monkeys, Kevin MacLeod, 25 Years (Volume 2)'; playing “Monkeys Spinning Monkeys, Kevin MacLeod, 25 Years (Volume 2)”, position moved 6009 ms in 5 s
+screenshot android-journey/06_data_used_while_streaming.png
+[journey] BLOCKED  Data used while streaming: the whole phone (all apps, so an upper bound): 513 MB per hour of listening (10.69 MB in 75 s; Spotify: 11-144 MB/h); paused: 0.0 MB/h; Play after a minute paused resumed it
+tap 'Home' at 135,2241
+tap 'Search' at 405,2241
+tap 'Clear' at 984,220
+!! couldn't find 'What do you want to listen to?'
+tap 'Preview (30 s)' at 292,761
+screenshot android-journey/07_preview_card.png
+tap 'Close' at 844,500
+screenshot android-journey/08_preview_a_song_30_s.png
+[journey] PASS     Preview a song (30 s): card shown, your song paused (state 2) and carried on after Close (state 3)
+tap 'Home' at 135,2241
+tap 'Add to Liked Songs' at 854,2100
+tap 'Saved in…' at 854,2100
+screenshot android-journey/09_saved_in.png
+tap 'Done' at 540,2233
+screenshot android-journey/10_saved_in_like_spotify_s.png
+[journey] PASS     Saved in (like Spotify's ✓): ⊕ saved it to Liked Songs; ✓ opened Saved in with Liked Songs ticked; Done closed it
+tap 'Home' at 135,2241
+tap 'Search' at 405,2241
+tap 'Clear' at 984,220
+!! couldn't find 'What do you want to listen to?'
+tap 'Add to playlist' at 293,624
+tap 'New playlist' at 273,2100
+tap 'Home' at 135,2241
+tap 'Search' at 405,2241
+tap 'Clear' at 984,220
+!! couldn't find 'What do you want to listen to?'
+tap 'Add to playlist' at 293,624
+tap 'My Playlist #2' at 340,2064
+tap 'Home' at 135,2241
+tap 'Search' at 405,2241
+tap 'Clear' at 984,220
+!! couldn't find 'What do you want to listen to?'
+tap 'Add to playlist' at 293,624
+tap 'My Playlist #2' at 340,2064
+tap 'Home' at 135,2241
+tap 'Your Library' at 675,2241
+tap 'My Playlist #2' at 371,1306
+tap 'More' at 210,1121
+tap 'Sort by energy…' at 309,962
+screenshot android-journey/11_sort_by_energy.png
+tap 'Create sorted playlist' at 540,2125
+tap 'Measure now' at 754,1484
+tap 'Your Library' at 675,2241
+tap 'Home' at 135,2241
+tap 'Your Library' at 675,2241
+screenshot android-journey/12_sort_by_energy_a_sorted_copy.png
+[journey] PASS     Sort by energy (a sorted copy): made “My Playlist #2 · Energetic to calm”; “My Playlist #2” is still in Your Library
+tap 'Home' at 135,2241
+open now playing via 'ATC Art'
+screenshot android-journey/13_canvas_cover_switch.png
+[journey] BLOCKED  Canvas / Cover switch: this song has no Canvas loop (no music video found within a minute)
+tap 'Home' at 135,2241
+tap 'Podcasts' at 589,231
+tap 'Play' at 969,740
+screenshot android-journey/14_play_a_podcast_episode.png
+[journey] PASS     Play a podcast episode: The Daily: playing “Inside the Freakout Over Encryption, The Daily, The Daily”, position moved 5958 ms in 6 s
+tap 'Home' at 135,2241
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Settings and privacy' at 339,1124
+tap 'Playback' at 234,948
+screenshot android-journey/15_open_settings.png
+[journey] PASS     Open Settings: Settings → Playback shown
+tap 'Home' at 135,2241
+tap 'Pair' at 821,1486
+screenshot android-journey/16_pair_receive_question.png
+tap 'Accept' at 773,1464
+screenshot android-journey/17_pair_with_a_computer_and_receive_a_song.png
+[journey] PASS     Pair with a computer and receive a song: paired as “sdk_gphone64_x86_64” over the network, received “CI tone.wav” in Music/Sevbify (no self-test line)
+screenshot android-journey/18_random_tapping_crash_test.png
+[journey] PASS     Random tapping (crash test): 3000 random taps, swipes and key presses, no crash or freeze
