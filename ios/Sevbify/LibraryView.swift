@@ -391,7 +391,7 @@ struct ImportView: View {
     @State private var mergeInto: Playlist?
     @State private var mergeAdd: [Track] = []
     @State private var mergeAll: [Track] = []
-    @State private var profileFound: [(id: String, name: String)] = []
+    @State private var profileFound: [(id: String, name: String, songs: Int)] = []
     @ObservedObject private var checker = ImportChecker.shared
 
     var body: some View {
@@ -423,7 +423,8 @@ struct ImportView: View {
             } message: {
                 Text("Every public playlist on this profile becomes a playlist here:\n\n"
                      + profileFound.prefix(12).map { "• " + $0.name }.joined(separator: "\n")
-                     + (profileFound.count > 12 ? "\n…and \(profileFound.count - 12) more" : ""))
+                     + (profileFound.count > 12 ? "\n…and \(profileFound.count - 12) more" : "")
+                     + profileLongNote)
             }
     }
 
@@ -509,8 +510,16 @@ struct ImportView: View {
         }
     }
 
+    /// Said in the question when some playlists are longer than Spotify shares without signing in.
+    private var profileLongNote: String {
+        let long = profileFound.filter { $0.songs > 100 }.count
+        if long == 0 || lib.settings.spotifyFull { return "" }
+        return "\n\n\(long) of them \(long == 1 ? "has" : "have") more than 100 songs. Without signing in, Spotify shares only "
+            + "the first 100 of each. To get every song, first turn on Settings → Read whole Spotify playlists."
+    }
+
     /// After you agreed: the listed playlists are imported, one after another.
-    private func importProfile(_ found: [(id: String, name: String)]) {
+    private func importProfile(_ found: [(id: String, name: String, songs: Int)]) {
         busy = true
         Task {
             do {
@@ -524,7 +533,8 @@ struct ImportView: View {
                     lib.update(pl.id) { $0.coverUrl = cover.hasPrefix("https://") ? cover : "" }
                 }
                 let failed = r["failed"] as? Int ?? 0
-                player.status = "Imported \(lists.count) playlists from the profile" + (failed > 0 ? "; \(failed) couldn't be read" : "")
+                let why = lib.settings.spotifyFull ? "" : " (a playlist of its owner's own files needs Settings → Read whole Spotify playlists)"
+                player.status = "Imported \(lists.count) playlists from the profile" + (failed > 0 ? "; \(failed) couldn't be read\(why)" : "")
                 nav.library = NavigationPath()
                 nav.tab = .library
             } catch {
@@ -544,9 +554,9 @@ struct ImportView: View {
                    link.range(of: "/playlist/", options: .caseInsensitive) == nil,
                    songs.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     let r = try await Bridge.object("list_profile", [link])
-                    let found = (r["playlists"] as? [[String: Any]] ?? []).compactMap { p -> (id: String, name: String)? in
+                    let found = (r["playlists"] as? [[String: Any]] ?? []).compactMap { p -> (id: String, name: String, songs: Int)? in
                         guard let id = p["id"] as? String else { return nil }
-                        return (id, p["name"] as? String ?? "Spotify playlist")
+                        return (id, p["name"] as? String ?? "Spotify playlist", p["songs"] as? Int ?? 0)
                     }
                     busy = false
                     if found.isEmpty { player.status = "That profile has no public playlists to import"; return }

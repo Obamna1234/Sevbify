@@ -1,4 +1,6 @@
 """Imported files are checked song by song: found ones get their details, typos get a "Did you mean"."""
+import pytest
+
 from core import import_check as C
 from core.online.models import OnlineTrack
 from core.online.net import NetClient
@@ -145,7 +147,7 @@ def test_option_b_is_off_by_default_and_falls_back(monkeypatch):
     from core.storage import UserData
     assert UserData().spotify_full is False
     embed = {"name": "Big", "cover_url": "", "tracks": [object()] * 100, "owner": "", "truncated": True, "_token": "tok"}
-    monkeypatch.setattr(importers, "parse_spotify_embed", lambda html: dict(embed))
+    monkeypatch.setattr(importers, "parse_spotify_embed", lambda html, **k: dict(embed))
     used = []
     monkeypatch.setattr(importers, "fetch_spotify_full", lambda *a, **k: used.append("B") or (_ for _ in ()).throw(OSError("no")))
     monkeypatch.setattr(importers, "fetch_spotify_rest", lambda *a, **k: used.append("rest") or [])
@@ -158,3 +160,48 @@ def test_option_b_is_off_by_default_and_falls_back(monkeypatch):
     used.clear()
     res = importers.fetch_from_link(Net(), "https://open.spotify.com/playlist/37i9dQZF1DX5Ejj0EkURtP", spotify_full=True)
     assert used == ["B", "rest"] and res["chosic_url"]                           # refused: falls back, then Chosic
+
+
+def test_a_playlist_of_someones_own_files_imports_by_title_and_artist(monkeypatch):
+    """Songs the playlist's owner added from their own computer ("local files"): Spotify's shared page lists none
+    of them, but the web player is told what each is called, which is all Sevbify needs to find the song."""
+    from core import importers
+    local = [{"itemV2": {"__typename": "LocalTrackResponseWrapper", "data": {
+        "__typename": "LocalTrack", "name": "Divider", "artistName": "Chris Zabriskie", "albumName": "Divider",
+        "localTrackDuration": {"totalMilliseconds": 231000}, "uri": "spotify:local:Chris+Zabriskie:Divider:Divider:231"}}},
+        {"itemV2": {"data": {"__typename": "LocalTrack", "name": "Kevin MacLeod - Carefree", "artistName": "",
+                             "albumName": "", "localTrackDuration": {"totalMilliseconds": 0}, "uri": "spotify:local:::x:0"}}}]
+    got = importers.parse_pathfinder_items(local)
+    assert [(t.artist, t.title, t.duration_ms) for t in got] == [("Chris Zabriskie", "Divider", 231000),
+                                                                 ("Kevin MacLeod", "Carefree", 0)]
+    assert all(t.page_url == "" and t.source == "spotify" for t in got)
+
+    empty = {"name": "My files", "cover_url": "", "tracks": [], "owner": "", "truncated": False, "_token": "tok"}
+    monkeypatch.setattr(importers, "parse_spotify_embed", lambda html, **k: dict(empty))
+    used = []
+    monkeypatch.setattr(importers, "fetch_spotify_full",
+                        lambda pid, token, have, opener=None: used.append((pid, token, have)) or got)
+
+    class Net:
+        def get_text(self, url, ttl=0):
+            return ""
+    link = "https://open.spotify.com/playlist/37i9dQZF1DX5Ejj0EkURtP"
+    with pytest.raises(importers.ImportError_) as said:                         # setting off: never read that way,
+        importers.fetch_from_link(Net(), link)                                 # and the message says what to do
+    assert used == [] and "Read whole Spotify playlists" in str(said.value)
+    res = importers.fetch_from_link(Net(), link, spotify_full=True)
+    assert used == [("37i9dQZF1DX5Ejj0EkURtP", "tok", 0)]                        # from the first song
+    assert [t.title for t in res["tracks"]] == ["Divider", "Carefree"] and res["name"] == "My files"
+
+
+def test_an_empty_shared_page_is_still_refused_for_albums():
+    import json as _j
+    from core import importers
+    page = ('<script id="__NEXT_DATA__" type="application/json">' + _j.dumps({"props": {"pageProps": {"state": {"data": {
+        "entity": {"type": "album", "name": "Nothing", "trackList": []}}}}}}) + "</script>")
+    with pytest.raises(importers.ImportError_):
+        importers.parse_spotify_embed(page, allow_empty=True)
+    pl = page.replace('"type": "album"', '"type": "playlist"')
+    assert importers.parse_spotify_embed(pl, allow_empty=True)["tracks"] == []
+    with pytest.raises(importers.ImportError_):
+        importers.parse_spotify_embed(pl)

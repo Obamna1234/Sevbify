@@ -129,8 +129,14 @@ def spotify_embed_url(kind, item_id):
     return f"https://open.spotify.com/embed/{kind}/{item_id}"
 
 
-def parse_spotify_embed(html):
-    """Name, cover and songs from a Spotify embed page. Raises ImportError_ when the page has no list."""
+LOCAL_FILES_HELP = ("Spotify's shared page lists no songs for this playlist. That happens when it only holds songs from "
+                    "its owner's own computer (\"local files\"). Turn on Settings → Read whole Spotify playlists and "
+                    "import again: Sevbify then reads their titles and finds the songs itself.")
+
+
+def parse_spotify_embed(html, allow_empty=False):
+    """Name, cover and songs from a Spotify embed page. Raises ImportError_ when the page has no list (with
+    allow_empty, a playlist page with no songs comes back with an empty list and its key instead)."""
     m = NEXT_DATA_RE.search(html or "")
     if not m:
         raise ImportError_("Spotify's page didn't contain a song list (the link may be private, or Spotify "
@@ -158,7 +164,7 @@ def parse_spotify_embed(html):
                                   duration_ms=int(row.get("duration") or 0), source="spotify",
                                   page_url=("https://open.spotify.com/track/" + uri.split(":")[-1]) if uri else "",
                                   explicit=bool(row.get("isExplicit"))))
-    if not tracks:
+    if not tracks and not (allow_empty and entity.get("type") == "playlist"):
         raise ImportError_("That Spotify link has no songs Sevbify can read.")
     token = ""
     m2 = re.search(r'"accessToken":\s*"([A-Za-z0-9_\-]{20,})"', m.group(1))
@@ -319,6 +325,18 @@ def parse_pathfinder_items(items):
     out = []
     for it in items or []:
         d = (((it or {}).get("itemV2") or {}).get("data")) or {}
+        if d.get("__typename") == "LocalTrack" and d.get("name"):
+            # a song from the playlist owner's own computer: Spotify only knows what it's called, which is all
+            # Sevbify needs (it finds the song itself)
+            title, artist = str(d["name"]).strip(), str(d.get("artistName") or "").strip()
+            if not artist:                                   # a file with no tags is often named "Artist - Title"
+                m = re.match(r"^\s*(.{1,80}?)\s+[-–—]\s+(.+)$", title)
+                if m:
+                    artist, title = m.group(1).strip(), m.group(2).strip()
+            out.append(OnlineTrack(title=title[:300], artist=artist[:300],
+                                   album=str(d.get("albumName") or "")[:300], source="spotify",
+                                   duration_ms=int(((d.get("localTrackDuration") or {}).get("totalMilliseconds")) or 0)))
+            continue
         if d.get("__typename") != "Track" or not d.get("name"):
             continue
         artists = ", ".join(str(((a or {}).get("profile") or {}).get("name") or "")
@@ -373,8 +391,23 @@ def fetch_from_link(net, text, jamendo_client_id="", spotify_full=False):
     if link is None:
         raise ImportError_(LINK_HELP + ", e.g. https://open.spotify.com/playlist/…")
     if link[0] == "spotify":
-        res = parse_spotify_embed(net.get_text(spotify_embed_url(link[1], link[2]), ttl=600))
+        res = parse_spotify_embed(net.get_text(spotify_embed_url(link[1], link[2]), ttl=600), allow_empty=True)
         token = res.pop("_token", "")
+        if not res["tracks"]:
+            # Nothing on the shared page (a playlist of its owner's own files): only the web player's way lists it.
+            if not spotify_full:
+                raise ImportError_(LOCAL_FILES_HELP)
+            try:
+                res["tracks"] = fetch_spotify_full(link[2], token or _anonymous_token(net), 0)
+            except ImportError_:
+                raise
+            except Exception:
+                res["tracks"] = []
+            if not res["tracks"]:
+                raise ImportError_("That Spotify link has no songs Sevbify can read.")
+            res["truncated"] = len(res["tracks"]) >= MAX_IMPORT
+            res["chosic_url"] = ""
+            return res
         if res["truncated"] and link[1] == "playlist":
             # More than 100 songs: with "Read whole Spotify playlists" on, read the rest the way Spotify's web player
             # does; else (or if that's refused) try the embed player's key on the public API (often refused). Both
