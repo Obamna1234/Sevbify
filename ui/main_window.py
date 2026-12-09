@@ -3884,7 +3884,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         v.addWidget(h)
         sub = QLabel("Paste a link to a public Spotify, Apple Music, Deezer, SoundCloud or Jamendo playlist or album. The songs are added in the "
                      "same order with the playlist's cover; songs you already have in your music folders play from "
-                     "your files, the rest stream while online and are listed under To download. Your Spotify account "
+                     "your files, the rest stream while online and are listed under To download. A Spotify profile link "
+                     "(open.spotify.com/user/…) brings in all of that person's public playlists. Your Spotify account "
                      "isn't signed in to or changed.")
         sub.setObjectName("sub")
         sub.setWordWrap(True)
@@ -3921,6 +3922,9 @@ class MainWindow(ShowsMixin, QMainWindow):
         v.addLayout(row)
         cancel.clicked.connect(d.reject)
         go.clicked.connect(d.accept)
+        # Room for every line of the two explanations (wrapped text otherwise got its last line cut off).
+        for lbl in (sub, more):
+            lbl.setMinimumHeight(lbl.heightForWidth(d.minimumWidth() - 48) + 2)
 
         def pick():
             path, _ = QFileDialog.getOpenFileName(d, "Import a playlist file", os.path.expanduser("~"),

@@ -12,10 +12,13 @@ NOTE = "Enjoying this? Support the artists and podcasters you love: buy their mu
 def _link_row(link, on_open):
     row = QPushButton()
     row.setCursor(Qt.CursorShape.PointingHandCursor)
+    # The height is set here in the style: the app-wide rule for buttons in windows (min-height: 20px) otherwise wins
+    # over setFixedHeight and squeezed these two-line rows to 40 px, cutting the bottoms off letters.
     row.setStyleSheet("QPushButton { background: #2a2a2a; border: none; border-radius: 8px; text-align: left;"
-                      " padding: 10px 14px; } QPushButton:hover { background: #333333; }")
+                      " padding: 0px; min-height: 64px; max-height: 64px; }"
+                      " QPushButton:hover { background: #333333; }")
     lay = QVBoxLayout(row)
-    lay.setContentsMargins(14, 8, 14, 8)
+    lay.setContentsMargins(14, 10, 14, 10)
     lay.setSpacing(2)
     a = QLabel(link["label"])
     a.setTextFormat(Qt.TextFormat.PlainText)
@@ -26,7 +29,8 @@ def _link_row(link, on_open):
     for w in (a, b):
         w.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         lay.addWidget(w)
-    row.setMinimumHeight(58)
+    from PyQt6.QtWidgets import QSizePolicy
+    row.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
     row.setToolTip(link["url"])
     row.clicked.connect(lambda: on_open(link["url"]))
     return row
@@ -80,3 +84,13 @@ class SupportDialog(_Card):
         from . import open_web
         for link in self.links:
             self.list.addWidget(_link_row(link, open_web))
+        # The links arrive after the window is already open: make it tall enough for them now. Without this the rows
+        # were squeezed into the old height and the bottoms of letters were cut off ("Buy" read as "Buv").
+        self.list.activate()
+        self.body.activate()
+        self.layout().activate()
+        centre = self.geometry().center()
+        self.adjustSize()
+        g = self.geometry()
+        g.moveCenter(centre)
+        self.setGeometry(g)
