@@ -309,31 +309,6 @@ final class DemoPictures: XCTestCase {
             for _ in 0..<8 where find("Export profile…", timeout: 1) == nil { app.swipeUp() }
             snap("profile_b")
         }
-        step("preview") {
-            tab("Search")
-            let sf = app.searchFields.firstMatch
-            if sf.waitForExistence(timeout: 5) { sf.press(); sf.typeText("golden hour\n") }
-            Thread.sleep(forTimeInterval: 5)
-            let more = app.buttons.matching(identifier: "More").firstMatch
-            if more.waitForExistence(timeout: 5) {
-                more.press()
-                snap("preview_menu")
-                if tap("Preview (30 s)") {
-                    snap("preview_a", wait: 4)
-                    snap("preview_b", wait: 6)
-                    tapMenu("Close")                                   // the card's own Close button (the newest)
-                    snap("preview_closed", wait: 2)                    // what's on screen after Close
-                    try? app.debugDescription.write(toFile: out + "/after_preview_close.txt", atomically: true, encoding: .utf8)
-                    for _ in 0..<3 where app.buttons["Play full song"].exists {
-                        note("preview still open: pulling the card down")
-                        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
-                            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
-                        Thread.sleep(forTimeInterval: 1.5)
-                    }
-                }
-            }
-        }
-
         step("search rows") {
             // Further down a search, like Spotify's: Show all songs, then the Albums and Playlists rows; an album opens.
             for _ in 0..<2 where app.buttons["Play full song"].exists { tapMenu("Close", timeout: 3) }   // the preview card
@@ -373,8 +348,33 @@ final class DemoPictures: XCTestCase {
                     if !tf.waitForExistence(timeout: 4) { tf = app.textFields.firstMatch }
                     if tf.waitForExistence(timeout: 2) { tf.press(); tf.typeText("low\n") } else { note("!! no Find more field") }
                     Thread.sleep(forTimeInterval: 7)
-                    snap("find_more")
+                    snap("find_more")                                // the page brought the search to the top by itself
                     if tap("Add", timeout: 4) { snap("find_more_added") }
+                }
+            }
+        }
+
+        step("preview") {
+            tab("Search")
+            let sf = app.searchFields.firstMatch
+            if sf.waitForExistence(timeout: 5) { sf.press(); sf.typeText("golden hour\n") }
+            Thread.sleep(forTimeInterval: 5)
+            let more = app.buttons.matching(identifier: "More").firstMatch
+            if more.waitForExistence(timeout: 5) {
+                more.press()
+                snap("preview_menu")
+                if tap("Preview (30 s)") {
+                    snap("preview_a", wait: 4)
+                    snap("preview_b", wait: 6)
+                    tapMenu("Close")                                   // the card's own Close button (the newest)
+                    snap("preview_closed", wait: 2)                    // what's on screen after Close
+                    try? app.debugDescription.write(toFile: out + "/after_preview_close.txt", atomically: true, encoding: .utf8)
+                    for _ in 0..<3 where app.buttons["Play full song"].exists {
+                        note("preview still open: pulling the card down")
+                        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+                            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+                        Thread.sleep(forTimeInterval: 1.5)
+                    }
                 }
             }
         }

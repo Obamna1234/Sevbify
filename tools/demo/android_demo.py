@@ -357,6 +357,8 @@ def search_rows():
         ui.sh("input text golden%shour")
         time.sleep(6)
         ui.hide_keyboard()
+    ui.tap("All", tries=2)                               # the chip chosen last time (Podcasts) is remembered
+    time.sleep(3)
     for _ in range(6):
         if has("Summer Static (Deluxe)") and has("Neon Nights"):
             break
@@ -384,16 +386,20 @@ def find_more():
     if not ui.tap("Find more", tries=2):
         home()
         return
+<<<<<<< HEAD
     time.sleep(1)
     for _ in range(3):                                   # the search opens under the songs: bring it into view
         if has("Search for songs"):
             break
         swipe_up()
     shot("find_more_open", 1)
+=======
+    shot("find_more_open", 1.5)                          # the page brings the search to the top by itself
+>>>>>>> pc-polish
     ui.tap("Search for songs", tries=2)
     time.sleep(1)
     ui.sh("input text low")
-    time.sleep(7)
+    shot("find_more_typing", 6)                          # with the keyboard up
     ui.hide_keyboard()
     shot("find_more", 2)
     if ui.tap("Add", tries=2):

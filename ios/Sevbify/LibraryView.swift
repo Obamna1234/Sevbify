@@ -181,6 +181,7 @@ struct SongsPage: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 HStack {
@@ -230,7 +231,7 @@ struct SongsPage: View {
                             TextField("Search for songs", text: $findQuery)
                                 .textFieldStyle(.roundedBorder).autocorrectionDisabled()
                                 .onChange(of: findQuery) { _ in runFind() }
-                        }.padding(16)
+                        }.padding(16).id("find-more")
                         ForEach(found) { t in
                             let inIt = pl.tracks.contains { $0.matchKey == t.matchKey }
                             HStack(spacing: 0) {
@@ -261,6 +262,15 @@ struct SongsPage: View {
                 }
                 Spacer(minLength: 24)
             }
+        }
+        // Find more opens under the songs: bring it to the top, so its results are in view.
+        .onChange(of: findOpen) { open in
+            if open {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    withAnimation { proxy.scrollTo("find-more", anchor: .top) }
+                }
+            }
+        }
         }
         .background(C.bg.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)

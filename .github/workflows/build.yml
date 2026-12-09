@@ -104,9 +104,9 @@ jobs:
         run: |
           bad=0
           for i in $(seq 1 40); do
-            python -X faulthandler -m pytest tests/test_playlist_recommended_room.py -q -p no:cacheprovider -k find_more > loop.log 2>&1 || { bad=$((bad+1)); echo "run $i crashed or failed"; grep -m3 -E "Fatal|Error|line [0-9]+ in" loop.log; }
+            python -X faulthandler -m pytest tests/test_playlist_cover.py tests/test_playlist_recommended_room.py -q -p no:cacheprovider > loop.log 2>&1 || { bad=$((bad+1)); echo "run $i crashed or failed"; grep -m3 -E "Fatal|Error|line [0-9]+ in" loop.log; }
           done
-          echo "::notice title=Find more loop::$bad of 40 runs crashed or failed"
+          echo "::notice title=Find more loop::$bad of 40 runs of the two playlist test files crashed or failed"
 
       - name: Run automated tests
         run: |
