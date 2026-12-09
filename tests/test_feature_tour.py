@@ -43,6 +43,10 @@ def test_the_how_to_video_is_downloaded_once_and_checked(tmp_path, monkeypatch):
     with pytest.raises(OSError):
         feature_tour.download_video()
     assert feature_tour.video_path() == "" and not os.listdir(os.path.dirname(path))
+    # a file of the right size but the wrong contents (swapped or damaged later) is never played
+    with open(path, "wb") as f:
+        f.write(b"x" * len(data))
+    assert feature_tour.video_path() == ""
     feature_tour.set_data_dir(None)
 
 

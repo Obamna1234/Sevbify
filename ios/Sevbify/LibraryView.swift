@@ -391,6 +391,7 @@ struct ImportView: View {
     @State private var mergeInto: Playlist?
     @State private var mergeAdd: [Track] = []
     @State private var mergeAll: [Track] = []
+    @State private var profileFound: [(id: String, name: String)] = []
     @ObservedObject private var checker = ImportChecker.shared
 
     var body: some View {
@@ -414,6 +415,15 @@ struct ImportView: View {
                 Button("Cancel", role: .cancel) { mergeInto = nil }
             } message: {
                 Text("This shared playlist has \(mergeAdd.count) songs you don't have in that playlist.")
+            }
+            .alert("Import \(profileFound.count) playlist\(profileFound.count == 1 ? "" : "s")?",
+                   isPresented: Binding(get: { !profileFound.isEmpty }, set: { if !$0 { profileFound = [] } })) {
+                Button("Import all") { let found = profileFound; profileFound = []; importProfile(found) }
+                Button("Cancel", role: .cancel) { profileFound = [] }
+            } message: {
+                Text("Every public playlist on this profile becomes a playlist here:\n\n"
+                     + profileFound.prefix(12).map { "• " + $0.name }.joined(separator: "\n")
+                     + (profileFound.count > 12 ? "\n…and \(profileFound.count - 12) more" : ""))
             }
     }
 
@@ -499,27 +509,48 @@ struct ImportView: View {
         }
     }
 
+    /// After you agreed: the listed playlists are imported, one after another.
+    private func importProfile(_ found: [(id: String, name: String)]) {
+        busy = true
+        Task {
+            do {
+                let ids = String(data: try JSONSerialization.data(withJSONObject: found.map { $0.id }), encoding: .utf8) ?? "[]"
+                let r = try await Bridge.object("import_profile", [ids, lib.settings.spotifyFull])
+                let lists = r["playlists"] as? [[String: Any]] ?? []
+                for p in lists {
+                    let tracks = (p["tracks"] as? [[String: Any]] ?? []).map(Track.init(dict:))
+                    let pl = lib.newPlaylist(p["name"] as? String ?? "Spotify playlist", tracks: tracks, origin: "spotify")
+                    let cover = p["cover_url"] as? String ?? ""
+                    lib.update(pl.id) { $0.coverUrl = cover.hasPrefix("https://") ? cover : "" }
+                }
+                let failed = r["failed"] as? Int ?? 0
+                player.status = "Imported \(lists.count) playlists from the profile" + (failed > 0 ? "; \(failed) couldn't be read" : "")
+                nav.library = NavigationPath()
+                nav.tab = .library
+            } catch {
+                player.status = "Couldn't import: \(error.localizedDescription)"
+            }
+            busy = false
+        }
+    }
+
     private func run() {
         busy = true
         Task {
             do {
-                // A Spotify profile link: every public playlist on it (nobody signs in).
+                // A Spotify profile link: its public playlists are listed, and you're asked before any is imported
+                // (nobody signs in). An old-style …/user/<name>/playlist/<id> link is one playlist.
                 if link.range(of: #"open\.spotify\.com/(intl-[a-z-]+/)?user/"#, options: [.regularExpression, .caseInsensitive]) != nil,
+                   link.range(of: "/playlist/", options: .caseInsensitive) == nil,
                    songs.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    let r = try await Bridge.object("import_profile", [link, lib.settings.spotifyFull])
-                    let lists = r["playlists"] as? [[String: Any]] ?? []
-                    for p in lists {
-                        let tracks = (p["tracks"] as? [[String: Any]] ?? []).map(Track.init(dict:))
-                        let pl = lib.newPlaylist(p["name"] as? String ?? "Spotify playlist", tracks: tracks, origin: "spotify")
-                        let cover = p["cover_url"] as? String ?? ""
-                        lib.update(pl.id) { $0.coverUrl = cover.hasPrefix("https://") ? cover : "" }
+                    let r = try await Bridge.object("list_profile", [link])
+                    let found = (r["playlists"] as? [[String: Any]] ?? []).compactMap { p -> (id: String, name: String)? in
+                        guard let id = p["id"] as? String else { return nil }
+                        return (id, p["name"] as? String ?? "Spotify playlist")
                     }
-                    let failed = r["failed"] as? Int ?? 0
-                    player.status = lists.isEmpty && failed == 0 ? "That profile has no public playlists to import"
-                        : "Imported \(lists.count) playlists from the profile" + (failed > 0 ? "; \(failed) couldn't be read" : "")
-                    nav.library = NavigationPath()
-                    nav.tab = .library
                     busy = false
+                    if found.isEmpty { player.status = "That profile has no public playlists to import"; return }
+                    profileFound = found
                     return
                 }
                 let o = try await Bridge.object("import_link", [link, songs, lib.settings.jamendoId, lib.settings.spotifyFull,

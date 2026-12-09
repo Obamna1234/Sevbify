@@ -28,6 +28,7 @@ _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _private = [False]
 # While Private Session is on, these say what was played/searched, so only the kind of event is kept.
 PRIVATE_KINDS = {"play", "stream", "retry", "skip", "status", "player", "podcast", "download", "online", "error",
+                 "canvas",
                  "radio"}
 
 

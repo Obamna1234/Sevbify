@@ -7925,7 +7925,9 @@ class MainWindow(ShowsMixin, QMainWindow):
                     can_start_at_login=can_start_at_login(), can_make_shortcuts=shortcuts.can_create(),
                     portable=__import__("core.portable", fromlist=["x"]).is_portable(self.storage.data_dir),
                     data_folder=self.storage.data_dir,
-                    old_data_folder=__import__("core.portable", fromlist=["x"]).previous_dir())
+                    old_data_folder=__import__("core.portable", fromlist=["x"]).previous_dir(),
+                    old_data_removable=__import__("core.portable", fromlist=["x"]).can_remove_previous(
+                        self.storage.data_dir))
         self.settings_page.build(self.user_data, info)
         self.stack.setCurrentWidget(self.settings_page)
         self._set_nav("settings")
@@ -8163,6 +8165,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         if not folder:
             return False
         use_existing = False
+        folder = portable.target_for(folder)     # a folder with your own files in it: a "Sevbify data" folder inside
         if portable.has_data(folder):
             box = QMessageBox(self)
             box.setWindowTitle("Sevbify")
@@ -8194,6 +8197,13 @@ class MainWindow(ShowsMixin, QMainWindow):
         old = portable.previous_dir()
         if not old:
             return False
+        if not portable.can_remove_previous(self.storage.data_dir):
+            # Not a folder Sevbify made itself (it may hold your own files too): never deleted from here.
+            portable.forget_previous()
+            self.show_status("Sevbify no longer lists that folder. It wasn't deleted: remove it yourself if you "
+                             "don't need it.", kind="info", timeout_ms=8000)
+            self.open_settings()
+            return True
         answer = QMessageBox.question(self, "Sevbify", f"Delete the old copy of your data in:\n{old}\n\nYour "
                                       "playlists and settings in the folder Sevbify uses now aren't touched.")
         if answer != QMessageBox.StandardButton.Yes:

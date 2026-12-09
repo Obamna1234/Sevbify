@@ -536,8 +536,15 @@ _PUBLIC_PLAYLIST = "37i9dQZF1DXcBWIGoYBM5M"          # any public playlist's emb
 
 
 def parse_profile_link(text):
-    m = PROFILE_RE.search(text or "")
-    return m.group(1) if m else None
+    """The profile's name from a Spotify profile link, or None. A playlist link in the old style
+    (…/user/<name>/playlist/<id>) is one playlist, not a profile; and a name made only of dots ("..") is no name
+    (in a web address it would mean "the folder above")."""
+    text = text or ""
+    m = PROFILE_RE.search(text)
+    if not m or text[m.end():m.end() + 10].lower().startswith("/playlist/"):
+        return None
+    name = m.group(1)
+    return None if not name.strip(".") else name
 
 
 def _anonymous_token(net):

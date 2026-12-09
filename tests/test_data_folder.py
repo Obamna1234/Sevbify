@@ -44,6 +44,7 @@ def test_use_what_is_already_in_the_folder(usual, tmp_path):
 def test_remove_old_copy_keeps_the_note_and_the_data_in_use(usual, tmp_path):
     new = tmp_path / "Elsewhere"
     portable.move_to(str(usual), str(new))
+    assert portable.can_remove_previous(str(new))
     assert portable.remove_previous(str(new))
     assert not (usual / "library.json").exists() and (usual / portable.POINTER).exists()
     assert (new / "library.json").exists() and portable.chosen_dir() == str(new) and not portable.previous_dir()
@@ -61,3 +62,53 @@ def test_a_missing_usb_stick_falls_back_to_the_usual_folder(usual, tmp_path, mon
 def test_never_inside_the_current_folder(usual):
     with pytest.raises(OSError):
         portable.move_to(str(usual), str(usual / "inner"))
+
+
+def test_a_folder_with_your_own_files_gets_a_sevbify_folder_inside_and_is_never_deleted(usual, tmp_path):
+    """Choosing Documents (or a whole drive) must never end with "Remove old copy" deleting your documents."""
+    docs = tmp_path / "Documents"
+    docs.mkdir()
+    (docs / "thesis.docx").write_text("mine")
+    used = portable.move_to(str(usual), str(docs))
+    assert used == str(docs / portable.FOLDER) and (docs / portable.FOLDER / "library.json").exists()
+    assert not (docs / "library.json").exists()
+    stick = tmp_path / "Stick"
+    portable.move_to(used, str(stick))                     # move on; the old copy is the folder inside Documents
+    assert portable.remove_previous(str(stick))
+    assert (docs / "thesis.docx").read_text() == "mine" and not (docs / portable.FOLDER).exists()
+
+
+def test_a_folder_sevbify_did_not_make_is_never_deleted(usual, tmp_path):
+    """Data that was already somewhere (a USB stick's top folder, next to other files): used, but never removed."""
+    stick = tmp_path / "USB"
+    stick.mkdir()
+    (stick / "library.json").write_text('{"playlists": [1]}')
+    (stick / "holiday.jpg").write_text("mine")
+    portable.move_to(str(usual), str(stick), use_existing=True)
+    other = tmp_path / "Other"
+    portable.move_to(str(stick), str(other))
+    assert not portable.can_remove_previous(str(other))
+    with pytest.raises(OSError):
+        portable.remove_previous(str(other))
+    assert (stick / "holiday.jpg").exists() and (stick / "library.json").exists()
+    portable.forget_previous()
+    assert portable.previous_dir() == ""
+
+
+@pytest.mark.skipif(not hasattr(os, "symlink") or os.name == "nt", reason="needs symlinks")
+def test_the_folder_in_use_under_another_name_is_refused(usual, tmp_path):
+    """The current folder reached through a shortcut is still the current folder: not a new place, never removed."""
+    link = tmp_path / "shortcut"
+    os.symlink(str(usual.parent), str(link), target_is_directory=True)
+    with pytest.raises(OSError):
+        portable.move_to(str(usual), str(link / "Sevbify"), use_existing=True)
+    assert (usual / "library.json").exists()
+
+
+def test_a_chosen_folder_cannot_bring_its_own_downloader_code(usual, tmp_path):
+    stick = tmp_path / "USB2"
+    (stick / "yt-dlp-update").mkdir(parents=True)
+    (stick / "yt-dlp-update" / "yt-dlp").write_text("planted")
+    (stick / "library.json").write_text("{}")
+    portable.move_to(str(usual), str(stick), use_existing=True)
+    assert not (stick / "yt-dlp-update").exists()

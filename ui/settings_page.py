@@ -422,10 +422,14 @@ class SettingsPage(QWidget):
             "Where your playlists, settings and caches are kept. Choose another folder (another drive, a USB stick) "
             "and everything is copied there and used from the next start. The old copy stays where it is until "
             "you remove it.")
-        if info.get("old_data_folder"):
+        if info.get("old_data_folder") and info.get("old_data_removable"):
             self._value_row("Old copy", info["old_data_folder"], "Remove old copy", self.old_data_remove_requested.emit,
                             "Left behind when your data was copied to the folder above. Remove it once everything "
                             "looks right.")
+        elif info.get("old_data_folder"):
+            self._value_row("Old copy", info["old_data_folder"], "Stop listing it", self.old_data_remove_requested.emit,
+                            "Your data used to be here. Sevbify didn't make this folder itself, so it won't delete "
+                            "it: remove it yourself if you don't need it.")
         self._toggle("portable", "Keep my data next to the app (portable)",
                      "Your playlists, settings and caches live in a \"Sevbify data\" folder next to Sevbify instead of "
                      "your user folder, e.g. to carry Sevbify on a USB stick. Your data is copied across and used from "

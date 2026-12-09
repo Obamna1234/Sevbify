@@ -427,14 +427,32 @@ def import_link(text, song_links="", jamendo_client_id="", spotify_full=False, l
 
 
 @_call
-def import_profile(text, spotify_full=False):
-    """A Spotify profile link: every public playlist on it ({"playlists": [...], "failed": n}). Nobody signs in."""
+def list_profile(text):
+    """A Spotify profile link: the public playlists on it, only listed ({"playlists": [{"id", "name", "songs"}]}).
+    Nothing is imported here: the phone shows the list and asks first. Nobody signs in."""
     from core import importers
-    found = importers.spotify_profile_playlists(_net(), text)
+    found = importers.spotify_profile_playlists(_net(), text)[:_PROFILE_MAX]
+    return {"playlists": [{"id": p["id"], "name": str(p["name"])[:200], "songs": int(p.get("songs") or 0)}
+                          for p in found]}
+
+
+_PROFILE_MAX = 200
+
+
+@_call
+def import_profile(ids_json, spotify_full=False):
+    """The playlists the user agreed to (ids from list_profile, as a JSON list): {"playlists": [...], "failed": n}."""
+    import re
+    from core import importers
+    try:
+        ids = json.loads(ids_json or "[]")
+    except ValueError:
+        ids = []
+    ids = [i for i in ids if isinstance(i, str) and re.fullmatch(r"[A-Za-z0-9]{10,40}", i)][:_PROFILE_MAX]
     out, failed = [], 0
-    for p in found:
+    for pid in ids:
         try:
-            head = importers.fetch_from_link(_net(), f"https://open.spotify.com/playlist/{p['id']}", "",
+            head = importers.fetch_from_link(_net(), f"https://open.spotify.com/playlist/{pid}", "",
                                              bool(spotify_full))
         except Exception:
             failed += 1

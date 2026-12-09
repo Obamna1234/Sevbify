@@ -101,7 +101,8 @@ def test_only_local_network_addresses():
 def test_pair_then_reconnect_with_the_saved_key(server):
     srv, ev = server
     sess, info = _pair(srv)
-    assert info["dev"] in srv.store.devices and len(info["ltk"]) == 32 and ev.paired
+    assert info["dev"] in srv.store.devices and len(info["ltk"]) == 32
+    assert _wait(lambda: ev.paired)              # the computer tells its own window just after answering the phone
     sess.link.close()
     sess2, info2 = pr.connect("127.0.0.1", srv.port, dev=info["dev"], ltk=info["ltk"], name="Pixel 9", **RF)
     assert info2["name"] == "Test PC" and info2["port"] == srv.port

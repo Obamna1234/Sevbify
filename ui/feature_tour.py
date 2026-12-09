@@ -9,6 +9,7 @@ Settings → About and Help → How to use Sevbify open it again. The pictures a
 playing openly licensed music (tools/tour_images.py)."""
 import os
 import sys
+import threading
 import time
 
 from PyQt6.QtCore import Qt, QUrl, QTimer, QEvent, QRectF, QPointF, QSize
@@ -52,7 +53,40 @@ def video_info():
     if not isinstance(info, dict) or not str(info.get("url", "")).startswith(VIDEO_HOST) \
             or len(str(info.get("sha256", ""))) != 64:
         return None
+    try:
+        size = int(info.get("bytes") or 0)
+    except (TypeError, ValueError):
+        return None
+    if not 0 < size <= MAX_VIDEO_BYTES:              # always a known, sensible size: never an open-ended download
+        return None
     return info
+
+
+MAX_VIDEO_BYTES = 60_000_000
+_checked = {}                                        # (path, size, modified) -> True once its SHA-256 matched
+_download_lock = threading.Lock()                    # one download at a time, even if the guide is reopened
+
+
+def _matches(path, info):
+    """True when the file at `path` is exactly the video howto.json describes (size and SHA-256)."""
+    import hashlib
+    try:
+        st = os.stat(path)
+        if st.st_size != int(info["bytes"]):
+            return False
+        key = (path, st.st_size, st.st_mtime_ns)
+        if key not in _checked:
+            h = hashlib.sha256()
+            with open(path, "rb") as f:
+                for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                    h.update(chunk)
+            if h.hexdigest() != str(info["sha256"]).lower():
+                return False
+            _checked.clear()
+            _checked[key] = True
+        return True
+    except (OSError, KeyError, ValueError):
+        return False
 
 
 def _cached_path():
@@ -67,7 +101,7 @@ def video_path():
         return packed
     cached = _cached_path()
     info = video_info()
-    if cached and os.path.isfile(cached) and info and os.path.getsize(cached) == int(info.get("bytes") or -1):
+    if cached and info and os.path.isfile(cached) and _matches(cached, info):
         return cached
     return ""
 
@@ -81,14 +115,22 @@ def download_video(progress=None, should_stop=None):
     cached = _cached_path()
     if not info or not cached:
         raise OSError("The how-to video isn't available for this version.")
+    import tempfile
     os.makedirs(os.path.dirname(cached), exist_ok=True)
-    tmp = cached + ".part"
-    want = int(info.get("bytes") or 0)
+    with _download_lock:
+        if os.path.isfile(cached) and _matches(cached, info):
+            return cached                                  # another download finished while this one waited
+        return _download(info, cached, progress, should_stop, hashlib, urllib.request, tempfile)
+
+
+def _download(info, cached, progress, should_stop, hashlib, request, tempfile):
+    want = int(info["bytes"])
     h = hashlib.sha256()
     got = 0
-    req = urllib.request.Request(info["url"], headers={"User-Agent": "Sevbify"})
+    req = request.Request(info["url"], headers={"User-Agent": "Sevbify"})
+    fd, tmp = tempfile.mkstemp(prefix="howto.", suffix=".part", dir=os.path.dirname(cached))   # its own file each time
     try:
-        with urllib.request.urlopen(req, timeout=30) as r, open(tmp, "wb") as f:
+        with os.fdopen(fd, "wb") as f, request.urlopen(req, timeout=30) as r:
             while True:
                 if should_stop and should_stop():
                     raise OSError("stopped")
@@ -96,7 +138,7 @@ def download_video(progress=None, should_stop=None):
                 if not chunk:
                     break
                 got += len(chunk)
-                if want and got > want:
+                if got > want:
                     raise OSError("The video was bigger than expected.")
                 h.update(chunk)
                 f.write(chunk)

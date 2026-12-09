@@ -106,6 +106,44 @@ def has_data(folder):
     return os.path.isfile(os.path.join(folder, DATA_FILE_NAME))
 
 
+MARKER = ".sevbify-data-folder"          # written only into folders Sevbify itself started empty: all of it is Sevbify's
+
+
+def _real(path):
+    return os.path.normcase(os.path.realpath(path))
+
+
+def _same(a, b):
+    """The same folder, whatever it's called (shortcuts, junctions, drive letters, upper/lower case)."""
+    try:
+        if os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b):
+            return True
+    except OSError:
+        pass
+    return _real(a) == _real(b)
+
+
+def _inside(child, parent):
+    return _real(child).startswith(_real(parent).rstrip("\\/") + os.sep)
+
+
+def _is_empty(folder):
+    try:
+        return not any(True for _ in os.scandir(folder))
+    except OSError:
+        return True
+
+
+def target_for(folder):
+    """Where your data would really go if you chose `folder`: the folder itself when it's empty or already holds
+    Sevbify data, otherwise a "Sevbify data" folder inside it. So choosing Documents or a whole drive never mixes
+    Sevbify's files in with yours (and "Remove old copy" can never touch your own files)."""
+    folder = os.path.abspath(folder)
+    if has_data(folder) or not os.path.exists(folder) or _is_empty(folder):
+        return folder
+    return os.path.join(folder, FOLDER)
+
+
 def _files(folder):
     out = {}
     for root, dirs, names in os.walk(folder):
@@ -117,49 +155,86 @@ def _files(folder):
     return out
 
 
+def _drop_downloaded_code(folder):
+    """A folder from somewhere else never brings its own copy of the downloader (yt-dlp-update holds code that runs):
+    Sevbify uses the one it shipped with and downloads the update again itself."""
+    p = os.path.join(folder, "yt-dlp-update")
+    if os.path.islink(p):
+        os.remove(p)
+    elif os.path.isdir(p):
+        shutil.rmtree(p)
+
+
 def move_to(current_dir, new_dir, use_existing=False):
-    """Use `new_dir` for your data from the next start. Unless `use_existing` (that folder already has Sevbify data
-    you want to keep, e.g. from a USB stick), everything is copied there first and the copy is checked file by
-    file. Nothing is moved or deleted: the old folder stays as it was. Raises OSError if anything goes wrong."""
-    new_dir = os.path.abspath(new_dir)
+    """Use `new_dir` (see target_for) for your data from the next start. Unless `use_existing` (that folder already
+    has Sevbify data you want to keep, e.g. from a USB stick), everything is copied there first and the copy is
+    checked file by file. Nothing is moved or deleted: the old folder stays as it was. Returns the folder used;
+    raises OSError if anything goes wrong."""
+    new_dir = target_for(new_dir)
     cur = os.path.abspath(current_dir)
-    if os.path.normcase(new_dir) == os.path.normcase(cur):
+    if _same(new_dir, cur):
         raise OSError("That's the folder Sevbify is using already.")
-    if os.path.normcase(new_dir).startswith(os.path.normcase(cur) + os.sep):
+    if _inside(new_dir, cur):
         raise OSError("Choose a folder outside Sevbify's current data folder.")
+    if use_existing and not has_data(new_dir):
+        raise OSError("That folder has no Sevbify data in it.")
+    fresh = not os.path.exists(new_dir) or _is_empty(new_dir)
     os.makedirs(new_dir, exist_ok=True)
     probe = os.path.join(new_dir, ".sevbify-write-test")
     with open(probe, "w") as f:
         f.write("x")
     os.remove(probe)
+    _drop_downloaded_code(new_dir)
     if not use_existing:
         _copy(cur, new_dir)
         want, got = _files(cur), _files(new_dir)
-        missing = [k for k, size in want.items() if got.get(k) != size and k != POINTER]
+        missing = [k for k, size in want.items() if got.get(k) != size and k not in (POINTER, MARKER)]
         if missing:
             raise OSError(f"{len(missing)} file(s) didn't copy properly (e.g. {missing[0]}), so nothing was changed.")
-    elif not has_data(new_dir):
-        raise OSError("That folder has no Sevbify data in it.")
-    usual = _usual_dir()
-    if os.path.normcase(new_dir) == os.path.normcase(os.path.abspath(usual)):
+        try:
+            os.remove(os.path.join(new_dir, POINTER))        # the note only belongs in the usual folder
+        except OSError:
+            pass
+    if fresh:
+        with open(os.path.join(new_dir, MARKER), "w", encoding="utf-8") as f:
+            f.write("Sevbify made this folder for its data. Everything in it belongs to Sevbify.\n")
+    if _same(new_dir, _usual_dir()):
         _write_pointer({"previous": cur})            # back to the usual folder
     else:
         _write_pointer({"data_dir": new_dir, "previous": cur})
     return new_dir
 
 
+def can_remove_previous(current_dir):
+    """True when the old copy is a folder Sevbify made itself (the usual folder, the portable one, or one it started
+    empty), isn't the folder in use or around it, and isn't a drive or your home folder. Only then may it be deleted."""
+    old = previous_dir()
+    if not old or os.path.islink(old) or not has_data(old):
+        return False
+    home = os.path.expanduser("~")
+    if (_same(old, current_dir) or _inside(current_dir, old) or _inside(old, current_dir)
+            or os.path.dirname(os.path.realpath(old)) == os.path.realpath(old) or _same(old, home) or _inside(home, old)):
+        return False
+    return (_same(old, _usual_dir()) or _same(old, portable_dir())
+            or os.path.isfile(os.path.join(old, MARKER)))
+
+
+def forget_previous():
+    """Stop listing the old copy in Settings (nothing is deleted)."""
+    data = _read_pointer()
+    data.pop("previous", None)
+    _write_pointer(data)
+
+
 def remove_previous(current_dir):
-    """Delete the old copy left behind by a move (Settings → "Remove old copy"). Only a folder that is clearly an
-    old Sevbify data folder, never the one in use and never a drive's top folder."""
+    """Delete the old copy left behind by a move (Settings → "Remove old copy"); see can_remove_previous."""
     old = previous_dir()
     if not old:
         return False
-    old_abs, cur = os.path.abspath(old), os.path.abspath(current_dir)
-    if (os.path.normcase(old_abs) == os.path.normcase(cur) or os.path.dirname(old_abs) == old_abs
-            or not has_data(old_abs) or os.path.normcase(cur).startswith(os.path.normcase(old_abs) + os.sep)):
-        raise OSError("That folder can't be removed safely; delete it yourself if you're sure.")
-    keep_pointer = os.path.normcase(old_abs) == os.path.normcase(os.path.abspath(_usual_dir()))
-    if keep_pointer:
+    if not can_remove_previous(current_dir):
+        raise OSError("Sevbify didn't make that folder itself, so it won't delete it. Delete it yourself if you're sure.")
+    old_abs = os.path.abspath(old)
+    if _same(old_abs, _usual_dir()):
         # The old copy is the usual folder, which also holds the note saying where your data is: empty it but keep
         # the note.
         for name in os.listdir(old_abs):
@@ -172,9 +247,7 @@ def remove_previous(current_dir):
                 os.remove(p)
     else:
         shutil.rmtree(old_abs)
-    data = _read_pointer()
-    data.pop("previous", None)
-    _write_pointer(data)
+    forget_previous()
     return True
 
 
