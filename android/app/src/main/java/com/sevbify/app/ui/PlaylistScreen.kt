@@ -81,7 +81,7 @@ fun totalTime(tracks: List<Track>): String {
 fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, source: String,
               onMore: (() -> Unit)? = null, onSave: (() -> Unit)? = null, playlist: com.sevbify.app.Playlist? = null,
               limit: Int = 0, bottom: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
-              extraTop: @Composable () -> Unit = {}, scrollToKey: String? = null) {
+              scrollToKey: String? = null, extraTop: @Composable () -> Unit = {}) {
     var showAll by remember(title) { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes + Downloads.doneCount
     val colour = rememberCoverColour(cover, Color(0xFF404040))

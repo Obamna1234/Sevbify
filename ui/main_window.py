@@ -5207,6 +5207,7 @@ class MainWindow(ShowsMixin, QMainWindow):
     def _run_find_more(self):
         """Search for songs to add to the open playlist: your own music first, then the web (the same search as
         the search page: songs play in full from Bandcamp, YouTube or SoundCloud)."""
+        self.pl_find_timer.stop()                    # asked for now: the waiting search isn't run a second time
         q = self.pl_find_input.text().strip()
         self._clear_find_more()
         pl = self.open_playlist
@@ -5272,11 +5273,10 @@ class MainWindow(ShowsMixin, QMainWindow):
                               " QPushButton:disabled { color: #7c7c7c; border-color: #3e3e3e; }")
 
             def do_add(_c=False, s=song, b=add):
-                if self.add_to_playlist(pl, [s]):
+                # add_to_playlist refreshes the page and says "Added to …" itself: nothing is rebuilt twice here
+                if self.add_to_playlist(pl, [s]) and _alive(b):
                     b.setText("Added")
                     b.setEnabled(False)
-                    self.show_status(f"Added to {pl.name}", kind="info", timeout_ms=2500)
-                    self._show_playlist_songs()
             add.clicked.connect(do_add)
             h.addWidget(add)
             row.mouseDoubleClickEvent = lambda e, s=song: self.play_song(s, queue=[s], source=f"Search: {q}")
