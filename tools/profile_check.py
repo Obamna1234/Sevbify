@@ -1,0 +1,53 @@
+"""Does a profile link give Sevbify all of its public playlists, with nobody signed in? Run by hand:
+Actions → Health check → Run workflow → paste the profile link.
+
+The link is read straight from the run's own request (never from the command line or the environment), is hidden
+from the log, and only numbers are printed: how many playlists came back and how many songs each one has. No
+profile name, playlist name or song name is written anywhere.
+"""
+import json
+import os
+import re
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def main():
+    try:
+        with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+            link = str((json.load(f).get("inputs") or {}).get("profile") or "").strip()
+    except (KeyError, OSError, ValueError):
+        link = ""
+    if not link:
+        print("No profile link was given: nothing to check.")
+        return 0
+    for part in set(re.findall(r"[A-Za-z0-9._~%-]{4,}", link)) - {"https", "open", "spotify", "user", "playlist",
+                                                                   "music", "apple", "profile", "deezer", "soundcloud"}:
+        print(f"::add-mask::{part}")                       # every piece of the link is hidden in this log
+    from core import importers
+    from core.online.net import NetClient
+    net = NetClient(tempfile.mkdtemp())
+    try:
+        found = importers.spotify_profile_playlists(net, link)
+    except Exception as e:
+        print(f"::error title=Profile::Couldn't list the profile's playlists: {type(e).__name__}: {str(e)[:200]}")
+        return 1
+    listed = [int(p.get("songs") or 0) for p in found]
+    print(f"::notice title=Profile::{len(found)} public playlists came back. Songs in each, as listed: {listed}")
+    read, failed = [], 0
+    for p in found[:40]:
+        try:
+            head = importers.fetch_from_link(net, f"https://open.spotify.com/playlist/{p['id']}", "", False)
+            read.append(len(head.get("tracks") or []))
+        except Exception as e:
+            failed += 1
+            read.append(f"failed ({type(e).__name__})")
+    print(f"::notice title=Profile import::Songs actually read from each playlist (first 100 of each without "
+          f"\"Read whole Spotify playlists\"): {read}; {failed} couldn't be read")
+    return 0 if found and not failed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

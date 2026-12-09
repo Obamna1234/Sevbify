@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "17 21 * * *"        # 21:17 UTC every day
   workflow_dispatch:
+    inputs:
+      profile:
+        description: "Optional: a profile link to test (only counts are shown; the link is hidden in the log)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -40,3 +45,6 @@ jobs:
       - name: Spotify over-100-songs probe (information only)
         if: always() && github.event_name == 'workflow_dispatch'
         run: python tools/spotify_probe.py || true
+      - name: Profile link check (only counts are printed; the link is never shown)
+        if: always() && github.event_name == 'workflow_dispatch'
+        run: python tools/profile_check.py || true
