@@ -104,6 +104,18 @@ def main():
         print("::notice title=Profile import, problems::" + " | ".join(why))
     print(f"::notice title=Profile import::Songs actually read from each playlist (first 100 of each without "
           f"\"Read whole Spotify playlists\"): {read}; {failed} couldn't be read")
+    # The same again with "Read whole Spotify playlists" on: every song of every playlist, own files included.
+    whole, bad = [], []
+    for k, p in enumerate(found[:40], 1):
+        try:
+            head = importers.fetch_from_link(net, f"https://open.spotify.com/playlist/{p['id']}", "", True)
+            whole.append(len(head.get("tracks") or []))
+        except Exception as e:
+            whole.append("failed")
+            bad.append(f"#{k}: {type(e).__name__}: {str(e)[:120]}")
+        time.sleep(0.5)
+    print(f"::notice title=Profile import, whole playlists::Songs read from each with \"Read whole Spotify playlists\" "
+          f"on: {whole}" + (" | " + " | ".join(bad) if bad else ""))
     return 0 if found and not failed else 1
 
 
