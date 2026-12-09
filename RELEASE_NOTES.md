@@ -2,12 +2,14 @@
 <p align="center"><img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/{TAG}/docs/screens/search.jpg" width="32%" alt="Search"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/{TAG}/docs/screens/nowplaying.jpg" width="32%" alt="Now playing"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/{TAG}/docs/screens/import.jpg" width="32%" alt="Import playlists"><br><img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/{TAG}/docs/screens/energy.jpg" width="32%" alt="Sort by energy"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/{TAG}/docs/screens/offline.jpg" width="32%" alt="Offline"> <img src="https://raw.githubusercontent.com/Obamna1234/Sevbify/{TAG}/docs/screens/profile.jpg" width="32%" alt="Your profile"></p>
 
 **What's new**
-- Android car stereos: Sevbify now also installs on 32-bit Android head units (download "Android, 32-bit car stereos"); it works on their wide screens and over a phone hotspot, the unit's Wi-Fi or a SIM
-- iPhone: skipping from CarPlay, the steering wheel or headphones while another app (like Maps) is in front now starts the next song (Android got this fix in beta.51)
-- Android: pressing play after the song has been paused for a while (up to 10 minutes) carries on straight away, even with another app in front
-- Less mobile data: on mobile data or a hotspot, Canvas loops are only fetched while Now Playing is on screen (and on the computer, not while it's minimised). Same loops, same sound quality
-- Pictures and how-to videos for Windows, Mac and Linux show only Sevbify's real window
-- Install help: what to do when Windows says "Windows protected your PC", and the macOS 15 "Open Anyway" step
+- Computer: the playlist page scrolls as one page, like Spotify's, with "Find more" under the songs to search and add songs (on phones too)
+- Search like Spotify's: a few songs first, then Artists, Albums, Playlists and Podcasts rows, and "Show all songs"
+- Import a whole Spotify profile: paste a profile link and all its public playlists come in (nobody signs in, and you're asked first). Playlists made of someone's own files import too, by title and artist
+- Equalizer with Spotify's presets; a Now Playing panel that resizes smoothly and shows the artist; an exit bar in full screen; longer rows on genre pages
+- First start: a tour that's easier to read with new pictures; the how-to video is full HD and only downloaded when you watch it, so the app is smaller
+- Settings → Data folder: choose where Sevbify keeps its data (it's copied; nothing is deleted without asking)
+- Fixes: "Buy" was cut off in Support the artist; Lyrics and Canvas are crossed out when a song has none; less waiting when Bandcamp is busy
+- Android car stereos (32-bit head units) are supported; skipping from CarPlay, a steering wheel or headphones works with another app in front; less mobile data for Canvas
 
 **Download:** [Windows installer](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Windows-Setup.exe) · [Windows zip](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Windows.zip) · [Mac](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Mac.dmg) · [Linux](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Linux.tar.gz) · [Android](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-Android.apk) · [Android, 32-bit car stereos](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-CarStereo-32bit.apk) · [iPhone](https://github.com/Obamna1234/Sevbify/releases/download/{TAG}/Sevbify-iOS.ipa)
 
