@@ -347,6 +347,10 @@ def search_rows():
     """Further down a search, like Spotify's: Show all songs, then the Albums and Playlists rows; an album opens."""
     ui.tap("Search")
     time.sleep(1.5)
+    for _ in range(4):                                   # the tab remembers the last page opened in it (a podcast)
+        if has("What do you want to listen to?") or has("golden hour"):
+            break
+        ui.back()
     if not has("golden hour"):
         ui.tap("What do you want to listen to?", tries=2)
         time.sleep(1)
@@ -381,6 +385,11 @@ def find_more():
         home()
         return
     time.sleep(1)
+    for _ in range(3):                                   # the search opens under the songs: bring it into view
+        if has("Search for songs"):
+            break
+        swipe_up()
+    shot("find_more_open", 1)
     ui.tap("Search for songs", tries=2)
     time.sleep(1)
     ui.sh("input text low")
