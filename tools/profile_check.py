@@ -36,14 +36,23 @@ def main():
         return 1
     listed = [int(p.get("songs") or 0) for p in found]
     print(f"::notice title=Profile::{len(found)} public playlists came back. Songs in each, as listed: {listed}")
-    read, failed = [], 0
+    import time
+    read, failed, why = [], 0, []
     for p in found[:40]:
-        try:
-            head = importers.fetch_from_link(net, f"https://open.spotify.com/playlist/{p['id']}", "", False)
-            read.append(len(head.get("tracks") or []))
-        except Exception as e:
-            failed += 1
-            read.append(f"failed ({type(e).__name__})")
+        for attempt in (1, 2):
+            try:
+                head = importers.fetch_from_link(net, f"https://open.spotify.com/playlist/{p['id']}", "", False)
+                read.append(len(head.get("tracks") or []) if attempt == 1 else f"{len(head.get('tracks') or [])} (2nd try)")
+                break
+            except Exception as e:
+                why.append(f"#{len(read) + 1} try {attempt}: {type(e).__name__}: {str(e)[:160]}")
+                if attempt == 2:
+                    failed += 1
+                    read.append("failed")
+                else:
+                    time.sleep(4)
+    if why:
+        print("::notice title=Profile import, problems::" + " | ".join(why))
     print(f"::notice title=Profile import::Songs actually read from each playlist (first 100 of each without "
           f"\"Read whole Spotify playlists\"): {read}; {failed} couldn't be read")
     return 0 if found and not failed else 1
