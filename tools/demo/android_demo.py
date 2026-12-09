@@ -337,6 +337,61 @@ def pair_and_profile():
     home()
 
 
+def swipe_up():
+    w, h = ui.screen_size()
+    ui.sh(f"input swipe {w // 2} {int(h * .72)} {w // 2} {int(h * .30)} 350")
+    time.sleep(1.2)
+
+
+def search_rows():
+    """Further down a search, like Spotify's: Show all songs, then the Albums and Playlists rows; an album opens."""
+    ui.tap("Search")
+    time.sleep(1.5)
+    if not has("golden hour"):
+        ui.tap("What do you want to listen to?", tries=2)
+        time.sleep(1)
+        ui.sh("input text golden%shour")
+        time.sleep(6)
+        ui.hide_keyboard()
+    for _ in range(6):
+        if has("Summer Static (Deluxe)") and has("Neon Nights"):
+            break
+        swipe_up()
+    shot("search_rows", 1)
+    if ui.tap("Summer Static (Deluxe)", tries=2):
+        shot("search_album", 4)
+        ui.back()
+    if ui.tap("Neon Nights", tries=2):
+        shot("search_playlist", 4)
+        ui.back()
+    home()
+
+
+def find_more():
+    """Under a playlist's songs: Find more → search → Add (like Spotify's "Find more")."""
+    lib_root()
+    if not ui.tap("Road Trip", tries=3):
+        return
+    time.sleep(3)
+    for _ in range(8):
+        if has("Find more"):
+            break
+        swipe_up()
+    if not ui.tap("Find more", tries=2):
+        home()
+        return
+    time.sleep(1)
+    ui.tap("Search for songs", tries=2)
+    time.sleep(1)
+    ui.sh("input text low")
+    time.sleep(7)
+    ui.hide_keyboard()
+    shot("find_more", 2)
+    if ui.tap("Add", tries=2):
+        shot("find_more_added", 2)
+    home()
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     step("first start", first_start)
@@ -354,6 +409,8 @@ def main():
     step("blend", blend)
     step("podcast", podcast)
     step("pair and profile", pair_and_profile)
+    step("search rows", search_rows)
+    step("find more", find_more)
     ui.note("done")
 
 

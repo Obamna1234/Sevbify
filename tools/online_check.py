@@ -64,11 +64,23 @@ def wikipedia():
     return w["bio"][:80]
 
 
+def spotify_profile():
+    """A public Spotify profile's playlists, read without signing in (Spotify's own public account), and one of them
+    opened like an import would. Counts only."""
+    from core import importers
+    found = importers.spotify_profile_playlists(net, "https://open.spotify.com/user/spotify")
+    assert found and all(p.get("id") and p.get("name") for p in found), len(found)
+    head = importers.fetch_from_link(net, f"https://open.spotify.com/playlist/{found[0]['id']}", "", False)
+    assert head.get("tracks"), "the first playlist came back empty"
+    return f"{len(found)} public playlists listed; the first one has {len(head['tracks'])} songs"
+
+
 check("Deezer search", deezer_search)
 check("Artist card", deezer_artist_card)
 check("Radio", deezer_radio)
 check("Genre", deezer_genre)
 check("Wikipedia", wikipedia)
+check("Spotify profile (no sign-in)", spotify_profile)
 
 for extra in ("archive", "jamendo"):
     mod_path = os.path.join(os.path.dirname(__file__), f"online_check_{extra}.py")

@@ -334,6 +334,50 @@ final class DemoPictures: XCTestCase {
             }
         }
 
+        step("search rows") {
+            // Further down a search, like Spotify's: Show all songs, then the Albums and Playlists rows; an album opens.
+            tab("Search")
+            if find("Songs", timeout: 2) == nil {
+                let sf = app.searchFields.firstMatch
+                if sf.waitForExistence(timeout: 5) { sf.press(); sf.typeText("golden hour\n") }
+                Thread.sleep(forTimeInterval: 6)
+            }
+            for _ in 0..<6 {
+                if let el = find("Summer Static (Deluxe)", timeout: 1), el.isHittable { break }
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            snap("search_rows")
+            if tap("Summer Static (Deluxe)", timeout: 4) {
+                snap("search_album", wait: 4)
+                let back = app.navigationBars.buttons.element(boundBy: 0)
+                if back.exists && back.isHittable { back.press() }
+                Thread.sleep(forTimeInterval: 1)
+            }
+        }
+
+        step("find more") {
+            // Under a playlist's songs: Find more → search → Add.
+            tab("Your Library")
+            toRoot()
+            if tap("Road Trip") {
+                Thread.sleep(forTimeInterval: 2)
+                for _ in 0..<10 {
+                    if let el = find("Find more", timeout: 1), el.isHittable { break }
+                    app.swipeUp()
+                    Thread.sleep(forTimeInterval: 0.5)
+                }
+                if tap("Find more") {
+                    var tf = app.textFields["Search for songs"]
+                    if !tf.waitForExistence(timeout: 4) { tf = app.textFields.firstMatch }
+                    if tf.waitForExistence(timeout: 2) { tf.press(); tf.typeText("low\n") } else { note("!! no Find more field") }
+                    Thread.sleep(forTimeInterval: 7)
+                    snap("find_more")
+                    if tap("Add", timeout: 4) { snap("find_more_added") }
+                }
+            }
+        }
+
         note("done")
     }
 }

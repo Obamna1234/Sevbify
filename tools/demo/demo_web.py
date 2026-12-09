@@ -86,6 +86,13 @@ def routes(ref="main"):
     r["api.deezer.com/search/artist"] = {"data": [{"id": 700, "name": alb[0][1], "nb_fan": 120400, "type": "artist",
                                                    "picture_xl": face(0), "link": "https://www.deezer.com/artist/700"}], "total": 1}
     r["api.deezer.com/search"] = {"data": [every[k] for k in order], "total": len(order)}
+    # search's Albums and Playlists rows (ids match the album pages and the playlist further down)
+    r["api.deezer.com/search/album"] = {"data": [
+        {"id": 990 + i, "title": alb[i][0] + " (Deluxe)", "cover_xl": cover(i), "cover_medium": cover(i), "nb_tracks": 2,
+         "record_type": "album", "type": "album", "artist": {"id": 700 + i, "name": alb[i][1]}} for i in (0, 3, 7, 5)], "total": 4}
+    r["api.deezer.com/search/playlist"] = {"data": [
+        {"id": 1234567, "title": "Neon Nights", "picture_xl": cover(7), "picture_medium": cover(7), "nb_tracks": 8,
+         "user": {"name": "Deezer"}, "type": "playlist"}], "total": 1}
     r["api.deezer.com/chart"] = {"tracks": {"data": every[:10]}, "albums": {"data": []}, "artists": {"data": []},
                                  "playlists": {"data": []}}
     for i in range(len(alb)):
