@@ -156,3 +156,17 @@ def test_downloader_code_in_a_chosen_folder_is_only_used_when_this_computer_chec
     (stick / "yt-dlp-update" / "yt-dlp.sha256").write_text("c" * 64)
     portable.note_downloaded_code(str(stick))
     assert portable.apply_at_start() and (stick / "yt-dlp-update" / "yt-dlp").exists()
+
+
+def test_changed_downloader_code_that_cannot_be_removed_means_the_folder_is_not_used(usual, tmp_path, monkeypatch):
+    """A write-protected stick with a changed yt-dlp update: the usual folder is used instead (as if unplugged)."""
+    stick = tmp_path / "Locked"
+    portable.move_to(str(usual), str(stick))
+    (stick / "yt-dlp-update").mkdir()
+    (stick / "yt-dlp-update" / "yt-dlp").write_text("changed elsewhere")
+    (stick / "yt-dlp-update" / "yt-dlp.sha256").write_text("d" * 64)
+
+    def refuse(path, **k):
+        raise PermissionError("write-protected")
+    monkeypatch.setattr(portable.shutil, "rmtree", refuse)
+    assert portable.apply_at_start() is False and "SEVBIFY_DATA_DIR" not in os.environ

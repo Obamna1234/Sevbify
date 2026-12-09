@@ -6,6 +6,7 @@ before anything else loads; Settings → Your Library → "Keep my data next to 
 copying your data across (the old copy is left where it was, so nothing is lost if a copy goes wrong).
 """
 import os
+import threading
 import shutil
 import sys
 
@@ -42,11 +43,14 @@ def apply_at_start():
     chosen = chosen_dir()
     if chosen:
         try:
-            _check_downloaded_code(chosen)
+            safe = _check_downloaded_code(chosen)
         except OSError:
-            pass
-        os.environ["SEVBIFY_DATA_DIR"] = chosen
-        return True
+            safe = False
+        if safe:
+            os.environ["SEVBIFY_DATA_DIR"] = chosen
+            return True
+        # Changed downloader code that can't be removed (e.g. a write-protected stick): that folder isn't used this
+        # time; the usual folder is, exactly as when the stick isn't plugged in.
     return False
 
 
@@ -54,6 +58,7 @@ def apply_at_start():
 # The usual folder keeps one small file saying where your data is now ("data-location.json"). Moving copies
 # everything across and checks the copy; the old folder is left as it was until you click "Remove old copy".
 POINTER = "data-location.json"
+_pointer_lock = threading.Lock()
 
 
 def _usual_dir():
@@ -163,10 +168,17 @@ def _drop_downloaded_code(folder):
     """A folder from somewhere else never brings its own copy of the downloader (yt-dlp-update holds code that runs):
     Sevbify uses the one it shipped with and downloads the update again itself."""
     p = os.path.join(folder, "yt-dlp-update")
-    if os.path.islink(p):
+
+    def writable_then_again(func, path, _exc):          # Windows: a read-only file can't be deleted until it's cleared
+        import stat
+        os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+        func(path)
+    if os.path.islink(p) or os.path.isfile(p):
         os.remove(p)
     elif os.path.isdir(p):
-        shutil.rmtree(p)
+        shutil.rmtree(p, onerror=writable_then_again)
+    if os.path.lexists(p):
+        raise OSError("The downloaded yt-dlp in that folder couldn't be removed.")
 
 
 def _code_mark(folder):
@@ -186,15 +198,17 @@ def _check_downloaded_code(chosen):
     if os.path.lexists(os.path.join(chosen, "yt-dlp-update")):
         known = str(_read_pointer().get("downloader") or "")
         if not known or _code_mark(chosen) != known:
-            _drop_downloaded_code(chosen)
+            _drop_downloaded_code(chosen)                # raises OSError when it can't: the folder is then not used
+    return True
 
 
 def note_downloaded_code(data_dir):
     """Called after Sevbify itself downloaded and checked a yt-dlp update into `data_dir` (core/updates.py)."""
-    data = _read_pointer()
-    if data.get("data_dir") and _same(str(data["data_dir"]), data_dir):
-        data["downloader"] = _code_mark(data_dir)
-        _write_pointer(data)
+    with _pointer_lock:                # never over a "Change…" happening at the same moment (this runs on a thread)
+        data = _read_pointer()
+        if data.get("data_dir") and _same(str(data["data_dir"]), data_dir):
+            data["downloader"] = _code_mark(data_dir)
+            _write_pointer(data)
 
 
 def move_to(current_dir, new_dir, use_existing=False):
@@ -230,10 +244,11 @@ def move_to(current_dir, new_dir, use_existing=False):
     if fresh:
         with open(os.path.join(new_dir, MARKER), "w", encoding="utf-8") as f:
             f.write("Sevbify made this folder for its data. Everything in it belongs to Sevbify.\n")
-    if _same(new_dir, _usual_dir()):
-        _write_pointer({"previous": cur})            # back to the usual folder
-    else:
-        _write_pointer({"data_dir": new_dir, "previous": cur, "downloader": _code_mark(new_dir)})
+    with _pointer_lock:
+        if _same(new_dir, _usual_dir()):
+            _write_pointer({"previous": cur})            # back to the usual folder
+        else:
+            _write_pointer({"data_dir": new_dir, "previous": cur, "downloader": _code_mark(new_dir)})
     return new_dir
 
 
@@ -253,9 +268,10 @@ def can_remove_previous(current_dir):
 
 def forget_previous():
     """Stop listing the old copy in Settings (nothing is deleted)."""
-    data = _read_pointer()
-    data.pop("previous", None)
-    _write_pointer(data)
+    with _pointer_lock:
+        data = _read_pointer()
+        data.pop("previous", None)
+        _write_pointer(data)
 
 
 def remove_previous(current_dir):
