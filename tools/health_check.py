@@ -21,7 +21,10 @@ from core.online.providers import OnlineMusic  # noqa: E402
 net = NetClient(tempfile.mkdtemp())
 om = OnlineMusic(net)
 failed, results = [], []
-BOT = ("not a bot", "confirm you", "sign in to confirm", "429", "client challenge", "prove it's a browser", "content isn't available", "content isn’t available")
+BOT = ("not a bot", "confirm you", "sign in to confirm", "429", "client challenge", "prove it's a browser", "content isn't available", "content isn’t available",
+       # MusicBrainz answers "503" when too many requests come from one address. GitHub's test machines share
+       # theirs with everyone, so that says nothing about Sevbify (seen on 9 and 11 Dec 2026).
+       "http 503 from musicbrainz.org")
 
 
 # A service that only hiccuped (slow to answer, busy for a moment) is asked once more after a pause before it counts
@@ -234,7 +237,7 @@ check("SoundCloud albums (artist pages)", soundcloud_albums, blocked_ok=True)
 check("YouTube full song", youtube, blocked_ok=True)
 check("Podcasts (Apple directory + feed)", podcasts)
 check("Lyrics (LRCLIB)", lyrics)
-check("Support the artist (MusicBrainz)", support_links)
+check("Support the artist (MusicBrainz)", support_links, blocked_ok=True)
 check("song.link (Share; now wants a key, Share uses search links)", song_link, info_only=True)
 check("Canvas from a music video (YouTube)", canvas_from_music_video)
 check("yt-dlp", ytdlp_current)
