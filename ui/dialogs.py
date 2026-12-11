@@ -80,10 +80,16 @@ def confirm(parent, title, text, ok_text="Delete", cancel_text="Cancel", safe_de
         cancel.setDefault(True)
         cancel.setFocus()
         ok.setEnabled(False)
-        QTimer.singleShot(1000, lambda: ok.setEnabled(True))
+        from PyQt6 import sip
+        QTimer.singleShot(1000, lambda: None if sip.isdeleted(ok) else ok.setEnabled(True))   # answered sooner: gone
+    # The card is thrown away once answered. It used to stay behind, hidden, as part of the main window: one more
+    # for every question asked, for as long as Sevbify ran.
     if getattr(parent, "_auto_answer_dialogs", None) is not None:      # tests
+        d.deleteLater()
         return bool(parent._auto_answer_dialogs)
-    return d.exec() == QDialog.DialogCode.Accepted
+    answer = d.exec() == QDialog.DialogCode.Accepted
+    d.deleteLater()
+    return answer
 
 
 def info_with_never_again(parent, title, text):
@@ -117,7 +123,9 @@ def info_with_never_again(parent, title, text):
     ok.clicked.connect(d.accept)
     row.addWidget(ok)
     d.exec()
-    return never.isChecked()
+    again = never.isChecked()
+    d.deleteLater()
+    return again
 
 
 class _CoverButton(QPushButton):

@@ -16,9 +16,17 @@ def test_play_song_does_not_block(window, qapp):
     window.play_song(window.songs[0])
     elapsed = time.perf_counter() - start
     assert elapsed < 0.5, f"play_song blocked the UI for {elapsed:.2f}s"
-    # Checked while it plays (the test song is about a second long, so a slow machine can reach its end before
-    # a single look afterwards): the button shows Pause once it's playing.
-    assert wait_until(qapp, lambda: window._reached_playing and window.play_btn.property("state") == "pause")
+    # The song played and the button showed Pause while it did. The two are noted separately: the silent test
+    # song is about a second long and plays faster than real time, so on a slow machine (seen on Mac test
+    # machines, where the player's very first start can also take over 8 s) it can start and finish between two
+    # looks, and "playing" and "Pause" are then never both true at the same look.
+    seen = {"pause": False, "played": False}
+
+    def look():
+        seen["pause"] = seen["pause"] or window.play_btn.property("state") == "pause"
+        seen["played"] = seen["played"] or window._reached_playing
+        return seen["pause"] and seen["played"]
+    assert wait_until(qapp, look, timeout=30), seen
 
 
 def test_track_end_advances_exactly_once(window, qapp):

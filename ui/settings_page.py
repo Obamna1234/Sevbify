@@ -135,8 +135,8 @@ class SettingsPage(QWidget):
         restart = QPushButton("Restart now")
         restart.clicked.connect(self.restart_requested.emit)
         rb.addWidget(restart)
-        self.restart_bar.setVisible(self.needs_restart)
-        v.addWidget(self.restart_bar)
+        v.addWidget(self.restart_bar)                    # on the page first: shown before it has a place, it popped
+        self.restart_bar.setVisible(self.needs_restart)  # up as a little window of its own for a moment
 
         # Like Spotify's: the language comes first.
         from core import i18n

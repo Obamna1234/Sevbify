@@ -6646,7 +6646,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         ev.set_song(song, cover, canvas_path=canvas, has_lyrics=bool(getattr(self, "_lyrics_available", False)))
 
         def later(s=song):                       # the cover and lyrics check often finish a moment later
-            if self.current_song is s and ev.isVisible():
+            if _alive(self) and _alive(ev) and self.current_song is s and ev.isVisible():
                 pm = getattr(self.now_playing_panel.artwork, "_pixmap", None)
                 if pm is not None and not pm.isNull():
                     from .expanded_view import dominant_colour
@@ -8471,7 +8471,7 @@ class MainWindow(ShowsMixin, QMainWindow):
     def showEvent(self, event):
         super().showEvent(event)
         from . import window_frame
-        QTimer.singleShot(0, lambda: window_frame.after_show(self))
+        QTimer.singleShot(0, lambda: _alive(self) and window_frame.after_show(self))
         QTimer.singleShot(0, self._fetch_pending_canvas)
 
     def changeEvent(self, event):

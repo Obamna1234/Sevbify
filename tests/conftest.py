@@ -28,6 +28,34 @@ VLC_TEST_ARGS = ("--aout=adummy", "--no-video", "--quiet")
 
 STRAY_WINDOWS = []
 
+# Errors inside timers, button handlers and background replies. PyQt stops the whole program for those unless
+# something is listening; here they are collected and fail the test that caused them instead.
+HANDLER_ERRORS = []
+_closing_windows = [False]
+
+
+def _handler_error(kind, value, tb):
+    import traceback
+    if issubclass(kind, RuntimeError) and "has been deleted" in str(value):
+        # A timer or reply that arrives for a window a test has closed (often an earlier test's, a second later).
+        # Shown, not failed: which test it lands in is a matter of timing.
+        if not _closing_windows[0]:
+            sys.__excepthook__(kind, value, tb)
+        return
+    HANDLER_ERRORS.append("".join(traceback.format_exception(kind, value, tb))[-1500:])
+    sys.__excepthook__(kind, value, tb)
+
+
+sys.excepthook = _handler_error
+
+
+@pytest.fixture(autouse=True)
+def no_errors_in_handlers():
+    HANDLER_ERRORS.clear()
+    yield
+    errors, HANDLER_ERRORS[:] = list(HANDLER_ERRORS), []
+    assert not errors, "an error inside a timer, button handler or background reply:\n" + "\n".join(errors[:3])
+
 
 def _watch_for_stray_windows(app):
     """A label or button shown before it has a parent pops up as its own little window for a moment (the
@@ -176,14 +204,24 @@ def open_window(qapp):
     # to it (that could happen in the middle of a later test's timer and crash the test run).
     import gc
     from PyQt6.QtCore import QTimer
+    from PyQt6.QtCore import QCoreApplication, QEvent
     for w in windows:
         for t in w.findChildren(QTimer):
             t.stop()
         w.deleteLater()
-    windows.clear()
-    qapp.processEvents()
-    gc.collect()
-    qapp.processEvents()
+    # deleteLater() only asks. Qt carries the deletion out when control returns to a *running* event loop, and the
+    # tests have none (processEvents() alone never does it). Without the next line every closed window stayed
+    # alive until Python's garbage collector destroyed it at some arbitrary later moment: in the middle of
+    # another test's event handling, which is how a test run crashed once on a Mac (9 Dec 2026).
+    _closing_windows[0] = True
+    try:
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        windows.clear()
+        qapp.processEvents()
+        gc.collect()
+        qapp.processEvents()
+    finally:
+        _closing_windows[0] = False
 
 
 @pytest.fixture

@@ -98,16 +98,6 @@ jobs:
           # --generate-hashes`): a changed or tampered package on PyPI can't get into the build.
           pip install --require-hashes --no-deps -r requirements-lock.txt
 
-      - name: Find more test, many times (looking for a rare crash on the Mac)
-        if: runner.os == 'macOS'
-        continue-on-error: true
-        run: |
-          bad=0
-          for i in $(seq 1 40); do
-            python -X faulthandler -m pytest tests/test_playlist_cover.py tests/test_playlist_recommended_room.py -q -p no:cacheprovider > loop.log 2>&1 || { bad=$((bad+1)); echo "run $i crashed or failed"; grep -m3 -E "Fatal|Error|line [0-9]+ in" loop.log; }
-          done
-          echo "::notice title=Find more loop::$bad of 40 runs of the two playlist test files crashed or failed"
-
       - name: Run automated tests
         run: |
           set +e
@@ -118,6 +108,10 @@ jobs:
             tail -n 60 pytest.log | python tools/annotate_tail.py "Tests exited with code $code"
           fi
           exit $code
+
+      - name: Where Python crashed (Mac only, and only when the tests failed)
+        if: failure() && runner.os == 'macOS'
+        run: python tools/mac_crash_report.py || true
 
       - name: Live online check (reports only, never fails the build)
         continue-on-error: true

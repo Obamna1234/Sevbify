@@ -176,7 +176,11 @@ def _drop_downloaded_code(folder):
     if os.path.islink(p) or os.path.isfile(p):
         os.remove(p)
     elif os.path.isdir(p):
-        shutil.rmtree(p, onerror=writable_then_again)
+        # "onerror" is being retired by Python (3.12 on); "onexc" takes the same kind of helper. The 32-bit car build
+        # still runs on Python 3.11, which only knows the old name.
+        import sys
+        how = "onexc" if sys.version_info >= (3, 12) else "onerror"
+        shutil.rmtree(p, **{how: writable_then_again})
     if os.path.lexists(p):
         raise OSError("The downloaded yt-dlp in that folder couldn't be removed.")
 

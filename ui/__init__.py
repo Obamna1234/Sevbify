@@ -4,15 +4,22 @@ Safety: text from the internet (song and episode titles, lyrics, descriptions, a
 Qt guesses whether a label's text is HTML, so every label made here shows plain text unless it says otherwise
 (setTextFormat(RichText) for the few with our own formatting).
 """
+from PyQt6 import sip as _sip
 from PyQt6.QtCore import Qt as _Qt
 from PyQt6.QtWidgets import QLabel as _QLabel
 
+# PyQt also runs __init__ when it merely hands Python a label that already exists (one Qt made itself, or one of
+# ours whose Python side had been dropped: findChildren(), an event filter's "obj", …). Those must be left alone:
+# changing the format there turned our own rich-text labels plain, and, when it happened while the label was being
+# destroyed with an app-wide event filter installed (the full-screen view's, the tests'), deleted its text twice
+# and crashed (the rare Mac test crash of 9 Dec 2026). ispycreated() is only true for a label made right here.
 if not getattr(_QLabel, "_sevbify_plain", False):
     _original_init = _QLabel.__init__
 
     def _plain_init(self, *args, **kwargs):
         _original_init(self, *args, **kwargs)
-        self.setTextFormat(_Qt.TextFormat.PlainText)
+        if _sip.ispycreated(self):
+            self.setTextFormat(_Qt.TextFormat.PlainText)
 
     _QLabel.__init__ = _plain_init
     _QLabel._sevbify_plain = True
@@ -25,7 +32,8 @@ if not getattr(_QMessageBox, "_sevbify_plain", False):
 
     def _plain_box_init(self, *args, **kwargs):
         _box_init(self, *args, **kwargs)
-        self.setTextFormat(_Qt.TextFormat.PlainText)
+        if _sip.ispycreated(self):                 # not for a box that already exists (see the labels above)
+            self.setTextFormat(_Qt.TextFormat.PlainText)
 
     _QMessageBox.__init__ = _plain_box_init
 
