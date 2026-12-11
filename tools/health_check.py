@@ -27,8 +27,8 @@ BOT = ("not a bot", "confirm you", "sign in to confirm", "429", "client challeng
        "http 503 from musicbrainz.org")
 
 
-# A service that only hiccuped (slow to answer, busy for a moment) is asked once more after a pause before it counts
-# as failed: one timeout at Apple's charts made the whole daily check red on 11 Dec 2026.
+# A service that only hiccuped (slow to answer, busy for a moment) is asked again after a pause, twice at most,
+# before it counts as failed: Apple's charts timed out, then answered "502", on and off on 11 Dec 2026.
 HICCUP = ("timed out", "timeout", "can't reach", "temporarily", "connection reset", "http 429", "http 500", "http 502",
           "http 503", "http 504", "refused the request")
 
@@ -36,14 +36,15 @@ HICCUP = ("timed out", "timeout", "can't reach", "temporarily", "connection rese
 def check(name, fn, blocked_ok=False, info_only=False):
     t0 = time.time()
     try:
-        try:
-            detail = fn()
-        except Exception as first:
-            if info_only or not any(w in f"{type(first).__name__}: {first}".lower() for w in HICCUP):
-                raise
-            print(f"::notice title=Asking again: {name}::{type(first).__name__}: {str(first)[:200]}")
-            time.sleep(20)
-            detail = fn()
+        for pause in (20, 60, None):                 # asked up to three times, over about a minute and a half
+            try:
+                detail = fn()
+                break
+            except Exception as first:
+                if pause is None or info_only or not any(w in f"{type(first).__name__}: {first}".lower() for w in HICCUP):
+                    raise
+                print(f"::notice title=Asking again in {pause} s: {name}::{type(first).__name__}: {str(first)[:200]}")
+                time.sleep(pause)
         results.append((name, "ok", detail))
         print(f"::notice title=OK: {name}::{detail} ({time.time() - t0:.1f} s)")
     except Exception as e:
