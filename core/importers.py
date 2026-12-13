@@ -390,6 +390,8 @@ def fetch_from_link(net, text, jamendo_client_id="", spotify_full=False):
     link = parse_link(text)
     if link is None:
         raise ImportError_(LINK_HELP + ", e.g. https://open.spotify.com/playlist/…")
+    spotify_full = True       # whole playlists, always (the "Read whole Spotify playlists" switch is gone): the
+                              # shared page's first 100 songs are only the fallback when that way is refused
     if link[0] == "spotify":
         res = parse_spotify_embed(net.get_text(spotify_embed_url(link[1], link[2]), ttl=600), allow_empty=True)
         token = res.pop("_token", "")

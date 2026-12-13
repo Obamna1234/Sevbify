@@ -78,3 +78,43 @@ check("Profile probe: Deezer", deezer_profile)
 check("Profile probe: SoundCloud", soundcloud_profile)
 check("Profile probe: Apple curator", apple_curator)
 check("Profile probe: Apple profile", apple_profile)
+
+
+# --- the import screens' own code (core/import_sources.py) against the real sites: counts only ---------------
+def _listed(link, least=1):
+    from core import import_sources as S
+    got = S.list_collection(net, S.classify(link))
+    assert len(got["items"]) >= least, f"only {len(got['items'])} listed"
+    first = S.import_one(net, got["items"][0]["link"], sleep=lambda s: None)
+    assert first.get("ok"), first.get("reason")
+    return (f"{len(got['items'])} listed ({got['items'][0]['kind']}s); the first one read: "
+            f"{len(first['playlist']['tracks'])} songs in {first['tries']} tries")
+
+
+def _read(link, least=1):
+    from core import import_sources as S
+    got = S.import_one(net, link, sleep=lambda s: None)
+    assert got.get("ok"), got.get("reason")
+    tracks = got["playlist"]["tracks"]
+    assert len(tracks) >= least, f"only {len(tracks)} songs"
+    return (f"{len(tracks)} songs, {sum(1 for t in tracks if t.duration_ms)} with a length, "
+            f"{sum(1 for t in tracks if t.page_url)} with their own page, {sum(1 for t in tracks if t.album)} with an album")
+
+
+def _song(link):
+    from core import import_sources as S
+    t = S.fetch_song(net, S.classify(link))
+    assert t.title and t.artist
+    return f"title and artist read; length {bool(t.duration_ms)}, album {bool(t.album)}, cover {bool(t.cover_url)}"
+
+
+check("Import: Deezer profile", lambda: _listed("https://www.deezer.com/en/profile/2529"))
+check("Import: SoundCloud profile", lambda: _listed("https://soundcloud.com/jcv246"))
+check("Import: Apple Music curator", lambda: _listed("https://music.apple.com/us/curator/apple-music-after-hours/1555171646"))
+check("Import: Apple Music artist", lambda: _listed("https://music.apple.com/us/artist/kevin-macleod/27421463"))
+check("Import: Deezer artist", lambda: _listed("https://www.deezer.com/artist/27"))
+check("Import: YouTube playlist", lambda: _read("https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"))
+check("Import: Bandcamp album", lambda: _read("https://chriszabriskie.bandcamp.com/album/divider"))
+check("Import: Deezer song link", lambda: _song("https://www.deezer.com/track/3135556"))
+check("Import: Apple Music song link", lambda: _song("https://music.apple.com/us/album/x/1440857781?i=1440857907"))
+check("Import: YouTube song link", lambda: _song("https://www.youtube.com/watch?v=jNQXAC9IVRw"))

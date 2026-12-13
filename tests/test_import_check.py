@@ -142,10 +142,10 @@ def test_whole_spotify_playlists_are_read_the_web_players_way(monkeypatch):
     assert not any("Cookie" in h or "cookie" in h for u, h, d in asked)           # nothing about the user is sent
 
 
-def test_option_b_is_off_by_default_and_falls_back(monkeypatch):
+def test_whole_playlists_are_always_tried_first_and_fall_back(monkeypatch):
+    """There is no "Read whole Spotify playlists" switch any more: the whole-playlist way is always tried, and the
+    shared page's first 100 songs (then the public API, then Chosic) are the fallback when it is refused."""
     from core import importers
-    from core.storage import UserData
-    assert UserData().spotify_full is False
     embed = {"name": "Big", "cover_url": "", "tracks": [object()] * 100, "owner": "", "truncated": True, "_token": "tok"}
     monkeypatch.setattr(importers, "parse_spotify_embed", lambda html, **k: dict(embed))
     used = []
@@ -156,10 +156,11 @@ def test_option_b_is_off_by_default_and_falls_back(monkeypatch):
         def get_text(self, url, ttl=0):
             return ""
     res = importers.fetch_from_link(Net(), "https://open.spotify.com/playlist/37i9dQZF1DX5Ejj0EkURtP")
-    assert used == ["rest"] and res["chosic_url"]                                # off: Option B never tried
+    assert used == ["B", "rest"] and res["chosic_url"] and res["truncated"]      # refused: falls back, says it's short
     used.clear()
-    res = importers.fetch_from_link(Net(), "https://open.spotify.com/playlist/37i9dQZF1DX5Ejj0EkURtP", spotify_full=True)
-    assert used == ["B", "rest"] and res["chosic_url"]                           # refused: falls back, then Chosic
+    monkeypatch.setattr(importers, "fetch_spotify_full", lambda *a, **k: used.append("B") or [object()] * 250)
+    res = importers.fetch_from_link(Net(), "https://open.spotify.com/playlist/37i9dQZF1DX5Ejj0EkURtP", spotify_full=False)
+    assert used == ["B"] and len(res["tracks"]) == 250 and not res["truncated"]
 
 
 def test_a_playlist_of_someones_own_files_imports_by_title_and_artist(monkeypatch):
@@ -186,16 +187,13 @@ def test_a_playlist_of_someones_own_files_imports_by_title_and_artist(monkeypatc
         def get_text(self, url, ttl=0):
             return ""
     link = "https://open.spotify.com/playlist/37i9dQZF1DX5Ejj0EkURtP"
-    with pytest.raises(importers.ImportError_) as said:                         # setting off: never read that way,
-        importers.fetch_from_link(Net(), link)                                 # and the message says what to do
-    assert used == [] and "Read whole Spotify playlists" in str(said.value)
-    res = importers.fetch_from_link(Net(), link, spotify_full=True)
+    res = importers.fetch_from_link(Net(), link)                                # always read the web player's way
     assert used == [("37i9dQZF1DX5Ejj0EkURtP", "tok", 0)]                        # from the first song
     assert [t.title for t in res["tracks"]] == ["Divider", "Carefree"] and res["name"] == "My files"
 
 
 def test_reading_whole_playlists_starts_from_the_first_song(monkeypatch):
-    """Setting on: the playlist is read the web player's way from song 1, because the shared page can hold fewer than
+    """The playlist is read the web player's way from song 1, because the shared page can hold fewer than
     100 songs of a longer playlist (it leaves out the owner's own files) and never says how many there are."""
     from core import importers
     page = {"name": "Long", "cover_url": "c", "tracks": [OnlineTrack(title=f"S{n}", artist="A") for n in range(93)],
@@ -212,7 +210,7 @@ def test_reading_whole_playlists_starts_from_the_first_song(monkeypatch):
     link = "https://open.spotify.com/playlist/37i9dQZF1DX5Ejj0EkURtP"
     res = importers.fetch_from_link(Net(), link, spotify_full=True)
     assert asked == [0] and len(res["tracks"]) == 245 and not res["truncated"] and res["cover_url"] == "c"
-    assert len(importers.fetch_from_link(Net(), link)["tracks"]) == 93 and asked == [0]      # off: the page only
+    assert len(importers.fetch_from_link(Net(), link)["tracks"]) == 245 and asked == [0, 0]  # no switch: always whole
     # refused: what the page had is kept
     monkeypatch.setattr(importers, "fetch_spotify_full", lambda *a, **k: (_ for _ in ()).throw(OSError("refused")))
     assert len(importers.fetch_from_link(Net(), link, spotify_full=True)["tracks"]) == 93

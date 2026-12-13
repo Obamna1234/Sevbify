@@ -90,11 +90,25 @@ def _pick_youtube(e, line, duration_s):
     words = set(e._words(meta.get("title") or e._split_query(line)[1]))
     if words:   # same rule as the downloader: the video title must contain most of the song title's words
         ranked = [(sc, en) for sc, en in ranked if len(words & set(e._words(en.get("title") or ""))) / len(words) >= 0.5]
+    if duration_s:      # a whole album, a mix or a clip is not this song: its length must be in the same region
+        ranked = [(sc, en) for sc, en in ranked if not wrong_length(en.get("duration"), duration_s)]
     if not ranked:
         return None
     entry = ranked[0][1]
     url = entry.get("url") or ""
     return url if url.startswith("http") else f"https://www.youtube.com/watch?v={entry.get('id')}"
+
+
+def wrong_length(found_s, want_s):
+    """Is a video this long plainly not the song? (An hour-long "full album" for a four-minute song, or a
+    30-second clip.) Videos often have an intro or outro, so the rule is loose; an unknown length is let through."""
+    try:
+        found_s, want_s = float(found_s or 0), float(want_s or 0)
+    except (TypeError, ValueError):
+        return False
+    if found_s <= 0 or want_s <= 0:
+        return False
+    return found_s > 2 * want_s + 60 or found_s < 0.5 * want_s
 
 
 DESKTOP_FALLBACK_CLIENTS = ("tv", "web_safari", "mweb", "android_vr")
@@ -456,6 +470,22 @@ def remember_page(artist, title, source_name, page):
     return True
 
 
+def _remember_listed(tracks):
+    """Songs SoundCloud itself just listed for a playlist the user is importing: each plays from its own page.
+    (Without this an imported upload was searched for by name on YouTube, and an hour-long "full album" video could
+    come back for one song.) The pages come from SoundCloud's own answer, never from a shared file or a friend."""
+    changed = False
+    with _lock:
+        for t in tracks:
+            if is_soundcloud_track(t.page_url):
+                _searched.add(t.page_url)
+                _pages[(downloader.song_line(t.artist, t.title).casefold(), downloader.SOURCE_BOTH)] = \
+                    ("SoundCloud", t.page_url)
+                changed = True
+    if changed:
+        _save_pages()
+
+
 def remembered_page(artist, title, source_name):
     line = downloader.song_line(artist, title)
     with _lock:
@@ -566,15 +596,10 @@ def _sc_set(url, most=1000):
     return data, items
 
 
-def soundcloud_set(url, most=1000):
-    """A public SoundCloud playlist or album (soundcloud.com/<user>/sets/<name>) for importing: {"name", "cover_url",
-    "owner", "tracks": [OnlineTrack]} in SoundCloud's order. Each song is credited to its artist (the label's
-    artist name, an "Artist - Title" upload, or else the uploader). Nobody is signed in to."""
+def tracks_from_soundcloud(items, owner=""):
+    """SoundCloud's own track records as OnlineTracks. Each song is credited to its artist (the label's artist
+    name, an "Artist - Title" upload, or else the uploader) and remembers its own page, which is what it plays from."""
     from core.online.models import OnlineTrack
-    if not is_soundcloud_set(url):
-        return {"name": "", "cover_url": "", "owner": "", "tracks": []}
-    data, items = _sc_set(url, most)
-    owner = ((data.get("user") or {}).get("username") or "") if isinstance(data.get("user"), dict) else ""
     out = []
     for t in items:
         page, title = t.get("permalink_url") or "", (t.get("title") or "").strip()
@@ -589,6 +614,19 @@ def soundcloud_set(url, most=1000):
         out.append(OnlineTrack(title=title, artist=artist or user or owner or "SoundCloud",
                                album=(pub.get("album_title") or "").strip(), duration_ms=int(t.get("duration") or 0),
                                cover_url=_artwork(t.get("artwork_url")), source="soundcloud", page_url=page))
+    _remember_listed(out)
+    return out
+
+
+def soundcloud_set(url, most=1000):
+    """A public SoundCloud playlist or album (soundcloud.com/<user>/sets/<name>) for importing: {"name", "cover_url",
+    "owner", "tracks": [OnlineTrack]} in SoundCloud's order. Each song is credited to its artist (the label's
+    artist name, an "Artist - Title" upload, or else the uploader). Nobody is signed in to."""
+    if not is_soundcloud_set(url):
+        return {"name": "", "cover_url": "", "owner": "", "tracks": []}
+    data, items = _sc_set(url, most)
+    owner = ((data.get("user") or {}).get("username") or "") if isinstance(data.get("user"), dict) else ""
+    out = tracks_from_soundcloud(items, owner)
     return {"name": (data.get("title") or "").strip(), "cover_url": _artwork(data.get("artwork_url"), "t500x500"),
             "owner": owner, "tracks": out}
 
@@ -621,7 +659,8 @@ def is_soundcloud_set(url):
     except ValueError:
         return False
     parts = [x for x in u.path.split("/") if x]
-    return u.scheme == "https" and (u.hostname or "").lower() in ("soundcloud.com", "www.soundcloud.com") \
+    return u.scheme == "https" and (u.hostname or "").lower() in ("soundcloud.com", "www.soundcloud.com",
+                                                                 "m.soundcloud.com") \
         and len(parts) == 3 and parts[1] == "sets"
 
 

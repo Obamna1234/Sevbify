@@ -426,6 +426,166 @@ def import_link(text, song_links="", jamendo_client_id="", spotify_full=False, l
     return head
 
 
+# The import screens (PC, Android, iPhone share core/import_sources.py): look at a link first, then take it.
+_pending = {}            # token -> what import_look found, kept until import_take (a few at most)
+_import = {"stop": False, "note": ""}
+
+
+def _stash(value):
+    import secrets
+    token = secrets.token_hex(8)
+    while len(_pending) >= 4:
+        _pending.pop(next(iter(_pending)))
+    _pending[token] = value
+    return token
+
+
+def _head_json(head):
+    out = {k: head.get(k) for k in ("name", "cover_url", "owner", "kind", "origin", "source_link")}
+    out["truncated"] = bool(head.get("truncated"))
+    out["tracks"] = _tracks(head.get("tracks") or [])
+    return out
+
+
+@_call
+def import_look(text, jamendo_client_id=""):
+    """What a pasted link is, before anything is imported. A profile, curator or artist page comes back with its
+    list ("items"); a playlist or album with its name and size and a token for import_take; a song the same."""
+    from core import import_sources as S, importers
+    text = S.expand_short_link(str(text or "")[:4000])
+    info = S.classify(text)
+    if info is None:
+        raise importers.ImportError_("Sevbify doesn't know that link. It reads Spotify, Apple Music, Deezer, "
+                                     "SoundCloud, Jamendo, YouTube and Bandcamp links.")
+    out = {"service": info["service"], "kind": info["kind"], "label": info["label"], "link": info["link"]}
+    if info.get("unsupported"):
+        raise importers.ImportError_(info["unsupported"])
+    if info["kind"] in ("profile", "artist"):
+        got = S.list_collection(_net(), info)
+        out.update(name=got["name"], items=got["items"])
+    elif info["kind"] == "song":
+        t = S.fetch_song(_net(), info)
+        out.update(name=t.title, artist=t.artist, songs=1, seconds=int(t.duration_ms / 1000),
+                   cover_url=t.cover_url, token=_stash({"song": _track(t)}))
+    else:
+        head = S.fetch_collection(_net(), info, jamendo_client_id)
+        tracks = head.get("tracks") or []
+        out.update(name=head.get("name") or info["label"], songs=len(tracks), cover_url=head.get("cover_url") or "",
+                   seconds=int(sum(t.duration_ms for t in tracks) / 1000), truncated=bool(head.get("truncated")),
+                   token=_stash({"playlist": _head_json(head)}))
+    return out
+
+
+@_call
+def import_take(token):
+    """What import_look found, now that the user tapped Import: {"playlist": …} or {"song": …}."""
+    got = _pending.pop(str(token), None)
+    if got is None:
+        raise ValueError("That link was looked at too long ago. Paste it again.")
+    from core import activity_log
+    if "playlist" in got:
+        p = got["playlist"]
+        activity_log.log("import", f"{p.get('kind') or 'playlist'} “{p.get('name')}” · {len(p['tracks'])} songs"
+                                   + (" · came in short" if p.get("truncated") else ""))
+    else:
+        activity_log.log("import", f"song “{got['song'].get('title')}”")
+    return got
+
+
+@_call
+def import_one(link, jamendo_client_id=""):
+    """One playlist or album of a profile import, with patience (see import_sources.import_one). The phone calls
+    this once per playlist, so it can show real progress and stop between two."""
+    from core import import_sources as S, activity_log
+    _import["note"] = ""
+
+    def note(text):
+        _import["note"] = text
+    got = S.import_one(_net(), str(link or "")[:2000], jamendo_client_id, should_stop=lambda: _import["stop"],
+                       note=note)
+    _import["note"] = ""
+    if got.get("ok"):
+        got["playlist"] = _head_json(got["playlist"])
+        activity_log.log("import", f"{got['playlist'].get('kind') or 'playlist'} “{got['playlist'].get('name')}” · "
+                                   f"{len(got['playlist']['tracks'])} songs"
+                                   + (f" · {got['tries']} tries" if got["tries"] > 1 else ""))
+    elif not got.get("cancelled"):
+        activity_log.log("import", f"skipped {link}: {got.get('reason')}")
+    return got
+
+
+def import_note():
+    """What the import is waiting for right now ("The site was too busy · trying again"), or ""."""
+    return _ok(_import["note"])
+
+
+def import_stop(stop=True):
+    """Cancel import: the playlist being read finishes or gives up, and no other is started."""
+    _import["stop"] = bool(stop)
+    return _ok(True)
+
+
+@_call
+def import_summary(done, total, skipped_json="[]"):
+    """One line for the activity log when a profile import ends."""
+    from core import activity_log
+    try:
+        skipped = [x for x in json.loads(skipped_json or "[]") if isinstance(x, dict)][:300]
+    except ValueError:
+        skipped = []
+    activity_log.log("import", f"finished: {int(done)} of {int(total)} playlists"
+                               + (f" · {len(skipped)} skipped" if skipped else ""))
+    for s in skipped:
+        activity_log.log("import", f"  skipped “{str(s.get('name'))[:120]}”: {str(s.get('reason'))[:200]}")
+    return True
+
+
+@_call
+def import_csv(path):
+    """A spreadsheet of songs (the export sites' CSV file, e.g. of Liked Songs) as a playlist."""
+    from core import import_sources as S, importers
+    with open(path, "rb") as f:
+        text = importers.decode_text(f.read(8_000_000))
+    tracks = S.read_csv(text)
+    if not tracks:
+        raise importers.ImportError_("That spreadsheet has no songs in it.")
+    name = os.path.splitext(os.path.basename(path))[0].replace("_", " ").strip() or "Imported songs"
+    return {"name": name[:200], "tracks": _tracks(tracks), "kind": "playlist", "origin": "file"}
+
+
+@_call
+def import_accepts():
+    """Which services each import choice takes (the small line under each row of the import menu)."""
+    from core import import_sources as S
+    return {k: [S.SERVICES[s] for s in v] for k, v in S.ACCEPTS.items()}
+
+
+# --- the activity log and the debug log, as text (Settings: Help and troubleshooting) -----------------------
+@_call
+def activity_recent(limit=200):
+    from core import activity_log
+    return activity_log.recent(limit=int(limit))
+
+
+@_call
+def activity_text():
+    from core import activity_log
+    return activity_log.recent_text()
+
+
+@_call
+def activity_clear():
+    from core import activity_log
+    activity_log.clear()
+    return True
+
+
+@_call
+def debug_log_text():
+    from core import activity_log
+    return activity_log.report_text()
+
+
 @_call
 def list_profile(text):
     """A Spotify profile link: the public playlists on it, only listed ({"playlists": [{"id", "name", "songs"}]}).

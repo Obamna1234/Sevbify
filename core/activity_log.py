@@ -116,3 +116,74 @@ def report(dest):
                     out.write(tidy(f.read()))
                 out.write("\n")
     return dest
+
+
+# --- the activity log people read (Settings: Help and troubleshooting) ----------------------------------------
+ACTIVITY_KINDS = ("import", "download", "update")     # what you did and how it went, in plain words
+COPY_LIMIT = 400_000        # characters: well inside what a phone's clipboard takes (about a megabyte)
+
+
+def _files():
+    base = _path[0]
+    return [f"{base}.{i}" for i in range(KEEP, 0, -1)] + [base] if base else []
+
+
+def recent(kinds=ACTIVITY_KINDS, limit=300):
+    """The newest lines of these kinds, newest first: [{"when": "2026-12-13 07:22", "kind", "text"}]."""
+    rows = []
+    with _lock:
+        for p in _files():
+            try:
+                with open(p, encoding="utf-8", errors="replace") as f:
+                    for line in f:
+                        kind = line[21:31].strip()
+                        if kind in kinds and len(line) > 31:
+                            rows.append({"when": line[:16], "kind": kind, "text": line[31:].strip()})
+            except OSError:
+                continue
+    return rows[-int(limit):][::-1]
+
+
+def recent_text(kinds=ACTIVITY_KINDS, limit=300):
+    """The same lines as text, for Copy and Save as .txt."""
+    return "\n".join(f"{r['when']}  {r['kind']:<9} {r['text']}" for r in recent(kinds, limit)[::-1])
+
+
+def clear(kinds=ACTIVITY_KINDS):
+    """Forget the lines of these kinds (the Activity log's Clear). Everything else in the debug log stays."""
+    with _lock:
+        for p in _files():
+            try:
+                with open(p, encoding="utf-8", errors="replace") as f:
+                    keep = [line for line in f if line[21:31].strip() not in kinds]
+                tmp = p + ".tmp"
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "w", encoding="utf-8") as out:
+                    out.writelines(keep)
+                os.replace(tmp, p)
+            except OSError:
+                continue
+
+
+def report_text(limit=COPY_LIMIT):
+    """The debug log as text for the Copy button: the same tidied text as report(). When it is longer than a
+    clipboard comfortably holds, the newest part is given, and the first line says so."""
+    import tempfile
+    if not _path[0]:
+        return ""
+    fd, tmp = tempfile.mkstemp(prefix="sevbify-log-", suffix=".txt", dir=os.path.dirname(_path[0]))
+    os.close(fd)
+    try:
+        report(tmp)
+        with open(tmp, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+    if len(text) > limit:
+        text = text[-limit:]
+        text = "(Only the newest part: the whole log is too long to copy. Save as .txt has all of it.)\n" + \
+               text[text.find("\n") + 1:]
+    return text

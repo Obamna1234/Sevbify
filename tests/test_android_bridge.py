@@ -175,3 +175,60 @@ def test_bridge_measures_a_songs_sound_and_deletes_the_sample(bridge, tmp_path):
     f.write_bytes(busy())
     res = json.loads(bridge.flow_measure("not json", json.dumps(feat), str(f)))
     assert not res["ok"] and not f.exists()          # the sample goes even when the song's details are junk
+
+
+# --- the import screens: look first, then take; profile imports one playlist at a time -------------------
+def test_bridge_looks_at_a_link_before_importing_and_logs_it(bridge):
+    seen = call(bridge, "import_look", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=x")
+    assert (seen["service"], seen["kind"], seen["label"]) == ("spotify", "playlist", "Spotify playlist")
+    assert seen["songs"] >= 1 and seen["name"] and "tracks" not in seen
+    got = call(bridge, "import_take", seen["token"])
+    assert len(got["playlist"]["tracks"]) == seen["songs"] and got["playlist"]["origin"] == "spotify"
+    assert got["playlist"]["source_link"] == "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+    again = json.loads(bridge.import_take(seen["token"]))               # a token works once
+    assert not again["ok"] and "Paste it again" in again["error"]
+    rows = call(bridge, "activity_recent")
+    assert rows and rows[0]["kind"] == "import" and "songs" in rows[0]["text"]
+    assert "import" in call(bridge, "activity_text")
+    call(bridge, "activity_clear")
+    assert call(bridge, "activity_recent") == []
+    assert "start" in call(bridge, "debug_log_text")                     # the rest of the debug log is still there
+
+
+def test_bridge_says_plainly_when_a_link_is_not_known(bridge):
+    res = json.loads(bridge.import_look("https://example.com/whatever"))
+    assert not res["ok"] and "doesn't know that link" in res["error"]
+    res = json.loads(bridge.import_look("https://music.apple.com/profile/someone"))
+    assert not res["ok"] and "signed in" in res["error"]
+
+
+def test_bridge_profile_import_goes_one_playlist_at_a_time_with_reasons(bridge, monkeypatch):
+    from core import import_sources, importers
+    monkeypatch.setattr(import_sources, "RETRY_WAITS", ())
+
+    def fetch(net, text, jam="", full=False):
+        if text.endswith("BAD0000000"):
+            raise importers.ImportError_("That Spotify link has no songs Sevbify can read.")
+        return {"name": "Good", "cover_url": "", "owner": "", "truncated": False,
+                "tracks": [importers.OnlineTrack(title="S", artist="A")]}
+    monkeypatch.setattr(importers, "fetch_from_link", fetch)
+    ok = call(bridge, "import_one", "https://open.spotify.com/playlist/GOOD000000")
+    assert ok["ok"] and ok["playlist"]["name"] == "Good" and ok["playlist"]["tracks"][0]["title"] == "S"
+    bad = call(bridge, "import_one", "https://open.spotify.com/playlist/BAD0000000")
+    assert bad == {"ok": False, "reason": "That Spotify link has no songs Sevbify can read.", "tries": 1}
+    assert not call(bridge, "import_one", "https://evil.example/x")["ok"]
+    call(bridge, "import_stop", True)
+    assert call(bridge, "import_one", "https://open.spotify.com/playlist/GOOD000000").get("cancelled")
+    call(bridge, "import_stop", False)
+    call(bridge, "import_summary", 1, 2, json.dumps([{"name": "Bad one", "reason": "no songs"}]))
+    text = call(bridge, "activity_text")
+    assert "finished: 1 of 2 playlists · 1 skipped" in text and "skipped “Bad one”: no songs" in text
+    assert "open.spotify.com/playlist" not in text                      # links are shortened in the log
+
+
+def test_bridge_reads_a_spreadsheet_of_songs(bridge, tmp_path):
+    p = tmp_path / "Liked_Songs.csv"
+    p.write_text('"Track Name","Artist Name(s)"\n"A Song","Someone"\n', encoding="utf-8")
+    got = call(bridge, "import_csv", str(p))
+    assert got["name"] == "Liked Songs" and got["tracks"][0]["artist"] == "Someone"
+    assert call(bridge, "import_accepts")["profile"] == ["Spotify", "Apple Music", "Deezer", "SoundCloud"]
