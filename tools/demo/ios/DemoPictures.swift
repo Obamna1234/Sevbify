@@ -328,7 +328,8 @@ final class DemoPictures: XCTestCase {
             let go = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Import ")).firstMatch
             if go.waitForExistence(timeout: 15) {
                 snap("import_profile_choose")
-                go.press(); note("tap '\(go.label)'")
+                let goLabel = go.label                     // it is gone once pressed
+                go.press(); note("tap '\(goLabel)'")
                 Thread.sleep(forTimeInterval: 2)
                 snap("import_profile_bar")
                 let bar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Importing ")).firstMatch
