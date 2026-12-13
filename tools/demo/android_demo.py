@@ -475,6 +475,10 @@ def share():
     """Share a song: the card, which link, Copy link, the phone's own apps, More."""
     home()
     lib_root()
+    for _ in range(4):
+        if has("Road Trip"):
+            break
+        swipe_up()
     ui.tap("Road Trip", tries=2)
     time.sleep(1.5)
     if ui.tap("Golden Hour Drive", tries=2):

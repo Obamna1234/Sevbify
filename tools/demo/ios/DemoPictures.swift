@@ -363,6 +363,8 @@ final class DemoPictures: XCTestCase {
             for _ in 0..<8 where find("Export profile…", timeout: 1) == nil { app.swipeUp() }
             snap("profile_b")
             settings()
+            for _ in 0..<3 where find("About and updates", timeout: 1) == nil { app.swipeUp() }
+            app.swipeUp()                                   // clear of the tab bar
             tap("Help and troubleshooting")
             snap("settings_help")
             settings()
