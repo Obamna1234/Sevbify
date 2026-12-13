@@ -26,7 +26,9 @@ struct DarkSheet: View {
     private var height: CGFloat {
         let heads = rows.filter { !$0.section.isEmpty }.count
         let tall = rows.filter { !$0.subtitle.isEmpty }.count
-        return min(640, CGFloat(rows.count) * 52 + CGFloat(tall) * 14 + CGFloat(heads) * 36 + (title.isEmpty ? 40 : 96))
+        // Generous on purpose: every row should show without scrolling (the last rows of Create were cut off)
+        let want = CGFloat(rows.count) * 58 + CGFloat(tall) * 20 + CGFloat(heads) * 42 + (title.isEmpty ? 60 : 110)
+        return min(UIScreen.main.bounds.height * 0.86, want)
     }
 
     var body: some View {

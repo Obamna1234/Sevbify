@@ -175,7 +175,9 @@ final class DemoPictures: XCTestCase {
         }
         guard open else { return false }
         // Create is a dark sheet of ordinary buttons now: the import rows are called "Import Profile", "Import Playlist"…
+        if find("Import " + title, timeout: 3) == nil { app.swipeUp(); Thread.sleep(forTimeInterval: 1) }   // a short screen
         if tap("Import " + title, timeout: 5), onImportPage(5) { note("import '\(title)'"); return true }
+        closeSheet()
         note("!! no Import choice '\(title)'")
         return false
     }
