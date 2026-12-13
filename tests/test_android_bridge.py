@@ -232,3 +232,12 @@ def test_bridge_reads_a_spreadsheet_of_songs(bridge, tmp_path):
     got = call(bridge, "import_csv", str(p))
     assert got["name"] == "Liked Songs" and got["tracks"][0]["artist"] == "Someone"
     assert call(bridge, "import_accepts")["profile"] == ["Spotify", "Apple Music", "Deezer", "SoundCloud"]
+
+
+def test_unknown_link_never_counts_as_a_service_failing(bridge):
+    """"Sevbify doesn't know that link. It reads … YouTube …" names every service; typing a few wrong links must not
+    end with "YouTube doesn't seem to be working" under the box."""
+    for _ in range(8):
+        bad = json.loads(bridge.import_look("not a link"))
+        assert bad["ok"] is False and "doesn't know that link" in bad["error"]
+        assert "doesn't seem to be working" not in bad["error"] and bad["engine_check"] is False

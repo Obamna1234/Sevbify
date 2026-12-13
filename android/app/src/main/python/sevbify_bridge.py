@@ -38,7 +38,8 @@ def _fail(exc, name=""):
     try:
         from core import activity_log, source_status, engine_fix
         activity_log.log("error", f"{name}: {error}" if name else error)
-        note = source_status.failed(f"{_SOURCE_OF.get(name, '')} {exc}")
+        mine = getattr(exc, "no_source", False)      # Sevbify's own explanation, not a service failing
+        note = "" if mine else source_status.failed(f"{_SOURCE_OF.get(name, '')} {exc}")
         if note:
             error = f"{error}\n\n{note}"
             # YouTube / SoundCloud keep failing: look for a newer yt-dlp now; the app asks engine_fix_result()
@@ -463,11 +464,15 @@ def import_look(text, jamendo_client_id=""):
     text = S.expand_short_link(str(text or "")[:4000])
     info = S.classify(text)
     if info is None:
-        raise importers.ImportError_("Sevbify doesn't know that link. It reads Spotify, Apple Music, Deezer, "
-                                     "SoundCloud, Jamendo, YouTube and Bandcamp links.")
+        unknown = importers.ImportError_("Sevbify doesn't know that link. It reads Spotify, Apple Music, Deezer, "
+                                         "SoundCloud, Jamendo, YouTube and Bandcamp links.")
+        unknown.no_source = True          # it names every service: it must not count as "YouTube isn't working"
+        raise unknown
     out = {"service": info["service"], "kind": info["kind"], "label": info["label"], "link": info["link"]}
     if info.get("unsupported"):
-        raise importers.ImportError_(info["unsupported"])
+        cant = importers.ImportError_(info["unsupported"])
+        cant.no_source = True
+        raise cant
     if info["kind"] in ("profile", "artist"):
         got = S.list_collection(_net(), info)
         out.update(name=got["name"], items=got["items"])
