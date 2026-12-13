@@ -14,6 +14,29 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+def apple_page(net, importers, link):
+    """What an Apple Music page (an artist's or a person's) shares with nobody signed in: only counts are printed."""
+    try:
+        html = net.get_text(link, ttl=0)
+    except Exception as e:
+        print(f"::error title=Apple page::Couldn't open the page: {type(e).__name__}: {str(e)[:200]}")
+        return 1
+    kinds = {}
+    for kind in ("album", "playlist", "song", "music-video", "artist", "profile"):
+        kinds[kind] = len(set(re.findall(r"music\.apple\.com/[a-z]{2}/%s/[^\"\\?&<> ]+" % kind, html)))
+    print(f"::notice title=Apple page::Page is {len(html)} characters. Different links on it, by kind: {kinds}. "
+          f"Has the page's data block: {'serialized-server-data' in html}")
+    albums = sorted(set(re.findall(r"https://music\.apple\.com/[a-z]{2}/album/[^\"\\?&<> ]+", html)))[:5]
+    read = []
+    for a in albums:
+        try:
+            read.append(len(importers.fetch_from_link(net, a, "", False).get("tracks") or []))
+        except Exception as e:
+            read.append(f"failed: {type(e).__name__}: {str(e)[:60]}")
+    print(f"::notice title=Apple page::Songs read from the first {len(albums)} albums on the page: {read}")
+    return 0
+
+
 def main():
     try:
         with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
@@ -29,6 +52,8 @@ def main():
     from core import importers
     from core.online.net import NetClient
     net = NetClient(tempfile.mkdtemp())
+    if "music.apple.com" in link:
+        return apple_page(net, importers, link)
     try:
         found = importers.spotify_profile_playlists(net, link)
     except Exception as e:
