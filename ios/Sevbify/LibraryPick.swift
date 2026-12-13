@@ -11,7 +11,7 @@ final class LibraryPick: ObservableObject {
     var on: Bool { ids != nil }
     func start() { ids = [] }
     func stop() { ids = nil }
-    func canPick(_ pl: Playlist) -> Bool { pl.origin != "liked" }
+    func canPick(_ pl: Playlist) -> Bool { PlaylistRow.canPick(pl) }
     func toggle(_ pl: Playlist) {
         guard var now = ids, canPick(pl) else { return }
         if now.contains(pl.id) { now.remove(pl.id) } else { now.insert(pl.id) }
@@ -20,14 +20,9 @@ final class LibraryPick: ObservableObject {
     var chosen: [Playlist] { guard let now = ids else { return [] }; return Library.shared.playlists.filter { now.contains($0.id) } }
 
     /// Every song of those playlists, in order, each song once.
-    func songs(_ of: [Playlist]) -> [Track] {
-        var seen = Set<String>()
-        return of.flatMap(\.tracks).filter { seen.insert($0.matchKey).inserted }
-    }
-    func names(_ of: [Playlist]) -> String {
-        of.prefix(3).map { "“\($0.name)”" }.joined(separator: ", ") + (of.count > 3 ? " and \(of.count - 3) more" : "")
-    }
-    private func plural(_ n: Int) -> String { n == 1 ? "1 playlist" : "\(n) playlists" }
+    func songs(_ of: [Playlist]) -> [Track] { PlaylistLogic.onceEach(of.flatMap(\.tracks)) { $0.matchKey } }
+    func names(_ of: [Playlist]) -> String { PlaylistLogic.names(of.map(\.name)) }
+    private func plural(_ n: Int) -> String { PlaylistLogic.count(n, "playlist") }
     private func say(_ s: String) { Player.shared.status = s }
 
     func download() {
@@ -46,7 +41,7 @@ final class LibraryPick: ObservableObject {
     var mergeName: String {
         let of = chosen
         guard of.count >= 2 else { return "" }
-        return String((of.count == 2 ? "\(of[0].name) + \(of[1].name)" : "\(of[0].name) + \(of.count - 1) more").prefix(80))
+        return PlaylistLogic.mergedName(of.map(\.name))
     }
     func merge(named name: String) {
         let of = chosen
@@ -68,19 +63,18 @@ final class LibraryPick: ObservableObject {
     func pin(_ on: Bool) { for pl in chosen { Library.shared.update(pl.id) { $0.pinned = on } }; stop() }
 
     /// How many repeated songs the chosen playlists hold (the same artist and title more than once in one playlist).
-    var repeats: Int { chosen.reduce(0) { $0 + $1.tracks.count - Set($1.tracks.map(\.matchKey)).count } }
+    var repeats: Int { chosen.reduce(0) { sum, pl in sum + PlaylistLogic.repeats(pl.tracks) { $0.matchKey } } }
 
     /// Ticks that the list no longer shows are dropped, so nothing hidden can be acted on.
     func keepOnly(_ shown: Set<String>) {
         guard let now = ids, !now.isSubset(of: shown) else { return }
-        ids = now.intersection(shown)
+        ids = PlaylistLogic.keepOnly(now, shown: shown)
     }
 
     func removeDuplicates() {
         var removed = 0
         for pl in chosen {
-            var seen = Set<String>()
-            let keep = pl.tracks.filter { seen.insert($0.matchKey).inserted }
+            let keep = PlaylistLogic.onceEach(pl.tracks) { $0.matchKey }
             if keep.count != pl.tracks.count {
                 removed += pl.tracks.count - keep.count
                 Library.shared.update(pl.id) { $0.tracks = keep }
@@ -108,10 +102,11 @@ final class LibraryPick: ObservableObject {
             var added = 0, failed = 0
             for pl in of {
                 guard let live = Library.shared.playlist(pl.id) else { continue }
-                let before = Set(live.tracks.map(\.matchKey))
+                let before = live.tracks.count
                 guard let r = try? await Bridge.object("import_one", [live.sourceLink, Library.shared.settings.jamendoId]),
                       r["ok"] as? Bool == true, let p = r["playlist"] as? [String: Any] else { failed += 1; continue }
-                added += Library.shared.addImported(p).tracks.filter { !before.contains($0.matchKey) }.count
+                // nothing is ever dropped by a re-import, so whatever the playlist grew by is what is new
+                added += max(0, Library.shared.addImported(p).tracks.count - before)
             }
             say((added == 0 ? "No new songs" : "\(added) new song\(added == 1 ? "" : "s") added") +
                 (failed > 0 ? ". \(failed) couldn't be checked (see Settings → Help → Activity log)." : ""))
@@ -132,6 +127,19 @@ final class LibraryPick: ObservableObject {
             Share.present(["Here are my playlists for Sevbify (paste each link in Import a playlist):\n\n" + lines.joined(separator: "\n\n")])
         }
     }
+}
+
+/// A playlist as the Your Library rules (PlaylistLogic) see it.
+struct PlaylistRow: LibraryRow {
+    let pl: Playlist
+    let isDownloaded: (Track) -> Bool
+    static func canPick(_ pl: Playlist) -> Bool { pl.origin != "liked" }
+    var rowId: String { pl.id }
+    var rowName: String { pl.name }
+    var isAlbum: Bool { pl.kind == "album" }
+    var rowFolder: String { pl.folder }
+    var canPick: Bool { PlaylistRow.canPick(pl) }
+    var allDownloaded: Bool { !pl.tracks.isEmpty && pl.tracks.allSatisfy(isDownloaded) }
 }
 
 /// The tick at the end of a playlist row while choosing.

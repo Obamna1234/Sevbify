@@ -20,6 +20,7 @@ targets:
       - path: Sevbify
         excludes:
           - "Info.plist"
+      - path: Logic          # the phone's own rules, with unit tests (ios/Package.swift, ios/LogicTests)
       - path: app
         type: folder
         buildPhase: resources

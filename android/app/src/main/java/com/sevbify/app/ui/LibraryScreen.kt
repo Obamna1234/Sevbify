@@ -84,7 +84,7 @@ fun LibraryScreen() {
 
     var sortOpen by remember { mutableStateOf(false) }
     val grid = Library.settings.libraryView == "grid"
-    val chipKeys = listOf("", "playlists", "albums", "podcasts", "audiobooks", "downloaded")       // every chip has a page
+    val chipKeys = com.sevbify.app.PlaylistLogic.LIBRARY_PAGES          // one page for every chip (tested)
     Column {
     // Header, chips and Sort stay put; the list under them swipes between the filters (like Spotify).
     Column {
@@ -97,12 +97,9 @@ fun LibraryScreen() {
                          style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
                     // "Select all" means everything this list is showing now (the filter and the search count)
                     // and playlists inside a closed folder don't: they aren't on screen)
-                    val foldersShown = q.isEmpty() && chip != "downloaded"
-                    val every = Library.playlists.filter { LibraryPick.canPick(it) && (q.isEmpty() || q in it.name.lowercase()) &&
-                        when (chip) { "albums" -> it.kind == "album"; "playlists" -> it.kind != "album"; "" -> true
-                                      "downloaded" -> it.tracks.isNotEmpty() && it.tracks.all { t -> Library.localFor(t) != null }
-                                      else -> false } &&
-                        (!foldersShown || it.folder.isEmpty() || it.folder !in Library.folders || it.folder in open) }.map { it.id }.toSet()
+                    // The same rule the list below is drawn with (PlaylistLogic, tested): never a second copy of it here.
+                    val every = com.sevbify.app.PlaylistLogic.selectable(Library.playlists.map { PlaylistRow(it) }, chip, q,
+                        foldersDrawn = q.isEmpty() && chip != "downloaded") { f -> f !in Library.folders || f in open }
                     val all = every.isNotEmpty() && picked.containsAll(every)
                     // A tick that the list stopped showing (another filter, a search, a folder closed) is dropped
                     androidx.compose.runtime.SideEffect { LibraryPick.keepOnly(every) }
@@ -145,8 +142,8 @@ fun LibraryScreen() {
                     Box(Modifier.size(32.dp).clip(CircleShape).background(C.Card).clickable { chip = "" },
                         contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, "Show everything", Modifier.size(18.dp)) }
                 }
-                items(listOf("playlists" to tr("Playlists"), "albums" to tr("Albums"), "podcasts" to tr("Podcasts"), "audiobooks" to tr("Audiobooks"),
-                             "downloaded" to tr("Downloaded")).filter { chip.isEmpty() || chip == it.first }) { (k, l) ->
+                items(com.sevbify.app.PlaylistLogic.LIBRARY_CHIPS.map { it to tr(it.replaceFirstChar { c -> c.uppercase() }) }
+                          .filter { chip.isEmpty() || chip == it.first }) { (k, l) ->
                     Chip(l, chip == k) { chip = if (chip == k) "" else k }
                 }
             }
@@ -172,10 +169,7 @@ fun LibraryScreen() {
         val showToDownload = (chip == "") && (q.isEmpty() || "to download".contains(q))
         val showPlaylists = chip == "" || chip == "playlists" || chip == "albums" || chip == "downloaded"
         // Albums saved from a link are kept like playlists but listed as albums (Spotify's Albums filter).
-        val all = if (showPlaylists) Library.playlists.filter { (q.isEmpty() || q in it.name.lowercase()) &&
-                                                                 (chip != "albums" || it.kind == "album") &&
-                                                                 (chip != "playlists" || it.kind != "album") }
-            .filter { chip != "downloaded" || (it.tracks.isNotEmpty() && it.tracks.all { t -> Library.localFor(t) != null }) }
+        val all = if (showPlaylists) Library.playlists.filter { com.sevbify.app.PlaylistLogic.matches(PlaylistRow(it), chip, q) }
             else emptyList()
         val inFolders = if (showPlaylists && q.isEmpty() && chip != "downloaded") Library.folders.toList() else emptyList()
         val loose = sorted(all.filter { inFolders.isEmpty() || it.folder.isEmpty() || it.folder !in inFolders })

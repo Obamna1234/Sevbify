@@ -352,13 +352,8 @@ object Library {
         // alone (someone else's "Chill" must never be poured into yours): the new one becomes "Chill (2)".
         val same = playlists.firstOrNull { link.isNotEmpty() && it.sourceLink == link }
         val pl = if (same != null) {
-            val keys = tracks.map { it.matchKey }.toSet()
-            // Entries you have stay as they are (your files), handed out one for one: two songs that count as the same
-            // (a song listed twice, or "Song" and "Song - Remastered") must stay two rows, not become one row twice.
-            val have = HashMap<String, ArrayDeque<Track>>()
-            same.tracks.forEach { have.getOrPut(it.matchKey) { ArrayDeque() }.addLast(it) }
-            val mine = same.tracks.filter { it.matchKey !in keys }
-            val merged = tracks.map { have[it.matchKey]?.removeFirstOrNull() ?: it } + mine
+            // The rule (and its tests) live in PlaylistLogic: your entries stay, one for one, and nothing is dropped.
+            val merged = PlaylistLogic.mergeImported(same.tracks.toList(), tracks) { it.matchKey }
             same.tracks.clear(); same.tracks.addAll(merged)
             same
         } else newPlaylist(name, tracks)

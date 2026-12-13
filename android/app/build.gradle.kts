@@ -158,4 +158,6 @@ dependencies {
     implementation("com.google.guava:guava:33.3.1-android")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")   // the pairing QR scanner (Apache 2.0)
     implementation("com.google.zxing:core:3.5.3")
+    // Unit tests of the phone's own rules (src/test): run on the build computer, no phone or emulator needed.
+    testImplementation("junit:junit:4.13.2")
 }

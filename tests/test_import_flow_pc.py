@@ -1,6 +1,7 @@
 """The PC's import flow: what a link is, a profile import one playlist at a time with reasons, the activity log."""
 from core import import_sources as S
 from core.online.models import OnlineTrack
+from core.online.remote_song import RemoteSong
 
 from test_import import wait_until
 
@@ -106,3 +107,23 @@ def test_checking_for_new_songs_keeps_same_named_songs_as_separate_rows(window):
     assert pl.songs[0] is kept                                          # the entry you had stays where it was
     assert len({id(s) for s in pl.songs}) == 4                          # four rows, four different entries
     assert [s.title for s in pl.songs] == ["Song", "Song - Remastered 2011", "Other", "Song"]
+
+
+def test_checking_for_new_songs_never_drops_what_you_had(window):
+    """The same cases as the phones' PlaylistLogic tests: songs the link no longer has, songs you added yourself and
+    extra copies all stay (after the link's songs); checking twice changes nothing."""
+    link = "https://www.deezer.com/playlist/78"
+    head = {"name": "Keeper", "origin": "deezer", "kind": "playlist", "cover_url": "", "source_link": link,
+            "tracks": [OnlineTrack(title="A", artist="Someone"), OnlineTrack(title="Gone Later", artist="Someone"),
+                       OnlineTrack(title="A", artist="Someone")]}
+    pl = window._add_imported(head, show=False)
+    first_a, gone, second_a = pl.songs
+    own = RemoteSong(OnlineTrack(title="My Own", artist="Me"))
+    pl.songs.insert(0, own)
+    again = dict(head, tracks=[OnlineTrack(title="A", artist="Someone"), OnlineTrack(title="New", artist="Someone")])
+    window._add_imported(again, show=False)
+    assert [s.title for s in pl.songs] == ["A", "New", "My Own", "Gone Later", "A"]
+    assert pl.songs[0] is first_a and pl.songs[2] is own and pl.songs[3] is gone and pl.songs[4] is second_a
+    before = list(pl.songs)
+    window._add_imported(again, show=False)
+    assert len(pl.songs) == 5 and all(a is b for a, b in zip(before, pl.songs))

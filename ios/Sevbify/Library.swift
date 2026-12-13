@@ -190,22 +190,9 @@ final class Library: ObservableObject {
         let same = playlists.first(where: { !link.isEmpty && $0.sourceLink == link })
         let id: String
         if let same {
-            let keys = Set(tracks.map(\.matchKey))
-            // Entries you have stay as they are, handed out one for one: two songs that count as the same (a song
-            // listed twice, or "Song" and "Song - Remastered") must stay two rows, not become one row twice.
-            var have: [String: [Track]] = [:]
-            for t in same.tracks { have[t.matchKey, default: []].append(t) }
-            let mine = same.tracks.filter { !keys.contains($0.matchKey) }
-            var merged: [Track] = []
-            for t in tracks {
-                if var mineOfIt = have[t.matchKey], !mineOfIt.isEmpty {
-                    merged.append(mineOfIt.removeFirst())
-                    have[t.matchKey] = mineOfIt
-                } else {
-                    merged.append(t.fresh())
-                }
-            }
-            merged += mine
+            // The rule (and its tests) live in PlaylistLogic: your entries stay, one for one, and nothing is dropped.
+            // New songs get a row id of their own (fresh), so two rows never share one.
+            let merged = PlaylistLogic.mergeImported(existing: same.tracks, incoming: tracks.map { $0.fresh() }) { $0.matchKey }
             id = same.id
             update(id) { $0.tracks = merged }
         } else {

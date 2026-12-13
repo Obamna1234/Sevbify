@@ -54,6 +54,7 @@ import com.sevbify.app.Downloads
 import com.sevbify.app.Library
 import com.sevbify.app.Player
 import com.sevbify.app.Playlist
+import com.sevbify.app.PlaylistLogic
 import com.sevbify.app.Track
 import com.sevbify.app.tr
 import kotlinx.coroutines.launch
@@ -78,10 +79,9 @@ object LibraryPick {
     fun chosen(): List<Playlist> { val now = ids ?: return emptyList(); return Library.playlists.filter { it.id in now } }
 
     /** Every song of the chosen playlists, in order, each song once. */
-    fun songs(of: List<Playlist> = chosen()): List<Track> = of.flatMap { it.tracks }.distinctBy { it.matchKey }
+    fun songs(of: List<Playlist> = chosen()): List<Track> = PlaylistLogic.onceEach(of.flatMap { it.tracks }) { it.matchKey }
 
-    fun names(of: List<Playlist>): String =
-        of.take(3).joinToString(", ") { "“${it.name}”" } + if (of.size > 3) " and ${of.size - 3} more" else ""
+    fun names(of: List<Playlist>): String = PlaylistLogic.names(of.map { it.name })
 
     fun download() {
         val pending = songs().filter { !it.isLocal && Library.localFor(it) == null }
@@ -99,8 +99,8 @@ object LibraryPick {
     fun merge() {
         val of = chosen()
         if (of.size < 2) { Nav.say("Tick two or more playlists to merge"); return }
-        val start = if (of.size == 2) "${of[0].name} + ${of[1].name}" else "${of[0].name} + ${of.size - 1} more"
-        askName(start.take(80), "Name the merged playlist", "Merge") { name ->
+        val start = PlaylistLogic.mergedName(of.map { it.name })
+        askName(start, "Name the merged playlist", "Merge") { name ->
             val still = chosen()                         // as they are now, not as they were when the box opened
             if (still.size < 2) return@askName
             val made = Library.newPlaylist(name.trim().ifEmpty { start }, songs(still))
@@ -124,7 +124,7 @@ object LibraryPick {
     fun pin(on: Boolean) { val of = chosen(); of.forEach { it.pinned = on }; Library.changed(); stop() }
 
     /** How many repeated songs the chosen playlists hold (the same artist and title more than once in one playlist). */
-    fun repeats(): Int = chosen().sumOf { pl -> pl.tracks.size - pl.tracks.distinctBy { it.matchKey }.size }
+    fun repeats(): Int = chosen().sumOf { pl -> PlaylistLogic.repeats(pl.tracks) { it.matchKey } }
 
     /** Asks first, with the count: taking songs out can't be undone. */
     fun askRemoveDuplicates() {
@@ -140,14 +140,13 @@ object LibraryPick {
     /** Ticks that the list no longer shows are dropped, so nothing hidden can be acted on. */
     fun keepOnly(shown: Set<String>) {
         val now = ids ?: return
-        if (!shown.containsAll(now)) ids = now.intersect(shown)
+        if (!shown.containsAll(now)) ids = PlaylistLogic.keepOnly(now, shown)
     }
 
     fun removeDuplicates() {
         var removed = 0
         for (pl in chosen()) {
-            val seen = HashSet<String>()
-            val keep = pl.tracks.filter { seen.add(it.matchKey) }
+            val keep = PlaylistLogic.onceEach(pl.tracks.toList()) { it.matchKey }
             removed += pl.tracks.size - keep.size
             if (keep.size != pl.tracks.size) { pl.tracks.clear(); pl.tracks.addAll(keep) }
         }
@@ -175,10 +174,11 @@ object LibraryPick {
             for (pl in of) {
                 if (pl !in Library.playlists) continue
                 try {
-                    val before = pl.tracks.map { it.matchKey }.toSet()
+                    val before = pl.tracks.size
                     val r = com.sevbify.app.Bridge.obj("import_one", pl.sourceLink, Library.settings.jamendoId)
                     if (!r.optBoolean("ok")) { failed++; continue }
-                    added += Library.addImported(r.getJSONObject("playlist")).tracks.count { it.matchKey !in before }
+                    // nothing is ever dropped by a re-import, so whatever the playlist grew by is what is new
+                    added += maxOf(0, Library.addImported(r.getJSONObject("playlist")).tracks.size - before)
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     failed++
@@ -206,7 +206,17 @@ object LibraryPick {
         }
     }
 
-    private fun plural(n: Int) = if (n == 1) "1 playlist" else "$n playlists"
+    private fun plural(n: Int) = PlaylistLogic.count(n, "playlist")
+}
+
+/** A playlist as the Your Library rules (PlaylistLogic) see it. */
+class PlaylistRow(val pl: Playlist) : PlaylistLogic.Row {
+    override val rowId get() = pl.id
+    override val rowName get() = pl.name
+    override val isAlbum get() = pl.kind == "album"
+    override val rowFolder get() = pl.folder
+    override val canPick get() = LibraryPick.canPick(pl)
+    override val allDownloaded get() = pl.tracks.isNotEmpty() && pl.tracks.all { Library.localFor(it) != null }
 }
 
 /** The tick at the end of a playlist row while choosing. */

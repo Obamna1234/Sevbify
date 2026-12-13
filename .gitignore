@@ -34,3 +34,6 @@ android/app/src/main/python/sevbify_demo/
 
 # The how-to videos live on the howto-videos branch (downloaded on first use; tools/howto_videos.py)
 ui/tour/howto_*.mp4
+
+# Swift test package output (swift test --package-path ios)
+ios/.build/

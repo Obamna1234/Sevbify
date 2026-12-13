@@ -4102,22 +4102,24 @@ class MainWindow(ShowsMixin, QMainWindow):
             if getattr(song, "is_remote", False):
                 return song.track.key
             return match_key(getattr(song, "artist", "") or "", getattr(song, "title", "") or "")
-        # Songs you have stay as they are, handed out one for one: two songs that count as the same (a song listed
-        # twice, or "Song" and "Song - Remastered") must stay two rows, not become one row twice.
+        # The same rules as the phones (PlaylistLogic there, with the same tests): the link's songs in the link's
+        # order; a song you have stays as it is, handed out one for one, so two songs that count as the same (a
+        # song listed twice, or "Song" and "Song - Remastered") stay two rows; and nothing you had is ever dropped:
+        # songs the link no longer has, and extra copies, follow at the end.
         have = {}
         for song in same.songs:
             have.setdefault(key_of(song), []).append(song)
-        wanted = {t.key for t in tracks}
-        mine = [x for x in same.songs if key_of(x) not in wanted]
-        added, merged = 0, []
+        added, merged, used = 0, [], set()
         for t in tracks:
             kept = have.get(t.key)
             if kept:
-                merged.append(kept.pop(0))
+                song = kept.pop(0)
+                used.add(id(song))
+                merged.append(song)
             else:
                 merged.append(RemoteSong(t))
                 added += 1
-        same.songs = merged + mine
+        same.songs = merged + [x for x in same.songs if id(x) not in used]
         self._fill_pending_slots()
         same.generate_cover()
         self._playlists_changed(same)

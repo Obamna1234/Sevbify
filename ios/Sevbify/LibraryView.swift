@@ -21,8 +21,13 @@ struct LibraryView: View {
 
     /// What can be ticked right now: the playlists on screen. One inside a closed folder isn't (the grid has no folders).
     private var selectable: Set<String> {
-        Set(shownPlaylists.filter { pick.canPick($0) && (grid || !filter.isEmpty || $0.folder.isEmpty || openFolders.contains($0.folder)) }.map(\.id))
+        // the same rule the list is drawn with (PlaylistLogic, tested): never a second copy of it here
+        PlaylistLogic.selectable(lib.playlists.map { asRow($0) }, chip: chip, query: query,
+                                 foldersDrawn: !grid && query.isEmpty) { openFolders.contains($0) }
     }
+    /// What was typed in the search, trimmed, in lower case.
+    private var query: String { filter.trimmingCharacters(in: .whitespaces).lowercased() }
+    private func asRow(_ pl: Playlist) -> PlaylistRow { PlaylistRow(pl: pl, isDownloaded: { lib.isDownloaded($0) }) }
     @State private var sortOpen = false
     @ObservedObject private var pick = LibraryPick.shared          // choosing several playlists (the pencil)
     @ObservedObject private var shows = Shows.shared
@@ -32,9 +37,7 @@ struct LibraryView: View {
     /// The playlists the list is showing now, in the chosen order: "Select all" means these.
     private var shownPlaylists: [Playlist] {
         guard chip != "podcasts" else { return [] }
-        let some = lib.playlists.filter { (filter.isEmpty || $0.name.lowercased().contains(filter.lowercased()))
-            && (chip != "albums" || $0.kind == "album") && (chip != "playlists" || $0.kind != "album")
-            && (!downloadedOnly || (!$0.tracks.isEmpty && $0.tracks.allSatisfy({ lib.isDownloaded($0) }))) }
+        let some = lib.playlists.filter { PlaylistLogic.matches(asRow($0), chip: chip, query: query) }
         func before(_ a: Playlist, _ b: Playlist) -> Bool {
             if a.pinned != b.pinned { return a.pinned }
             switch sort {
@@ -46,7 +49,7 @@ struct LibraryView: View {
         return some.sorted(by: before)
     }
 
-    private func playlistCount(_ n: Int) -> String { "\(n) playlist\(n == 1 ? "" : "s")" }
+    private func playlistCount(_ n: Int) -> String { PlaylistLogic.count(n, "playlist") }
 
     private var sortName: String { sort == "alpha" ? "Alphabetical" : (sort == "added" ? "Recently added" : "Recents") }
 
@@ -88,7 +91,7 @@ struct LibraryView: View {
                                     .background(Circle().fill(C.card)).foregroundColor(.white)
                             }.buttonStyle(.plain).accessibilityLabel("Show everything")
                         }
-                        ForEach(["playlists", "albums", "podcasts", "downloaded"].filter { chip.isEmpty || chip == $0 }, id: \.self) { key in
+                        ForEach(PlaylistLogic.libraryChips.filter { chip.isEmpty || chip == $0 }, id: \.self) { key in
                             chipButton(key, key.capitalized)
                         }
                     }
@@ -144,7 +147,7 @@ struct LibraryView: View {
                 } else {
                 // Playlist folders, like Spotify's (and the PC's and Android's): tap a folder to open or close it.
                 // While searching there are no folders: a match inside a closed folder must show (as on Android).
-                let folders = !filter.isEmpty ? [] : Array(Set(shown.map(\.folder).filter { !$0.isEmpty })).sorted { $0.lowercased() < $1.lowercased() }
+                let folders = !query.isEmpty ? [] : Array(Set(shown.map(\.folder).filter { !$0.isEmpty })).sorted { $0.lowercased() < $1.lowercased() }
                 ForEach(folders, id: \.self) { f in
                     DisclosureGroup(isExpanded: Binding(get: { openFolders.contains(f) },
                                                         set: { if $0 { openFolders.insert(f) } else { openFolders.remove(f) } })) {
@@ -160,7 +163,7 @@ struct LibraryView: View {
                         }
                     }.tint(C.dim)
                 }
-                ForEach(shown.filter { $0.folder.isEmpty || !filter.isEmpty }) { pl in playlistRow(pl) }
+                ForEach(shown.filter { $0.folder.isEmpty || !query.isEmpty }) { pl in playlistRow(pl) }
                 }
             }
             .listRowBackground(C.bg)
