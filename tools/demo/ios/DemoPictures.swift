@@ -168,47 +168,8 @@ final class DemoPictures: XCTestCase {
             if !open { Thread.sleep(forTimeInterval: 2) }
         }
         guard open else { return false }
-        // Some rows are only known by their icon's name (Profile and Files had no matching label on the simulator)
-        let icon = ["Profile": "person.crop.circle", "Playlist": "music.note.list", "Album": "square.stack",
-                    "Song link": "link", "Files": "folder"][title] ?? title
-        let q = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR identifier == %@", title, title + ",", icon))
-        for i in stride(from: min(q.count, 12) - 1, through: 0, by: -1) {
-            let el = q.element(boundBy: i)
-            // a menu row is wide and low ({144, 205, 250, 42}); the profile picture and other buttons with the same
-            // name are not, and tapping those leaves the menu
-            guard el.exists, el.frame.width > 150, el.frame.height < 80, el.frame.minX > 60 else { continue }
-            // a press on a menu row is sometimes swallowed: the import page ("Looking for something else?") says it took
-            for _ in 0..<3 {
-                // by its place on screen: XCTest can't work out a "hit point" for menu rows
-                if el.exists && !el.frame.isEmpty {
-                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: el.frame.midX, dy: el.frame.midY)).tap()
-                }
-                if onImportPage(3) {
-                    note("menu import '\(title)'"); return true
-                }
-            }
-        }
-        // The menu rows for Profile and Files aren't found on the simulator (what they are called is noted here):
-        // go through another import page's "Looking for something else?" row instead.
-        let wide = app.buttons.allElementsBoundByIndex.prefix(40).filter { $0.exists && $0.frame.width > 150 && $0.frame.height < 80 }
-        note("menu rows: " + wide.map { "[\($0.label)|\($0.identifier)]" }.joined(separator: " "))
-        let other = ["Profile": "Import a whole profile", "Files": "Import a file"]
-        if let row = other[title] {
-            if let alb = wide.first(where: { $0.identifier == "square.stack" || $0.label.hasPrefix("Album") }) {
-                app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: alb.frame.midX, dy: alb.frame.midY)).tap()
-            }
-            if onImportPage(4), tap(row) {
-                Thread.sleep(forTimeInterval: 1); note("import '\(title)' via the other page"); return true
-            }
-        }
-        if app.staticTexts["Looking for something else?"].exists { toRoot() }
-        if !q.firstMatch.exists { tap("Create"); Thread.sleep(forTimeInterval: 1.5) }
-        note("frames of '\(title)': " + (0..<min(q.count, 6)).map { "\(q.element(boundBy: $0).frame)" }.joined(separator: " "))
-        if tapMenu(title, timeout: 3) || q.firstMatch.exists {
-            if onImportPage(4) { note("menu import '\(title)' (second way)"); return true }
-            let last = q.element(boundBy: max(q.count - 1, 0))
-            if last.exists { last.press(); if onImportPage(4) { return true } }
-        }
+        // Create is a dark sheet of ordinary buttons now: the import rows are called "Import Profile", "Import Playlist"…
+        if tap("Import " + title, timeout: 5), onImportPage(5) { note("import '\(title)'"); return true }
         note("!! no Import choice '\(title)'")
         return false
     }
@@ -364,13 +325,20 @@ final class DemoPictures: XCTestCase {
         step("pick playlists") {
             tab("Your Library")
             toRoot()
-            snap("library_white_tab")
+            snap("library_list")
+            if tap("Show as grid") { snap("library_grid"); tap("Show as list") }
+            if tapAny(["Sort: Recents", "Sort: Recently added", "Sort: Alphabetical"]) {
+                snap("library_sort", wait: 2); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1)
+            }
+            if tap("Albums") { snap("library_albums"); tap("Show everything") }
             guard tap("Choose playlists") else { return }
             for name in ["Focus Flow", "Chill Evenings"] { tap(name) }
             snap("pick_b")
-            if tap("More") { snap("pick_more", wait: 2); tap("Cancel") }
+            if tap("More") { snap("pick_more", wait: 2); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1) }
+            if tap("Add to folder") { snap("pick_folder", wait: 2); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1) }
             if tap("Delete") { snap("pick_delete", wait: 2); tap("Cancel") }
             tap("Stop choosing")
+            if tap("Focus Flow"), tap("More") { snap("playlist_menu", wait: 2); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1) }
         }
 
         step("origins") {

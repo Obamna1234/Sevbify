@@ -161,13 +161,15 @@ struct LibraryPickBar: View {
             }
             .padding(.vertical, 8)
             .background(C.elevated)
-            .confirmationDialog("Add to folder", isPresented: $folders, titleVisibility: .visible) {
-                Button("New folder…") { folderName = ""; newFolder = true }
-                ForEach(Array(Set(lib.playlists.map(\.folder).filter { !$0.isEmpty })).sorted(), id: \.self) { f in
-                    Button(f) { pick.move(to: f) }
+            .darkSheet(isPresented: $folders, title: "Add to folder", subtitle: n == 1 ? "1 playlist" : "\(n) playlists") {
+                var rows = [SheetRow(icon: "folder.badge.plus", title: "New folder…") { folderName = ""; newFolder = true }]
+                for f in Array(Set(lib.playlists.map(\.folder).filter { !$0.isEmpty })).sorted() {
+                    rows.append(SheetRow(icon: "folder", title: f) { pick.move(to: f) })
                 }
-                if of.contains(where: { !$0.folder.isEmpty }) { Button("Take out of folders") { pick.move(to: "") } }
-                Button("Cancel", role: .cancel) {}
+                if pick.chosen.contains(where: { !$0.folder.isEmpty }) {
+                    rows.append(SheetRow(icon: "folder.badge.minus", title: "Take out of folders") { pick.move(to: "") })
+                }
+                return rows
             }
             .alert("Name your folder", isPresented: $newFolder) {
                 TextField("New Folder", text: $folderName)
@@ -186,25 +188,31 @@ struct LibraryPickBar: View {
                 Button("Delete", role: .destructive) { pick.delete() }
                 Button("Cancel", role: .cancel) {}
             } message: { Text("\(pick.names(of)) will leave Your Library. Your music files stay where they are, and the songs stay in your other playlists.") }
-            .confirmationDialog(n == 1 ? "1 playlist" : "\(n) playlists", isPresented: $more, titleVisibility: .visible) {
-                let all = pick.songs(of)
-                let source = n == 1 ? (of.first?.name ?? "") : "\(n) playlists"
-                Button("Play together") { player.playAll(all, source: source); pick.stop() }
-                Button("Shuffle together") { player.playAll(all, source: source, shuffled: true); pick.stop() }
-                Button("Add to queue") { all.forEach { player.addToQueue($0) }; player.status = "\(all.count) songs added to the queue"; pick.stop() }
-                Button("Add to another playlist") { addTo = true }
-                Button("Remove repeated songs") { pick.removeDuplicates() }
-                if of.contains(where: { !$0.sourceLink.isEmpty }) { Button("Check for new songs") { pick.checkForNew() } }
-                let allPinned = !of.isEmpty && of.allSatisfy(\.pinned)
-                Button(allPinned ? "Unpin" : "Pin to the top") { pick.pin(!allPinned) }
-                Button("Share with a friend") { pick.share() }
-                Button("Cancel", role: .cancel) {}
-            }
-            .confirmationDialog("Add their songs to", isPresented: $addTo, titleVisibility: .visible) {
-                ForEach(lib.playlists.filter { pl in pl.origin != "liked" && pl.kind != "album" && !of.contains(where: { $0.id == pl.id }) }.prefix(30)) { pl in
-                    Button(pl.name) { pick.add(to: pl) }
+            .darkSheet(isPresented: $more, title: n == 1 ? "1 playlist" : "\(n) playlists") {
+                let now = pick.chosen
+                let all = pick.songs(now)
+                let source = now.count == 1 ? (now.first?.name ?? "") : "\(now.count) playlists"
+                let allPinned = !now.isEmpty && now.allSatisfy(\.pinned)
+                var rows = [
+                    SheetRow(icon: "play", title: "Play together", enabled: !all.isEmpty) { player.playAll(all, source: source); pick.stop() },
+                    SheetRow(icon: "shuffle", title: "Shuffle together", enabled: !all.isEmpty) {
+                        player.playAll(all, source: source, shuffled: true); pick.stop() },
+                    SheetRow(icon: "text.append", title: "Add to queue", enabled: !all.isEmpty) {
+                        all.forEach { player.addToQueue($0) }; player.status = "\(all.count) songs added to the queue"; pick.stop() },
+                    SheetRow(icon: "text.badge.plus", title: "Add to another playlist", enabled: !all.isEmpty) { addTo = true },
+                    SheetRow(icon: "sparkles", title: "Remove repeated songs") { pick.removeDuplicates() },
+                ]
+                if now.contains(where: { !$0.sourceLink.isEmpty }) {
+                    rows.append(SheetRow(icon: "arrow.clockwise", title: "Check for new songs") { pick.checkForNew() })
                 }
-                Button("Cancel", role: .cancel) {}
+                rows.append(SheetRow(icon: "pin", title: allPinned ? "Unpin" : "Pin to the top") { pick.pin(!allPinned) })
+                rows.append(SheetRow(icon: "square.and.arrow.up", title: "Share with a friend", enabled: !all.isEmpty) { pick.share() })
+                return rows
+            }
+            .darkSheet(isPresented: $addTo, title: "Add their songs to") {
+                let now = pick.chosen
+                return lib.playlists.filter { pl in pl.origin != "liked" && pl.kind != "album" && !now.contains(where: { $0.id == pl.id }) }
+                    .map { pl in SheetRow(icon: "music.note.list", title: pl.name, subtitle: songCount(pl.tracks.count)) { pick.add(to: pl) } }
             }
         }
     }

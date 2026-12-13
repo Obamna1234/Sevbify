@@ -11,38 +11,128 @@ struct LibraryView: View {
     @State private var newName = ""
     @State private var pickingFolder = false
     @State private var filter = ""
-    @State private var downloadedOnly = false
+    /// Spotify's filter chips: "" everything, or playlists / albums / podcasts / downloaded.
+    @State private var chip = ""
+    @AppStorage("sevbify.librarySort") private var sort = "recents"          // recents / added / alpha
+    @AppStorage("sevbify.libraryGrid") private var grid = false
+    @State private var createOpen = false
+    @State private var sortOpen = false
     @ObservedObject private var pick = LibraryPick.shared          // choosing several playlists (the pencil)
+    @ObservedObject private var shows = Shows.shared
 
-    /// The playlists the list is showing now: "Select all" means these.
+    private var downloadedOnly: Bool { chip == "downloaded" }
+
+    /// The playlists the list is showing now, in the chosen order: "Select all" means these.
     private var shownPlaylists: [Playlist] {
-        lib.playlists.filter { (filter.isEmpty || $0.name.lowercased().contains(filter.lowercased()))
+        guard chip != "podcasts" else { return [] }
+        let some = lib.playlists.filter { (filter.isEmpty || $0.name.lowercased().contains(filter.lowercased()))
+            && (chip != "albums" || $0.kind == "album") && (chip != "playlists" || $0.kind != "album")
             && (!downloadedOnly || (!$0.tracks.isEmpty && $0.tracks.allSatisfy({ lib.isDownloaded($0) }))) }
+        func before(_ a: Playlist, _ b: Playlist) -> Bool {
+            if a.pinned != b.pinned { return a.pinned }
+            switch sort {
+            case "alpha": return a.name.lowercased() < b.name.lowercased()
+            case "added": return a.created > b.created
+            default: return max(a.lastPlayed, a.created) > max(b.lastPlayed, b.created)
+            }
+        }
+        return some.sorted(by: before)
+    }
+
+    private var sortName: String { sort == "alpha" ? "Alphabetical" : (sort == "added" ? "Recently added" : "Recents") }
+
+    private func chipButton(_ key: String, _ label: String) -> some View {
+        Button { chip = chip == key ? "" : key } label: {
+            Text(label).font(.subheadline)
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .background(Capsule().fill(chip == key ? C.green : C.card))
+                .foregroundColor(chip == key ? .black : .white)
+        }.buttonStyle(.plain)
+    }
+
+    /// A playlist as a tile in the grid view: cover, name, one grey line. In choosing mode a tap ticks it.
+    private func tile(_ pl: Playlist, _ side: CGFloat) -> some View {
+        Button { if pick.on { pick.toggle(pl) } else { nav.go(.playlist(pl.id)) } } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                PlaylistCover(playlist: pl, size: side)
+                    .overlay(alignment: .topTrailing) {
+                        if let picked = pick.ids, pick.canPick(pl) {
+                            PickTick(on: picked.contains(pl.id)).padding(5).background(Circle().fill(Color.black.opacity(0.45)).padding(2))
+                        }
+                    }
+                Text(pl.name).font(.footnote).lineLimit(2).multilineTextAlignment(.leading)
+                    .foregroundColor(playingFrom(pl.name) ? C.green : .white)
+                Text(rowLine(pl, false)).font(.caption2).foregroundColor(C.dim).lineLimit(1)
+            }.frame(width: side, alignment: .leading)
+        }.buttonStyle(.plain)
     }
 
     var body: some View {
         List {
             Section {
-                HStack(spacing: 8) {
-                    Button { downloadedOnly.toggle() } label: {
-                        Text("Downloaded").font(.subheadline)
-                            .padding(.horizontal, 14).padding(.vertical, 6)
-                            .background(Capsule().fill(downloadedOnly ? C.green : C.card))
-                            .foregroundColor(downloadedOnly ? .black : .white)
-                    }.buttonStyle(.plain)
-                    Spacer()
+                // Spotify's chips; with one chosen, only it and an X to go back are shown
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        if !chip.isEmpty {
+                            Button { chip = "" } label: {
+                                Image(systemName: "xmark").font(.footnote.weight(.bold)).frame(width: 32, height: 32)
+                                    .background(Circle().fill(C.card)).foregroundColor(.white)
+                            }.buttonStyle(.plain).accessibilityLabel("Show everything")
+                        }
+                        ForEach(["playlists", "albums", "podcasts", "downloaded"].filter { chip.isEmpty || chip == $0 }, id: \.self) { key in
+                            chipButton(key, key.capitalized)
+                        }
+                    }
                 }
-                row(icon: AnyView(LinearGradient(colors: [Color(red: 0.27, green: 0.04, blue: 0.96), Color(red: 0.77, green: 0.94, blue: 0.85)], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Image(systemName: "heart.fill").foregroundColor(.white))),
-                    title: "Your Songs", subtitle: "\(lib.localSongs.count) songs on this iPhone") { nav.go(.yourSongs) }
-                row(icon: AnyView(LinearGradient(colors: [Color(red: 0.0, green: 0.39, blue: 0.31), C.green], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Image(systemName: "mic.fill").foregroundColor(.white))),
-                    title: "Podcasts", subtitle: Shows.shared.followed.isEmpty ? "Browse and search podcasts" : "\(Shows.shared.followed.count) followed") { nav.go(.podcasts) }
-                if downloads.active > 0 || !downloads.jobs.isEmpty {
+                // Sort on the left, list / grid on the right, like Spotify
+                HStack {
+                    Button { sortOpen = true } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.up.arrow.down").font(.caption.weight(.bold))
+                            Text(sortName).font(.footnote.weight(.semibold))
+                        }.foregroundColor(.white)
+                    }.buttonStyle(.plain).accessibilityLabel("Sort: \(sortName)")
+                    Spacer()
+                    Button { grid.toggle() } label: {
+                        Image(systemName: grid ? "list.bullet" : "square.grid.2x2").foregroundColor(.white)
+                    }.buttonStyle(.plain).accessibilityLabel(grid ? "Show as list" : "Show as grid")
+                }
+                if chip.isEmpty || chip == "playlists" || chip == "downloaded" {
+                    row(icon: AnyView(LinearGradient(colors: [Color(red: 0.27, green: 0.04, blue: 0.96), Color(red: 0.77, green: 0.94, blue: 0.85)], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Image(systemName: "heart.fill").foregroundColor(.white))),
+                        title: "Your Songs", subtitle: "\(lib.localSongs.count) songs on this iPhone") { nav.go(.yourSongs) }
+                }
+                if chip.isEmpty || chip == "podcasts" {
+                    row(icon: AnyView(LinearGradient(colors: [Color(red: 0.0, green: 0.39, blue: 0.31), C.green], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Image(systemName: "mic.fill").foregroundColor(.white))),
+                        title: "Podcasts", subtitle: shows.followed.isEmpty ? "Browse and search podcasts" : "\(shows.followed.count) followed") { nav.go(.podcasts) }
+                }
+                if chip == "podcasts" {
+                    // the shows you follow, like Spotify's Podcasts filter
+                    ForEach(shows.followed.filter { filter.isEmpty || $0.title.lowercased().contains(filter.lowercased()) }, id: \.self) { show in
+                        Button { nav.go(.show(show)) } label: {
+                            HStack(spacing: 12) {
+                                Cover(url: show.image, size: 64)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(show.title).lineLimit(1)
+                                    Text("Podcast • " + show.author).font(.caption).foregroundColor(C.dim).lineLimit(1)
+                                }
+                            }
+                        }.buttonStyle(.plain)
+                    }
+                }
+                if chip.isEmpty && (downloads.active > 0 || !downloads.jobs.isEmpty) {
                     row(icon: AnyView(C.card.overlay(Image(systemName: "arrow.down.circle").foregroundColor(C.green))),
                         title: "Downloads", subtitle: downloads.active > 0 ? "\(downloads.active) waiting or downloading" : "Finished") { nav.go(.downloads) }
                 }
-                let shown = lib.playlists.filter { (filter.isEmpty || $0.name.lowercased().contains(filter.lowercased()))
-                        && (!downloadedOnly || (!$0.tracks.isEmpty && $0.tracks.allSatisfy({ lib.isDownloaded($0) }))) }
-                        .sorted { $0.pinned && !$1.pinned }
+                let shown = shownPlaylists
+                if grid {
+                    // Spotify's grid view: covers three across (more on an iPad); folders are shown opened out
+                    let across = max(3, Int(UIScreen.main.bounds.width / 130))
+                    let side = (UIScreen.main.bounds.width - 40 - CGFloat(across - 1) * 12) / CGFloat(across)
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 12, alignment: .top), count: across),
+                              alignment: .leading, spacing: 16) {
+                        ForEach(shown) { pl in tile(pl, side) }
+                    }.padding(.top, 4)
+                } else {
                 // Playlist folders, like Spotify's (and the PC's and Android's): tap a folder to open or close it.
                 let folders = Array(Set(shown.map(\.folder).filter { !$0.isEmpty })).sorted { $0.lowercased() < $1.lowercased() }
                 ForEach(folders, id: \.self) { f in
@@ -60,6 +150,7 @@ struct LibraryView: View {
                     }.tint(C.dim)
                 }
                 ForEach(shown.filter { $0.folder.isEmpty }) { pl in playlistRow(pl) }
+                }
             }
             .listRowBackground(C.bg)
             .listRowSeparator(.hidden)
@@ -90,17 +181,7 @@ struct LibraryView: View {
                     let all = !every.isEmpty && every.isSubset(of: picked)
                     Button(all ? "Select none" : "Select all") { pick.ids = all ? [] : every }
                 } else {
-                Menu {
-                    Button { newName = ""; creating = true } label: { Label("Playlist", systemImage: "music.note.list") }
-                    Section("Import") {
-                        ForEach(ImportChoice.all) { c in
-                            Button { nav.go(.importKind(c.kind)) } label: {
-                                Label { Text(c.title); Text(c.takes) } icon: { Image(systemName: c.icon) }
-                            }
-                        }
-                    }
-                    Button { Sharing.shared.shareTaste() } label: { Label("Blend with a friend", systemImage: "person.2") }
-                } label: { Image(systemName: "plus").font(.title3) }.accessibilityLabel("Create")
+                Button { createOpen = true } label: { Image(systemName: "plus").font(.title3) }.accessibilityLabel("Create")
                     .tint(.white)          // menu icons white like Spotify's, not the app's green
                 }
             }
@@ -117,6 +198,24 @@ struct LibraryView: View {
                 if !pick.on {
                     Button { nav.go(.settings) } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings")
                 }
+            }
+        }
+        // Create and Sort are dark sheets from the bottom, like Spotify's (they were Apple's grey pop-up menus)
+        .darkSheet(isPresented: $createOpen) {
+            var rows = [SheetRow(icon: "music.note.list", title: "Playlist", subtitle: "Build a playlist with songs or episodes.",
+                                 label: "New playlist") { newName = ""; creating = true }]
+            for (i, c) in ImportChoice.all.enumerated() {
+                rows.append(SheetRow(section: i == 0 ? "Import" : "", icon: c.icon, title: c.title, subtitle: c.takes,
+                                     label: "Import " + c.title) { nav.go(.importKind(c.kind)) })
+            }
+            rows.append(SheetRow(section: "With friends", icon: "person.2", title: "Blend with a friend",
+                                 subtitle: "A playlist from what you both like.") { Sharing.shared.shareTaste() })
+            return rows
+        }
+        .darkSheet(isPresented: $sortOpen, title: "Sort by") {
+            [("recents", "Recents"), ("added", "Recently added"), ("alpha", "Alphabetical")].map { key, name in
+                SheetRow(icon: key == "alpha" ? "textformat" : (key == "added" ? "plus.square.on.square" : "clock"),
+                         title: name, ticked: sort == key) { sort = key }
             }
         }
         .alert("Name your playlist", isPresented: $creating) {
@@ -352,6 +451,9 @@ struct PlaylistPage: View {
     @State private var foldering = false
     @State private var folderName = ""
     @State private var flowing = false
+    @State private var menuOpen = false
+    @State private var folderOpen = false
+    @State private var askDelete = false
 
     var body: some View {
         Group {
@@ -359,36 +461,40 @@ struct PlaylistPage: View {
                 SongsPage(title: pl.name, cover: pl.covers.first ?? "", tracks: pl.tracks, source: pl.name,
                           kind: pl.description.isEmpty ? "Playlist" : pl.description, playlist: pl)
                     .toolbar {
-                        Menu {
-                            if !pl.sourceLink.isEmpty {
-                                Button { checkForNewSongs(pl) } label: { Label("Check for new songs", systemImage: "arrow.clockwise") }
-                            }
-                            Button { flowing = true } label: { Label("Sort by energy…", systemImage: "water.waves") }
-                                .disabled(pl.tracks.count < 3)
-                            Button { newName = pl.name; renaming = true } label: { Label("Rename", systemImage: "pencil") }
-                            Button { newDescription = pl.description; describing = true } label: {
-                                Label(pl.description.isEmpty ? "Add description" : "Edit description", systemImage: "text.alignleft")
-                            }
-                            Button { coverSheet = true } label: { Label("Cover picture…", systemImage: "photo") }
-                            Menu {
-                                ForEach(Array(Set(lib.playlists.map(\.folder).filter { !$0.isEmpty })).sorted(), id: \.self) { f in
-                                    Button(f) { lib.update(id) { $0.folder = f } }.disabled(f == pl.folder)
-                                }
-                                Button { folderName = ""; foldering = true } label: { Label("New folder…", systemImage: "folder.badge.plus") }
-                                if !pl.folder.isEmpty { Button("Remove from folder") { lib.update(id) { $0.folder = "" } } }
-                            } label: { Label("Move to folder", systemImage: "folder") }
-                            Button { lib.update(id) { $0.pinned.toggle() } } label: {
-                                Label(pl.pinned ? "Unpin" : "Pin", systemImage: "pin")
-                            }
-                            Button { Sharing.shared.sharePlaylist(pl) } label: {
-                                Label("Share with a friend", systemImage: "square.and.arrow.up")
-                            }
-                            Button(role: .destructive) { lib.delete(id); nav.library = NavigationPath() } label: {
-                                Label("Delete playlist", systemImage: "trash")
-                            }
-                        } label: { Image(systemName: "ellipsis") }
-                    .tint(.white)          // menu icons white like Spotify's, not the app's green
+                        Button { menuOpen = true } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More").tint(.white)
                     }
+                    // The playlist's menu is a dark sheet from the bottom, like Spotify's (it was Apple's grey pop-up menu)
+                    .darkSheet(isPresented: $menuOpen, title: pl.name, subtitle: rowLine(pl, false)) {
+                        var rows: [SheetRow] = []
+                        if !pl.sourceLink.isEmpty {
+                            rows.append(SheetRow(icon: "arrow.clockwise", title: "Check for new songs") { checkForNewSongs(pl) })
+                        }
+                        rows.append(SheetRow(icon: "water.waves", title: "Sort by energy…", enabled: pl.tracks.count >= 3) { flowing = true })
+                        rows.append(SheetRow(icon: "pencil", title: "Rename") { newName = pl.name; renaming = true })
+                        rows.append(SheetRow(icon: "text.alignleft", title: pl.description.isEmpty ? "Add description" : "Edit description") {
+                            newDescription = pl.description; describing = true })
+                        rows.append(SheetRow(icon: "photo", title: "Cover picture…") { coverSheet = true })
+                        rows.append(SheetRow(icon: "folder", title: "Move to folder") { folderOpen = true })
+                        rows.append(SheetRow(icon: "pin", title: pl.pinned ? "Unpin" : "Pin") { lib.update(id) { $0.pinned.toggle() } })
+                        rows.append(SheetRow(icon: "square.and.arrow.up", title: "Share with a friend") { Sharing.shared.sharePlaylist(pl) })
+                        rows.append(SheetRow(icon: "trash", title: "Delete playlist", red: true) { askDelete = true })
+                        return rows
+                    }
+                    .darkSheet(isPresented: $folderOpen, title: "Move to folder", subtitle: pl.name) {
+                        var rows = [SheetRow(icon: "folder.badge.plus", title: "New folder…") { folderName = ""; foldering = true }]
+                        for f in Array(Set(lib.playlists.map(\.folder).filter { !$0.isEmpty })).sorted() {
+                            rows.append(SheetRow(icon: "folder", title: f, enabled: f != pl.folder, ticked: f == pl.folder) {
+                                lib.update(id) { $0.folder = f } })
+                        }
+                        if !pl.folder.isEmpty {
+                            rows.append(SheetRow(icon: "folder.badge.minus", title: "Remove from folder") { lib.update(id) { $0.folder = "" } })
+                        }
+                        return rows
+                    }
+                    .alert("Delete this playlist?", isPresented: $askDelete) {
+                        Button("Delete", role: .destructive) { lib.delete(id); nav.library = NavigationPath() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: { Text("“\(pl.name)” will leave Your Library. Your music files stay where they are.") }
                     .onAppear { lib.update(id) { $0.lastPlayed = Date().timeIntervalSince1970 } }
                     .sheet(isPresented: $flowing) { FlowView(playlist: pl).environmentObject(lib).environmentObject(nav) }
                     .sheet(isPresented: $coverSheet) { CoverSheetView(id: id).environmentObject(lib) }
