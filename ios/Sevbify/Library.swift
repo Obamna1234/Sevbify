@@ -191,10 +191,21 @@ final class Library: ObservableObject {
         let id: String
         if let same {
             let keys = Set(tracks.map(\.matchKey))
-            var have: [String: Track] = [:]
-            for t in same.tracks where have[t.matchKey] == nil { have[t.matchKey] = t }   // entries you have stay as they are
+            // Entries you have stay as they are, handed out one for one: two songs that count as the same (a song
+            // listed twice, or "Song" and "Song - Remastered") must stay two rows, not become one row twice.
+            var have: [String: [Track]] = [:]
+            for t in same.tracks { have[t.matchKey, default: []].append(t) }
             let mine = same.tracks.filter { !keys.contains($0.matchKey) }
-            let merged = tracks.map { have[$0.matchKey] ?? $0.fresh() } + mine
+            var merged: [Track] = []
+            for t in tracks {
+                if var mineOfIt = have[t.matchKey], !mineOfIt.isEmpty {
+                    merged.append(mineOfIt.removeFirst())
+                    have[t.matchKey] = mineOfIt
+                } else {
+                    merged.append(t.fresh())
+                }
+            }
+            merged += mine
             id = same.id
             update(id) { $0.tracks = merged }
         } else {

@@ -84,7 +84,7 @@ fun LibraryScreen() {
 
     var sortOpen by remember { mutableStateOf(false) }
     val grid = Library.settings.libraryView == "grid"
-    val chipKeys = listOf("", "playlists", "podcasts", "audiobooks", "downloaded")
+    val chipKeys = listOf("", "playlists", "albums", "podcasts", "audiobooks", "downloaded")       // every chip has a page
     Column {
     // Header, chips and Sort stay put; the list under them swipes between the filters (like Spotify).
     Column {
@@ -236,7 +236,7 @@ fun LibraryScreen() {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(f, style = MaterialTheme.typography.bodyLarge)
-                            Text("${kids.size} playlists", style = MaterialTheme.typography.bodySmall)
+                            Text("${kids.size} playlist${if (kids.size == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall)
                         }
                         Icon(if (f in open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight, null, tint = C.Sub)
                     }
@@ -316,7 +316,7 @@ private fun FolderTile(name: String, count: Int, isOpen: Boolean, modifier: Modi
         }
         Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
              modifier = Modifier.padding(top = 6.dp))
-        Text("$count playlists", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        Text("$count playlist${if (count == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
 }
 

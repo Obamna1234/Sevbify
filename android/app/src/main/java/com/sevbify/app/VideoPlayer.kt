@@ -43,6 +43,7 @@ object VideoPlayer {
     private var lastInfo: org.json.JSONObject? = null
     private var lastHeaders: Map<String, String> = emptyMap()
     private var retriedFor = ""                    // the episode whose refused video link was already asked for again
+    private var retriedAt = 0L                     // …and when: a link that expires much later gets a fresh try too
     var player: ExoPlayer? = null
         private set
 
@@ -60,9 +61,11 @@ object VideoPlayer {
                 if (http == 403 && t != null) {
                     val at = player?.currentPosition ?: 0L
                     val refused = lastInfo?.optString("video").orEmpty()
-                    if (retriedFor != t.itemKey) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (retriedFor != t.itemKey || now - retriedAt > 120_000) {
                         // YouTube refused this link: forget it, ask for a new one (another way in) and carry on.
                         retriedFor = t.itemKey
+                        retriedAt = now
                         error = ""
                         Player.diagLog("video link refused: asking for a new one")
                         SevbifyApp.instance.scope.launch {

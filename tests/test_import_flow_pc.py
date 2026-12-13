@@ -86,3 +86,23 @@ def test_two_copies_of_a_song_in_one_playlist_only_the_one_playing_is_lit(window
     table.set_current(OnlineTrack(title="Same Song", artist="Someone") and type(pl.songs[0])(OnlineTrack(title="Same Song", artist="Someone")))
     lit = [table.item(r, 1).foreground().color() == green for r in range(table.rowCount())]
     assert lit == [True, False, True]                    # playing from somewhere else: the matching songs are lit
+
+
+def test_checking_for_new_songs_keeps_same_named_songs_as_separate_rows(window):
+    """Found by review before beta.54: refreshing a playlist from its link turned two songs that count as the same
+    (the song listed twice, or "Song" and "Song - Remastered 2011") into one row shown twice; the other was lost."""
+    link = "https://www.deezer.com/playlist/77"
+    first = {"name": "Twins", "origin": "deezer", "kind": "playlist", "cover_url": "", "source_link": link,
+             "tracks": [OnlineTrack(title="Song", artist="Someone", album="First"),
+                        OnlineTrack(title="Other", artist="Someone")]}
+    pl = window._add_imported(first, show=False)
+    kept = pl.songs[0]
+    again = dict(first, tracks=[OnlineTrack(title="Song", artist="Someone", album="First"),
+                                OnlineTrack(title="Song - Remastered 2011", artist="Someone", album="Second"),
+                                OnlineTrack(title="Other", artist="Someone"),
+                                OnlineTrack(title="Song", artist="Someone", album="First")])
+    same = window._add_imported(again, show=False)
+    assert same is pl and len(pl.songs) == 4
+    assert pl.songs[0] is kept                                          # the entry you had stays where it was
+    assert len({id(s) for s in pl.songs}) == 4                          # four rows, four different entries
+    assert [s.title for s in pl.songs] == ["Song", "Song - Remastered 2011", "Other", "Song"]

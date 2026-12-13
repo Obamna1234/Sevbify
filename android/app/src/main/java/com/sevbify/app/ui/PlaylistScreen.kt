@@ -181,7 +181,7 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
                 }
             }
         }
-        if (playlist != null && tracks.size > 5) {
+        if (playlist != null && (tracks.size > 5 || find.isNotEmpty())) {      // never hide the box while it is filtering
             item(key = "find-in-playlist") {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
                         .background(C.Card).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

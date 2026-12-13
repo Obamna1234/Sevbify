@@ -295,7 +295,7 @@ private fun PickMoreSheet(close: () -> Unit, openFolders: () -> Unit) {
                 SheetItem(Icons.Filled.Shuffle, tr("Shuffle together"), all.isNotEmpty()) {
                     close(); Player.playAll(all, if (of.size == 1) of[0].name else "${of.size} playlists", shuffled = true); LibraryPick.stop() }
                 SheetItem(Icons.AutoMirrored.Filled.QueueMusic, tr("Add to queue"), all.isNotEmpty()) {
-                    close(); all.forEach { Player.addToQueue(it) }; Nav.say("${all.size} songs added to the queue"); LibraryPick.stop() }
+                    close(); all.forEach { Player.addToQueue(it) }; Nav.say("${all.size} song${if (all.size == 1) "" else "s"} added to the queue"); LibraryPick.stop() }
                 SheetItem(Icons.AutoMirrored.Filled.PlaylistAdd, tr("Add to another playlist"), all.isNotEmpty()) { addTo = true }
                 SheetItem(Icons.Filled.CleaningServices, tr("Remove repeated songs")) { close(); LibraryPick.askRemoveDuplicates() }
                 SheetItem(Icons.Filled.Refresh, tr("Check for new songs"), of.any { it.sourceLink.isNotEmpty() }) { close(); LibraryPick.checkForNew() }

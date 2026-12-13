@@ -353,9 +353,12 @@ object Library {
         val same = playlists.firstOrNull { link.isNotEmpty() && it.sourceLink == link }
         val pl = if (same != null) {
             val keys = tracks.map { it.matchKey }.toSet()
-            val have = same.tracks.associateBy { it.matchKey }          // entries you have stay as they are (your files)
+            // Entries you have stay as they are (your files), handed out one for one: two songs that count as the same
+            // (a song listed twice, or "Song" and "Song - Remastered") must stay two rows, not become one row twice.
+            val have = HashMap<String, ArrayDeque<Track>>()
+            same.tracks.forEach { have.getOrPut(it.matchKey) { ArrayDeque() }.addLast(it) }
             val mine = same.tracks.filter { it.matchKey !in keys }
-            val merged = tracks.map { have[it.matchKey] ?: it } + mine
+            val merged = tracks.map { have[it.matchKey]?.removeFirstOrNull() ?: it } + mine
             same.tracks.clear(); same.tracks.addAll(merged)
             same
         } else newPlaylist(name, tracks)

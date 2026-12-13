@@ -63,6 +63,11 @@ object ImportJob {
     /** The summary was read: forget it (never while an import is running). */
     fun clear() { if (!running) { rows.clear(); title = "" } }
 
+    /** "playlist", or "album" when it is an artist's albums that are being imported. */
+    val what: String get() = if (rows.isNotEmpty() && rows.all { it.kind == "album" }) "album" else "playlist"
+    /** "1 playlist", "6 playlists", "3 albums". */
+    fun things(n: Int) = "$n $what${if (n == 1) "" else "s"}"
+
     private fun run() {
         val app = SevbifyApp.instance
         running = true; cancelled = false; waitingFor = ""
@@ -115,9 +120,9 @@ object ImportJob {
                 val left = total - imported
                 // On the progress page the reasons are already on screen and the bar is hidden: don't point at it
                 val watching = com.sevbify.app.ui.Nav.top == com.sevbify.app.ui.Screen.ImportProgress
-                com.sevbify.app.ui.Nav.say(if (left == 0) "Imported all $total playlists"
-                                            else if (watching) "Imported $imported of $total playlists"
-                                            else "Imported $imported of $total playlists. Tap the bar to see why $left ${if (left == 1) "wasn't" else "weren't"}.")
+                com.sevbify.app.ui.Nav.say(if (left == 0) (if (total == 1) "Imported the $what" else "Imported all ${things(total)}")
+                                            else if (watching) "Imported $imported of ${things(total)}"
+                                            else "Imported $imported of ${things(total)}. Tap the bar to see why $left ${if (left == 1) "wasn't" else "weren't"}.")
             }
         }
     }

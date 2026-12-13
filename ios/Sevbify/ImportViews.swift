@@ -85,6 +85,11 @@ final class ImportJob: ObservableObject {
     /// The summary was read: forget it (never while an import is running).
     func clear() { if !running { rows = []; title = "" } }
 
+    /// "playlist", or "album" when it is an artist's albums that are being imported.
+    var what: String { !rows.isEmpty && rows.allSatisfy { $0.kind == "album" } ? "album" : "playlist" }
+    /// "1 playlist", "6 playlists", "3 albums".
+    func things(_ n: Int) -> String { "\(n) \(what)\(n == 1 ? "" : "s")" }
+
     private func run() {
         running = true; cancelled = false; waitingFor = ""
         endBackground()
@@ -128,9 +133,9 @@ final class ImportJob: ObservableObject {
             _ = try? await Bridge.call("import_stop", [false])
             let notIn = total - imported
             // On the progress page the reasons are already on screen and the bar is hidden: don't point at it
-            Player.shared.status = notIn == 0 ? "Imported all \(total) playlists"
-                : (watching ? "Imported \(imported) of \(total) playlists"
-                   : "Imported \(imported) of \(total) playlists. Tap the bar to see why \(notIn) \(notIn == 1 ? "wasn't" : "weren't").")
+            Player.shared.status = notIn == 0 ? (total == 1 ? "Imported the \(what)" : "Imported all \(things(total))")
+                : (watching ? "Imported \(imported) of \(things(total))"
+                   : "Imported \(imported) of \(things(total)). Tap the bar to see why \(notIn) \(notIn == 1 ? "wasn't" : "weren't").")
             endBackground()
         }
     }
@@ -179,7 +184,8 @@ struct ImportView: View {
     @State private var mergeInto: Playlist?
     @State private var mergeAdd: [Track] = []
     @State private var mergeAll: [Track] = []
-    @State private var addSong: Track?
+    @State private var addSong: Track?          // the song read from the link, kept until the link changes
+    @State private var addOpen = false
 
     private var choice: ImportChoice? { ImportChoice.all.first { $0.kind == kind } }
     private var title: String {
@@ -239,19 +245,22 @@ struct ImportView: View {
             }
             Button("Cancel", role: .cancel) { mergeInto = nil }
         } message: { Text("This shared playlist has \(mergeAdd.count) songs you don't have in that playlist.") }
-        .confirmationDialog("Add to a playlist", isPresented: Binding(get: { addSong != nil }, set: { if !$0 { addSong = nil } }), titleVisibility: .visible) {
-            ForEach(lib.playlists.filter { $0.origin != "liked" && $0.kind != "album" }.prefix(12)) { pl in
-                Button(pl.name) {
-                    if let t = addSong { lib.add([t], to: pl.id); player.status = "Added “\(t.title)” to “\(pl.name)”" }
-                    addSong = nil; link = ""; found = nil
-                }
-            }
-            Button("New playlist") {
+        // Every playlist is offered (a dark sheet scrolls; Apple's action list only fitted the first dozen), and the
+        // song is kept until the link changes, so closing the sheet and tapping the button again still works.
+        .darkSheet(isPresented: $addOpen, title: "Add to a playlist", subtitle: addSong.map { $0.title + " · " + $0.artist } ?? "") {
+            var rows = [SheetRow(icon: "plus", title: "New playlist") {
                 if let t = addSong { open(lib.newPlaylist(t.title, tracks: [t]).id) }
                 addSong = nil
+            }]
+            for pl in lib.playlists where pl.origin != "liked" && pl.kind != "album" {
+                rows.append(SheetRow(icon: "music.note.list", title: pl.name, subtitle: songCountText(pl.tracks.count)) {
+                    if let t = addSong { lib.add([t], to: pl.id); player.status = "Added “\(t.title)” to “\(pl.name)”" }
+                    addSong = nil; link = ""; found = nil
+                })
             }
-            Button("Cancel", role: .cancel) { addSong = nil }
+            return rows
         }
+        .onChange(of: link) { _ in addSong = nil }            // another link: the song taken for the old one is let go
         .onAppear {                                       // a shared sevbify:// link opened from another app
             if !Sharing.shared.pending.isEmpty { link = Sharing.shared.pending; Sharing.shared.pending = "" }
         }
@@ -442,12 +451,14 @@ struct ImportView: View {
     }
 
     private func take(_ f: [String: Any]) {
+        if addSong != nil { addOpen = true; return }          // already read: just show the playlists again
         busy = true
         Task {
             do {
                 let got = try await Bridge.object("import_take", [f["token"] as? String ?? ""])
                 if let song = got["song"] as? [String: Any] {
                     addSong = Track(dict: song)
+                    addOpen = true
                 } else if let p = got["playlist"] as? [String: Any] {
                     let pl = lib.addImported(p)
                     player.status = "Imported “\(pl.name)”: \(songCountText(pl.tracks.count))"
@@ -609,7 +620,7 @@ struct ImportProgressView: View {
         } message: { Text("The \(job.imported) already imported stay. The rest are left out; you can try them again from the summary.") }
     }
 
-    private var runningTitle: String { "Importing \(min(job.finished + 1, job.total)) of \(job.total) playlists" }
+    private var runningTitle: String { "Importing \(min(job.finished + 1, job.total)) of \(job.things(job.total))" }
     private var nowLine: String {
         let name = job.reading?.name ?? "…"
         return job.waitingFor.isEmpty ? "Now: " + name : "Now: " + name + " · " + job.waitingFor
@@ -653,23 +664,33 @@ struct ImportBar: View {
     @EnvironmentObject var nav: Nav
     @ObservedObject private var job = ImportJob.shared
     private var line: String {
-        job.running ? "Importing \(min(job.finished + 1, job.total)) of \(job.total) playlists"
-                    : "Imported \(job.imported) of \(job.total) playlists"
+        job.running ? "Importing \(min(job.finished + 1, job.total)) of \(job.things(job.total))"
+                    : "Imported \(job.imported) of \(job.things(job.total))"
     }
     var body: some View {
         if !job.rows.isEmpty && !job.watching {          // not on the page it leads to
-            Button {
-                nav.nowPlaying = false
-                nav.tab = .library
-                nav.library.append(Route.importProgress)
-            } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    (Text(line).font(.footnote.weight(.bold)) + Text(" · tap to see").font(.footnote).foregroundColor(C.dim))
-                    if job.running { ProgressView(value: Double(job.finished), total: Double(max(1, job.total))).tint(C.green) }
+            HStack(spacing: 0) {
+                Button {
+                    nav.nowPlaying = false
+                    nav.tab = .library
+                    nav.library = NavigationPath()             // one progress page, however often the bar is tapped
+                    nav.library.append(Route.importProgress)
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        (Text(line).font(.footnote.weight(.bold)) + Text(" · tap to see").font(.footnote).foregroundColor(C.dim))
+                        if job.running { ProgressView(value: Double(job.finished), total: Double(max(1, job.total))).tint(C.green) }
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 9).frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                // A finished import's bar can be put away here (it used to stay until "Done" on the summary was tapped)
+                if !job.running {
+                    Button { job.clear() } label: {
+                        Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundColor(C.dim).frame(width: 40, height: 36)
+                    }.buttonStyle(.plain).accessibilityLabel("Hide")
                 }
-                .padding(.horizontal, 12).padding(.vertical, 9).frame(maxWidth: .infinity, alignment: .leading)
-                .background(C.card).clipShape(RoundedRectangle(cornerRadius: 8)).padding(.horizontal, 8).padding(.vertical, 4)
-            }.buttonStyle(.plain)
+            }
+            .background(C.card).clipShape(RoundedRectangle(cornerRadius: 8)).padding(.horizontal, 8).padding(.vertical, 4)
         }
     }
 }

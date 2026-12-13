@@ -21,7 +21,7 @@ struct LibraryView: View {
 
     /// What can be ticked right now: the playlists on screen. One inside a closed folder isn't (the grid has no folders).
     private var selectable: Set<String> {
-        Set(shownPlaylists.filter { pick.canPick($0) && (grid || $0.folder.isEmpty || openFolders.contains($0.folder)) }.map(\.id))
+        Set(shownPlaylists.filter { pick.canPick($0) && (grid || !filter.isEmpty || $0.folder.isEmpty || openFolders.contains($0.folder)) }.map(\.id))
     }
     @State private var sortOpen = false
     @ObservedObject private var pick = LibraryPick.shared          // choosing several playlists (the pencil)
@@ -45,6 +45,8 @@ struct LibraryView: View {
         }
         return some.sorted(by: before)
     }
+
+    private func playlistCount(_ n: Int) -> String { "\(n) playlist\(n == 1 ? "" : "s")" }
 
     private var sortName: String { sort == "alpha" ? "Alphabetical" : (sort == "added" ? "Recently added" : "Recents") }
 
@@ -141,7 +143,8 @@ struct LibraryView: View {
                     }.padding(.top, 4)
                 } else {
                 // Playlist folders, like Spotify's (and the PC's and Android's): tap a folder to open or close it.
-                let folders = Array(Set(shown.map(\.folder).filter { !$0.isEmpty })).sorted { $0.lowercased() < $1.lowercased() }
+                // While searching there are no folders: a match inside a closed folder must show (as on Android).
+                let folders = !filter.isEmpty ? [] : Array(Set(shown.map(\.folder).filter { !$0.isEmpty })).sorted { $0.lowercased() < $1.lowercased() }
                 ForEach(folders, id: \.self) { f in
                     DisclosureGroup(isExpanded: Binding(get: { openFolders.contains(f) },
                                                         set: { if $0 { openFolders.insert(f) } else { openFolders.remove(f) } })) {
@@ -152,12 +155,12 @@ struct LibraryView: View {
                                 .overlay(Image(systemName: "folder.fill").font(.title2).foregroundColor(C.dim))
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(f).lineLimit(1)
-                                Text("Folder • \(shown.filter { $0.folder == f }.count) playlists").font(.caption).foregroundColor(C.dim)
+                                Text("Folder • " + playlistCount(shown.filter { $0.folder == f }.count)).font(.caption).foregroundColor(C.dim)
                             }
                         }
                     }.tint(C.dim)
                 }
-                ForEach(shown.filter { $0.folder.isEmpty }) { pl in playlistRow(pl) }
+                ForEach(shown.filter { $0.folder.isEmpty || !filter.isEmpty }) { pl in playlistRow(pl) }
                 }
             }
             .listRowBackground(C.bg)
@@ -380,7 +383,7 @@ struct SongsPage: View {
                             .background(Circle().fill(C.green))
                     }.accessibilityLabel("Play")
                 }.padding(16)
-                if playlist != nil, tracks.count > 5 {
+                if playlist != nil, tracks.count > 5 || !inList.isEmpty {       // never hide the box while it is filtering
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundColor(C.text)
                         TextField("Find in playlist", text: $inList).autocorrectionDisabled()

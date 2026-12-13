@@ -208,7 +208,7 @@ struct LibraryPickBar: View {
                     SheetRow(icon: "shuffle", title: "Shuffle together", enabled: !all.isEmpty) {
                         player.playAll(all, source: source, shuffled: true); pick.stop() },
                     SheetRow(icon: "text.append", title: "Add to queue", enabled: !all.isEmpty) {
-                        all.forEach { player.addToQueue($0) }; player.status = "\(all.count) songs added to the queue"; pick.stop() },
+                        all.forEach { player.addToQueue($0) }; player.status = "\(all.count) song\(all.count == 1 ? "" : "s") added to the queue"; pick.stop() },
                     SheetRow(icon: "text.badge.plus", title: "Add to another playlist", enabled: !all.isEmpty) { addTo = true },
                     SheetRow(icon: "sparkles", title: "Remove repeated songs") {
                         if pick.repeats == 0 { pick.removeDuplicates() } else { askRepeats = true } },

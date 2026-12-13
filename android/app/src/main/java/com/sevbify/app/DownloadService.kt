@@ -80,7 +80,7 @@ class DownloadService : Service() {
                 .setOngoing(true).setSilent(true).setOnlyAlertOnce(true)
             if (ImportJob.running && waiting == 0) {
                 val n = ImportJob.total
-                return b.setContentTitle("Importing ${minOf(ImportJob.finished + 1, n)} of $n playlists")
+                return b.setContentTitle("Importing ${minOf(ImportJob.finished + 1, n)} of ${ImportJob.things(n)}")
                     .setContentText(ImportJob.reading?.name ?: "")
                     .setProgress(n, ImportJob.finished, false).build()
             }

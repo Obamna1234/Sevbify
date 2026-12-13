@@ -115,6 +115,7 @@ final class CoverTint: ObservableObject {
     static let shared = CoverTint()
     @Published private(set) var colours: [String: Color] = [:]
     private var asked = Set<String>()
+    private var failed: [String: Int] = [:]          // a cover that couldn't be read is asked for again, three times at most
 
     func colour(for url: String) -> Color? {
         if let c = colours[url] { return c }
@@ -124,7 +125,11 @@ final class CoverTint: ObservableObject {
             var img: UIImage?
             if u.isFileURL { img = LocalCovers.image(u) }
             else if let data = await CoverTint.fetch(u) { img = UIImage(data: data) }
-            guard let cg = img?.cgImage, let c = CoverTint.average(cg) else { return }
+            guard let cg = img?.cgImage, let c = CoverTint.average(cg) else {
+                failed[url, default: 0] += 1
+                if failed[url, default: 0] < 3 { asked.remove(url) }      // e.g. offline for a moment: try at the next look
+                return
+            }
             colours[url] = c
         }
         return nil

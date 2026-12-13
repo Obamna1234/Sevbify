@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -416,7 +417,7 @@ fun ImportProgressScreen() {
         } else if (running) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    Text("Importing ${minOf(ImportJob.finished + 1, ImportJob.total)} of ${ImportJob.total} playlists",
+                    Text("Importing ${minOf(ImportJob.finished + 1, ImportJob.total)} of ${ImportJob.things(ImportJob.total)}",
                          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                     val bar by androidx.compose.animation.core.animateFloatAsState(
                         ImportJob.finished.toFloat() / maxOf(1, ImportJob.total), label = "import")
@@ -437,7 +438,7 @@ fun ImportProgressScreen() {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Text("Imported ${ImportJob.imported} of ${ImportJob.total}", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold))
-                    Text(if (left.isEmpty()) "Every playlist came in." else
+                    Text(if (left.isEmpty()) "Everything came in." else
                          "${left.size} ${if (left.size == 1) "was" else "were"} left out. Here is why for each one.",
                          style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
                 }
@@ -507,11 +508,14 @@ fun ImportBar() {
     val running = ImportJob.running
     Column(Modifier.fillMaxWidth().background(C.Black).padding(horizontal = 8.dp, vertical = 4.dp).clip(RoundedCornerShape(8.dp))
                .background(C.Card).clickable { Nav.go(Screen.ImportProgress) }.padding(horizontal = 12.dp, vertical = 9.dp)) {
-        Row {
-            Text(if (running) "Importing ${minOf(ImportJob.finished + 1, ImportJob.total)} of ${ImportJob.total} playlists"
-                 else "Imported ${ImportJob.imported} of ${ImportJob.total} playlists",
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (running) "Importing ${minOf(ImportJob.finished + 1, ImportJob.total)} of ${ImportJob.things(ImportJob.total)}"
+                 else "Imported ${ImportJob.imported} of ${ImportJob.things(ImportJob.total)}",
                  style = MaterialTheme.typography.bodySmall.copy(color = C.Text, fontWeight = FontWeight.Bold))
-            Text(" · tap to see", style = MaterialTheme.typography.bodySmall)
+            Text(" · tap to see", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            // A finished import's bar can be put away here (it used to stay until "Done" on the summary was tapped)
+            if (!running) Icon(Icons.Filled.Close, "Hide", tint = C.Sub,
+                               modifier = Modifier.size(18.dp).clip(CircleShape).clickable { ImportJob.clear() })
         }
         if (running) LinearProgressIndicator(progress = { ImportJob.finished.toFloat() / maxOf(1, ImportJob.total) }, color = C.Green,
                                              trackColor = C.Highlight, modifier = Modifier.fillMaxWidth().padding(top = 7.dp).height(3.dp).clip(RoundedCornerShape(3.dp)))

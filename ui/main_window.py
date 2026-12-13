@@ -4102,12 +4102,22 @@ class MainWindow(ShowsMixin, QMainWindow):
             if getattr(song, "is_remote", False):
                 return song.track.key
             return match_key(getattr(song, "artist", "") or "", getattr(song, "title", "") or "")
+        # Songs you have stay as they are, handed out one for one: two songs that count as the same (a song listed
+        # twice, or "Song" and "Song - Remastered") must stay two rows, not become one row twice.
         have = {}
         for song in same.songs:
-            have.setdefault(key_of(song), song)
+            have.setdefault(key_of(song), []).append(song)
         wanted = {t.key for t in tracks}
-        added = sum(1 for t in tracks if t.key not in have)
-        same.songs = [have.get(t.key) or RemoteSong(t) for t in tracks] + [x for x in same.songs if key_of(x) not in wanted]
+        mine = [x for x in same.songs if key_of(x) not in wanted]
+        added, merged = 0, []
+        for t in tracks:
+            kept = have.get(t.key)
+            if kept:
+                merged.append(kept.pop(0))
+            else:
+                merged.append(RemoteSong(t))
+                added += 1
+        same.songs = merged + mine
         self._fill_pending_slots()
         same.generate_cover()
         self._playlists_changed(same)
@@ -4122,6 +4132,50 @@ class MainWindow(ShowsMixin, QMainWindow):
         """Playlist ••• → Check for new songs: read the link it was imported from again."""
         if getattr(playlist, "source_link", ""):
             self._import_one(playlist.source_link, checking=playlist)
+
+    def check_playlists_for_new_songs(self, playlists):
+        """Several playlists: one after the other (never a burst of requests), staying on the page you're on, and one
+        line at the end saying what came in, like the phones do."""
+        from core import import_sources as S
+        todo = [p for p in self._still_here(playlists) if getattr(p, "source_link", "")]
+        if not todo:
+            return
+        total = len(todo)
+        tally = {"added": 0, "failed": 0}
+        self.library_panel.clear_picked()
+
+        def finish():
+            said = "No new songs" if not tally["added"] else f"{tally['added']} new song{'s' if tally['added'] != 1 else ''} added"
+            if tally["failed"]:
+                said += f". {tally['failed']} couldn't be checked (Help → Activity log… has the reasons)."
+            self.show_status(said, kind="info", timeout_ms=10000)
+
+        def step():
+            pl = None
+            while todo and pl is None:
+                pl = todo.pop(0)
+                if not any(pl is q for q in self.playlists):        # deleted meanwhile
+                    pl = None
+            if pl is None:
+                return finish()
+            self.show_status(f"Checking for new songs… {total - len(todo)} of {total}", kind="info", timeout_ms=30000)
+            link, before = pl.source_link, len(pl.songs)
+
+            def done(got, pl=pl, link=link, before=before):
+                if got.get("ok"):
+                    self._add_imported(got["playlist"], show=False)
+                    tally["added"] += max(0, len(pl.songs) - before)
+                else:
+                    tally["failed"] += 1
+                    alog("import", f"skipped {link}: {got.get('reason')}")
+                step()
+
+            def failed(e, link=link):
+                tally["failed"] += 1
+                alog("import", f"skipped {link}: {e}")
+                step()
+            self.online_call(S.import_one, self.net, link, self.user_data.jamendo_client_id, on_done=done, on_error=failed)
+        step()
 
     def _import_one_song(self, info):
         from core import import_sources as S
@@ -5059,7 +5113,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         linked = [p for p in pls if getattr(p, "source_link", "")]
         again = menu.addAction("↻  Check for new songs")
         again.setEnabled(bool(linked))
-        again.triggered.connect(lambda: [self.check_for_new_songs(p) for p in self._still_here(linked)])
+        again.triggered.connect(lambda: self.check_playlists_for_new_songs(linked))
         all_pinned = bool(pls) and all(getattr(p, "pinned", False) for p in pls)
         menu.addAction("📌  Unpin" if all_pinned else "📌  Pin to the top").triggered.connect(
             lambda: [self.pin_playlist(p, not all_pinned) for p in self._still_here(pls)])
@@ -5070,7 +5124,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         for p in pls:
             self.move_to_folder(p, folder)
         self.library_panel.clear_picked()
-        self.show_status(f"{len(pls)} playlists moved to “{folder}”" if folder else f"{len(pls)} playlists taken out of their folders",
+        n = f"{len(pls)} playlist{'s' if len(pls) != 1 else ''}"
+        self.show_status(f"{n} moved to “{folder}”" if folder else f"{n} taken out of their folders",
                          kind="info", timeout_ms=5000)
 
     def merge_playlists(self, playlists, name=None):
