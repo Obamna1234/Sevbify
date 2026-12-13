@@ -30,14 +30,14 @@ def _page(url):
 
 
 def deezer_profile():
-    data = net.get_json("https://api.deezer.com/user/2529/playlists", {"limit": 100}, ttl=0)
+    data = net.get_json("https://api.deezer.com/user/637006841/playlists", {"limit": 100}, ttl=0)
     rows = data.get("data") or []
     return f"{len(rows)} playlists, total={data.get('total')}, next={bool(data.get('next'))}, shape={_shape(rows[:1])}"[:900]
 
 
 def soundcloud_profile():
     from core import streamer
-    user = streamer._sc_api("resolve", {"url": "https://soundcloud.com/jcv246"})
+    user = streamer._sc_api("resolve", {"url": "https://soundcloud.com/soundcloud"})
     assert isinstance(user, dict) and user.get("id"), _shape(user)
     out = []
     for path in ("playlists", "playlists_without_albums", "albums"):
@@ -108,8 +108,8 @@ def _song(link):
     return f"title and artist read; length {bool(t.duration_ms)}, album {bool(t.album)}, cover {bool(t.cover_url)}"
 
 
-check("Import: Deezer profile", lambda: _listed("https://www.deezer.com/en/profile/2529"))
-check("Import: SoundCloud profile", lambda: _listed("https://soundcloud.com/jcv246"))
+check("Import: Deezer profile", lambda: _listed("https://www.deezer.com/en/profile/637006841"))
+check("Import: SoundCloud profile", lambda: _listed("https://soundcloud.com/soundcloud"))
 check("Import: Apple Music curator", lambda: _listed("https://music.apple.com/us/curator/apple-music-after-hours/1555171646"))
 check("Import: Apple Music artist", lambda: _listed("https://music.apple.com/au/artist/mark-hoppus/27597785"))
 check("Import: Deezer artist", lambda: _listed("https://www.deezer.com/artist/27"))

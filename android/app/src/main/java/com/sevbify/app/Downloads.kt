@@ -150,7 +150,8 @@ object Downloads {
         val res = if (t.source == "jellyfin" || t.source == "webdav") {
             val srv = MusicServers.byId(t.pageUrl) ?: throw CoreError("its server was removed in Settings")
             Bridge.obj("server_download", srv.toString(), t.toJson().toString(), work.absolutePath)   // from your server
-        } else Bridge.obj("download_song", t.artist, t.title, t.durationMs, work.absolutePath, Library.settings.songQuality)
+        } else Bridge.obj("download_song", t.artist, t.title, t.durationMs, work.absolutePath, Library.settings.songQuality,
+                           if (t.source == "soundcloud") t.pageUrl else "")
         val file = File(res.getString("path"))
         val saved = publish(context, file, t)
         Library.offline[t.matchKey] = saved

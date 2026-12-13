@@ -348,12 +348,15 @@ object Library {
         val link = o.optString("source_link").takeIf { it.startsWith("https://") && it.length <= 500 } ?: ""
         val origin = o.optString("origin").ifEmpty { "link" }
         val name = o.optString("name").trim().ifEmpty { "Imported playlist" }.take(200)
+        // Only the playlist that came from this very link is refreshed. One that merely has the same name is left
+        // alone (someone else's "Chill" must never be poured into yours): the new one becomes "Chill (2)".
         val same = playlists.firstOrNull { link.isNotEmpty() && it.sourceLink == link }
-            ?: playlists.firstOrNull { it.sourceLink.isEmpty() && it.origin == origin && it.name == name }
         val pl = if (same != null) {
             val keys = tracks.map { it.matchKey }.toSet()
+            val have = same.tracks.associateBy { it.matchKey }          // entries you have stay as they are (your files)
             val mine = same.tracks.filter { it.matchKey !in keys }
-            same.tracks.clear(); same.tracks.addAll(tracks); same.tracks.addAll(mine)
+            val merged = tracks.map { have[it.matchKey] ?: it } + mine
+            same.tracks.clear(); same.tracks.addAll(merged)
             same
         } else newPlaylist(name, tracks)
         o.optString("cover_url").takeIf { it.startsWith("https://") }?.let { if (pl.coverUrl.isEmpty()) pl.coverUrl = it }

@@ -48,6 +48,7 @@ def set_page_store(path):
     searches even after the app was closed. Loads what is there."""
     global _store_path
     _store_path = path
+    _load_allowed()
     try:
         with open(path, encoding="utf-8") as f:
             rows = json.load(f)
@@ -358,10 +359,14 @@ def _extract(e, page):
     raise last if last else NoFullSong("no playable audio link")
 
 
-def find_full_song(artist, title, duration_ms=0, source=downloader.SOURCE_BOTH, extract=None):
+def find_full_song(artist, title, duration_ms=0, source=downloader.SOURCE_BOTH, extract=None, page_hint=""):
     """Return {"url", "headers", "page", "source", "duration_ms", "timings"} for a full-length stream, or raise
     NoFullSong. `timings` says where the seconds went (for the Playback status log). The same song asked for twice
     at once (a prefetch and a tap) is looked up once."""
+    if page_hint and is_soundcloud_track(page_hint) and page_allowed(page_hint) and source != downloader.SOURCE_BANDCAMP:
+        own = _from_own_page(page_hint, duration_ms, extract or (lambda page: _extract(downloader.engine(), page)))
+        if own is not None:
+            return own
     line = downloader.song_line(artist, title)
     key = (line.casefold(), source)
     with _lock:
@@ -464,6 +469,8 @@ def _find(line, key, duration_ms, source, extract):
         t = time.time()
         try:
             url, headers, seconds = extract(known[1])
+            if wrong_length(seconds, (duration_ms or 0) / 1000):
+                raise NoFullSong("the remembered page isn't this song (wrong length)")
             timings["extract"] = round(time.time() - t, 1); timings["total"] = round(time.time() - t0, 1)
             timings["searches"] = "remembered"
             result = {"url": url, "headers": headers, "page": known[1], "source": known[0],
@@ -517,20 +524,77 @@ def remember_page(artist, title, source_name, page):
     return True
 
 
-def _remember_listed(tracks):
-    """Songs SoundCloud itself just listed for a playlist the user is importing: each plays from its own page.
-    (Without this an imported upload was searched for by name on YouTube, and an hour-long "full album" video could
-    come back for one song.) The pages come from SoundCloud's own answer, never from a shared file or a friend."""
-    changed = False
+_allowed = set()         # SoundCloud pages of songs the user imported from SoundCloud itself (see allow_pages)
+_MAX_ALLOWED = 5000
+
+
+def _allowed_file():
+    return os.path.join(os.path.dirname(_store_path), "soundcloud_pages.json") if _store_path else ""
+
+
+def _load_allowed():
+    try:
+        with open(_allowed_file(), encoding="utf-8") as f:
+            rows = json.load(f)
+    except (OSError, ValueError):
+        return
     with _lock:
-        for t in tracks:
-            if is_soundcloud_track(t.page_url):
-                _searched.add(t.page_url)
-                _pages[(downloader.song_line(t.artist, t.title).casefold(), downloader.SOURCE_BOTH)] = \
-                    ("SoundCloud", t.page_url)
-                changed = True
-    if changed:
-        _save_pages()
+        _allowed.update(p for p in (rows if isinstance(rows, list) else [])[-_MAX_ALLOWED:]
+                        if isinstance(p, str) and is_soundcloud_track(p))
+
+
+def allow_pages(pages):
+    """The user has just imported these songs from SoundCloud (they tapped Import on a playlist Sevbify itself read
+    from SoundCloud): each may be played from its own page. Only the pages are kept, never "this song name plays
+    that page": an upload called "Famous Artist - Famous Song" can't take over that name anywhere else."""
+    fresh = [p for p in pages if isinstance(p, str) and is_soundcloud_track(p)]
+    if not fresh:
+        return
+    with _lock:
+        _allowed.update(fresh)
+        rows = sorted(_allowed)[-_MAX_ALLOWED:]
+    if not _allowed_file() or private:
+        return
+    try:
+        with open(_allowed_file() + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(rows, f)
+        os.replace(_allowed_file() + ".tmp", _allowed_file())
+    except OSError:
+        pass
+
+
+def page_allowed(page):
+    """May this song be played straight from this SoundCloud page? Only when Sevbify's own search returned it this
+    session, or the user imported it from SoundCloud. A page named by a shared playlist or a Jam is not."""
+    with _lock:
+        return page in _searched or page in _allowed
+
+
+_own_page_cache = {}
+
+
+def _from_own_page(page, duration_ms, extract):
+    """A song imported from SoundCloud, played from its own page (an upload is often named after its uploader, so
+    searching by name found the wrong thing or nothing). None when the page doesn't play or is plainly not a song
+    of this length: the usual search is used then."""
+    with _lock:
+        hit = _own_page_cache.get(page)
+        if hit and time.time() - hit[0] < CACHE_SECONDS:
+            return dict(hit[1])
+    t = time.time()
+    try:
+        url, headers, seconds = extract(page)
+    except Exception as exc:
+        _note(f"SoundCloud link: {str(exc)[:160]}")
+        return None
+    if wrong_length(seconds, (duration_ms or 0) / 1000):
+        return None
+    took = round(time.time() - t, 1)
+    result = {"url": url, "headers": headers, "page": page, "source": "SoundCloud",
+              "duration_ms": int((seconds or 0) * 1000), "timings": {"extract": took, "total": took, "searches": "its own page"}}
+    with _lock:
+        _own_page_cache[page] = (time.time(), dict(result))
+    return result
 
 
 def remembered_page(artist, title, source_name):
@@ -645,7 +709,7 @@ def _sc_set(url, most=1000):
 
 def tracks_from_soundcloud(items, owner=""):
     """SoundCloud's own track records as OnlineTracks. Each song is credited to its artist (the label's artist
-    name, an "Artist - Title" upload, or else the uploader) and remembers its own page, which is what it plays from."""
+    name, an "Artist - Title" upload, or else the uploader) and carries its own page (see allow_pages)."""
     from core.online.models import OnlineTrack
     out = []
     for t in items:
@@ -661,7 +725,6 @@ def tracks_from_soundcloud(items, owner=""):
         out.append(OnlineTrack(title=title, artist=artist or user or owner or "SoundCloud",
                                album=(pub.get("album_title") or "").strip(), duration_ms=int(t.get("duration") or 0),
                                cover_url=_artwork(t.get("artwork_url")), source="soundcloud", page_url=page))
-    _remember_listed(out)
     return out
 
 
@@ -779,9 +842,9 @@ def download_original_audio(page, out_without_ext, progress=None, quality="best"
 
 
 def download_full_song(artist, title, duration_ms, out_without_ext, source=downloader.SOURCE_BOTH, progress=None,
-                       quality="best"):
+                       quality="best", page_hint=""):
     """Find the full song (same matching as streaming) and save its original audio. Returns (path, source)."""
-    found = find_full_song(artist, title, duration_ms, source)
+    found = find_full_song(artist, title, duration_ms, source, page_hint=page_hint)
     try:
         return download_original_audio(found["page"], out_without_ext, progress, quality), found["source"]
     finally:

@@ -4083,6 +4083,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         from core.online.models import match_key
         link = head.get("source_link") or ""
         tracks = list(head.get("tracks") or [])
+        streamer.allow_pages([t.page_url for t in tracks])      # imported from SoundCloud: each may play from its own page
         same = next((p for p in self.playlists if link and getattr(p, "source_link", "") == link), None)
         if same is None:
             pl = self._create_imported_playlist(head.get("name") or "Imported playlist", [("track", t) for t in tracks],
@@ -6200,8 +6201,18 @@ class MainWindow(ShowsMixin, QMainWindow):
                 self.show_status(f"⚠ {note}", 15000)
                 self._check_engine_fix(source_status.source_of(f"{self.user_data.download_source} {err}"))
 
-        self.online_call(streamer.find_full_song, song.artist, song.title, song.duration,
+        self.online_call(self._find_song_fn(song), song.artist, song.title, song.duration,
                          self.user_data.download_source, on_done=done, on_error=failed, lane="songs", priority=10)
+
+    @staticmethod
+    def _find_song_fn(song):
+        """streamer.find_full_song for this song; a song imported from SoundCloud is asked for at its own page."""
+        track = getattr(song, "track", None)
+        page = getattr(track, "page_url", "") if getattr(track, "source", "") == "soundcloud" else ""
+        if not page:
+            return streamer.find_full_song
+        import functools
+        return functools.partial(streamer.find_full_song, page_hint=page)
 
     def _check_engine_fix(self, source):
         """YouTube or SoundCloud keep failing: look up whether a newer yt-dlp exists (core/engine_fix.py) and say
@@ -6258,7 +6269,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             if getattr(self, "_warm_token", None) is not token or getattr(self, "_shut_down", False):
                 return
             for s in todo:
-                run_async(self, streamer.find_full_song, s.artist, s.title, s.duration, self.user_data.download_source,
+                run_async(self, self._find_song_fn(s), s.artist, s.title, s.duration, self.user_data.download_source,
                           on_done=lambda _r: None, on_error=lambda _e: None, lane="songs")
         QTimer.singleShot(800, go)
 
@@ -6286,7 +6297,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             if song is self.current_song or (cur_key and getattr(song, "key", None) == cur_key) \
                     or not self._needs_lookup(song):
                 continue
-            run_async(self, streamer.find_full_song, song.artist, song.title, song.duration, source,
+            run_async(self, self._find_song_fn(song), song.artist, song.title, song.duration, source,
                       on_done=lambda _r: None, on_error=lambda _e: None, lane="songs")
 
     RADIO_EXTEND_WHEN_LEFT = 15         # songs left in a radio when more are fetched

@@ -29,7 +29,7 @@ _private = [False]
 # While Private Session is on, these say what was played/searched, so only the kind of event is kept.
 PRIVATE_KINDS = {"play", "stream", "retry", "skip", "status", "player", "podcast", "download", "online", "error",
                  "canvas",
-                 "radio"}
+                 "radio", "import"}
 
 
 def set_private(on):
@@ -89,24 +89,27 @@ def log(kind, text):
             pass
 
 
+def tidy(text):
+    """For anything that leaves the app (the saved report, Copy, Save as .txt): links shortened, no email addresses,
+    and the home folder and the computer's user name hidden."""
+    import re as _re
+    home = os.path.expanduser("~")
+    user = os.path.basename(home.rstrip("\\/")) if home else ""
+    forms = {home, home.replace("\\", "/"), home.replace("/", "\\")} if home and home not in ("/", "~") else set()
+    text = _short(text)
+    for f in sorted(forms, key=len, reverse=True):            # any case, either slash
+        text = _re.sub(_re.escape(f), "~", text, flags=_re.IGNORECASE)
+    if user and len(user) >= 3 and user.lower() not in ("root", "user", "admin", "home", "users", "files", "documents", "data"):
+        text = _re.sub(r"(?i)(?<![A-Za-z0-9])" + _re.escape(user) + r"(?![A-Za-z0-9])", "<user>", text)
+    return text
+
+
 def report(dest):
     """One file with the activity log (older parts first) and the error log, to send when something goes wrong."""
     base = _path[0]
     folder = os.path.dirname(base)
     parts = [f"{base}.{i}" for i in range(KEEP, 0, -1)] + [base, os.path.join(folder, "error.log"),
              os.path.join(folder, "crash.txt")]          # Android: written by the app if it ever crashes
-    home = os.path.expanduser("~")
-    user = os.path.basename(home.rstrip("\\/")) if home else ""
-    import re as _re
-    forms = {home, home.replace("\\", "/"), home.replace("/", "\\")} if home and home not in ("/", "~") else set()
-
-    def tidy(text):
-        text = _short(text)
-        for f in sorted(forms, key=len, reverse=True):            # any case, either slash
-            text = _re.sub(_re.escape(f), "~", text, flags=_re.IGNORECASE)
-        if user and len(user) >= 3 and user.lower() not in ("root", "user", "admin", "home", "users", "files", "documents", "data"):
-            text = _re.sub(r"(?i)(?<![A-Za-z0-9])" + _re.escape(user) + r"(?![A-Za-z0-9])", "<user>", text)
-        return text
     fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as out:
         for p in parts:
@@ -138,7 +141,7 @@ def recent(kinds=ACTIVITY_KINDS, limit=300):
                     for line in f:
                         kind = line[21:31].strip()
                         if kind in kinds and len(line) > 31:
-                            rows.append({"when": line[:16], "kind": kind, "text": line[31:].strip()})
+                            rows.append({"when": line[:16], "kind": kind, "text": tidy(line[31:].strip())})
             except OSError:
                 continue
     return rows[-int(limit):][::-1]
@@ -146,7 +149,7 @@ def recent(kinds=ACTIVITY_KINDS, limit=300):
 
 def recent_text(kinds=ACTIVITY_KINDS, limit=300):
     """The same lines as text, for Copy and Save as .txt."""
-    return "\n".join(f"{r['when']}  {r['kind']:<9} {r['text']}" for r in recent(kinds, limit)[::-1])
+    return tidy("\n".join(f"{r['when']}  {r['kind']:<9} {r['text']}" for r in recent(kinds, limit)[::-1]))
 
 
 def clear(kinds=ACTIVITY_KINDS):

@@ -380,7 +380,7 @@ def resolve(artist, title, duration_ms=0, soundcloud_page=""):
     from core import streamer
     if soundcloud_page and streamer.is_soundcloud_track(soundcloud_page):
         streamer.remember_page(artist, title, "SoundCloud", soundcloud_page)
-    return streamer.find_full_song(artist, title, int(duration_ms or 0), _state["source"])
+    return streamer.find_full_song(artist, title, int(duration_ms or 0), _state["source"], page_hint=str(soundcloud_page or ""))
 
 
 @_call
@@ -392,13 +392,14 @@ def link_failed(url):
 
 
 @_call
-def download_song(artist, title, duration_ms, folder, quality="best"):
+def download_song(artist, title, duration_ms, folder, quality="best", soundcloud_page=""):
     from core import streamer, downloader
     out_dir = os.path.join(folder, downloader.artist_folder(artist))
     os.makedirs(out_dir, exist_ok=True)
     base = downloader.song_line(artist, title).replace("/", "-").replace("\\", "-")
     path, source = streamer.download_full_song(artist, title, int(duration_ms or 0), os.path.join(out_dir, base),
-                                               _state["source"], quality=quality)
+                                               _state["source"], quality=quality,
+                                               page_hint=str(soundcloud_page or ""))
     return {"path": path, "source": source}
 
 
@@ -489,7 +490,8 @@ def import_take(token):
     got = _pending.pop(str(token), None)
     if got is None:
         raise ValueError("That link was looked at too long ago. Paste it again.")
-    from core import activity_log
+    from core import activity_log, streamer
+    streamer.allow_pages([t.get("page_url") for t in (got.get("playlist") or {}).get("tracks") or [got.get("song") or {}]])
     if "playlist" in got:
         p = got["playlist"]
         activity_log.log("import", f"{p.get('kind') or 'playlist'} “{p.get('name')}” · {len(p['tracks'])} songs"
@@ -513,6 +515,8 @@ def import_one(link, jamendo_client_id=""):
     _import["note"] = ""
     if got.get("ok"):
         got["playlist"] = _head_json(got["playlist"])
+        from core import streamer
+        streamer.allow_pages([t.get("page_url") for t in got["playlist"]["tracks"]])
         activity_log.log("import", f"{got['playlist'].get('kind') or 'playlist'} “{got['playlist'].get('name')}” · "
                                    f"{len(got['playlist']['tracks'])} songs"
                                    + (f" · {got['tries']} tries" if got["tries"] > 1 else ""))

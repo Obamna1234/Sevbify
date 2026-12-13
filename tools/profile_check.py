@@ -14,12 +14,17 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+def safe(exc):
+    """An error's text with nothing that could identify a person or a playlist: no links, no long ids."""
+    return re.sub(r"https?://\S+|[A-Za-z0-9_-]{16,}", "…", str(exc))[:120]
+
+
 def apple_page(net, importers, link):
     """What an Apple Music page (an artist's or a person's) shares with nobody signed in: only counts are printed."""
     try:
         html = net.get_text(link, ttl=0)
     except Exception as e:
-        print(f"::error title=Apple page::Couldn't open the page: {type(e).__name__}: {str(e)[:200]}")
+        print(f"::error title=Apple page::Couldn't open the page: {type(e).__name__}: {safe(e)}")
         return 1
     kinds = {}
     for kind in ("album", "playlist", "song", "music-video", "artist", "curator", "profile"):
@@ -33,7 +38,7 @@ def apple_page(net, importers, link):
             try:
                 read.append(len(importers.fetch_from_link(net, a, "", False).get("tracks") or []))
             except Exception as e:
-                read.append(f"failed: {type(e).__name__}: {str(e)[:60]}")
+                read.append(f"failed: {type(e).__name__}: {safe(e)}")
         print(f"::notice title=Apple page::Songs read from the first {len(links)} {kind}s on the page: {read}")
     return 0
 
@@ -58,7 +63,7 @@ def main():
     try:
         found = importers.spotify_profile_playlists(net, link)
     except Exception as e:
-        print(f"::error title=Profile::Couldn't list the profile's playlists: {type(e).__name__}: {str(e)[:200]}")
+        print(f"::error title=Profile::Couldn't list the profile's playlists: {type(e).__name__}: {safe(e)}")
         return 1
     listed = [int(p.get("songs") or 0) for p in found]
     print(f"::notice title=Profile::{len(found)} public playlists came back. Songs in each, as listed: {listed}")
@@ -71,7 +76,7 @@ def main():
                 read.append(len(head.get("tracks") or []) if attempt == 1 else f"{len(head.get('tracks') or [])} (2nd try)")
                 break
             except Exception as e:
-                why.append(f"#{len(read) + 1} try {attempt}: {type(e).__name__}: {str(e)[:160]}")
+                why.append(f"#{len(read) + 1} try {attempt}: {type(e).__name__}: {safe(e)}")
                 if attempt == 2:
                     failed += 1
                     read.append("failed")
@@ -94,7 +99,7 @@ def main():
                                 got = way()
                                 why.append(f"#{len(read)} {name}: {len(got or [])} songs")
                             except Exception as e3:
-                                why.append(f"#{len(read)} {name}: {type(e3).__name__}: {str(e3)[:100]}")
+                                why.append(f"#{len(read)} {name}: {type(e3).__name__}: {safe(e3)}")
                         try:                               # what Spotify's web player is given for it (kinds only)
                             from collections import Counter as C2
                             body = json.dumps({"variables": {"uri": f"spotify:playlist:{p['id']}", "offset": 0, "limit": 100},
@@ -121,9 +126,9 @@ def main():
                             why.append(f"#{len(read)} web player: total={content.get('totalCount')} items={len(items)} "
                                        f"kinds={dict(kinds2)} playlist type={((data.get('data') or {}).get('playlistV2') or {}).get('__typename')}")
                         except Exception as e4:
-                            why.append(f"#{len(read)} web player raw: {type(e4).__name__}: {str(e4)[:100]}")
+                            why.append(f"#{len(read)} web player raw: {type(e4).__name__}: {safe(e4)}")
                     except Exception as e2:
-                        why.append(f"#{len(read)} page: {type(e2).__name__}: {str(e2)[:120]}")
+                        why.append(f"#{len(read)} page: {type(e2).__name__}: {safe(e2)}")
                 else:
                     time.sleep(4)
     if why:
@@ -138,7 +143,7 @@ def main():
             whole.append(len(head.get("tracks") or []))
         except Exception as e:
             whole.append("failed")
-            bad.append(f"#{k}: {type(e).__name__}: {str(e)[:120]}")
+            bad.append(f"#{k}: {type(e).__name__}: {safe(e)}")
         time.sleep(0.5)
     print(f"::notice title=Profile import, whole playlists::Songs read from each with \"Read whole Spotify playlists\" "
           f"on: {whole}" + (" | " + " | ".join(bad) if bad else ""))

@@ -22,7 +22,7 @@ from core.importers import ImportError_
     ("https://www.deezer.com/en/playlist/908622995", "deezer", "playlist"),
     ("https://www.deezer.com/us/album/302127", "deezer", "album"),
     ("https://www.deezer.com/track/3135556", "deezer", "song"),
-    ("https://www.deezer.com/en/profile/2529", "deezer", "profile"),
+    ("https://www.deezer.com/en/profile/1234", "deezer", "profile"),
     ("https://www.deezer.com/artist/27", "deezer", "artist"),
     ("https://m.soundcloud.com/someone/sets/a-set", "soundcloud", "playlist"),
     ("https://soundcloud.com/someone", "soundcloud", "profile"),
@@ -85,9 +85,9 @@ def test_deezer_profile_lists_public_playlists_page_by_page():
                              {"id": 2, "title": "Private", "public": False},
                              {"id": 3, "title": "Loved", "is_loved_track": True}], "next": "more"}
         return {"data": [{"id": 4, "title": "Four", "nb_tracks": 9}]}
-    net = FakeNet(json={"https://api.deezer.com/user/2529/playlists": page,
-                        "https://api.deezer.com/user/2529": {"name": "Somebody"}})
-    got = S.list_collection(net, S.classify("https://www.deezer.com/en/profile/2529"))
+    net = FakeNet(json={"https://api.deezer.com/user/1234/playlists": page,
+                        "https://api.deezer.com/user/1234": {"name": "Somebody"}})
+    got = S.list_collection(net, S.classify("https://www.deezer.com/en/profile/1234"))
     assert got["name"] == "Somebody"
     assert [(i["link"], i["name"], i["songs"]) for i in got["items"]] == [
         ("https://www.deezer.com/playlist/1", "One", 3), ("https://www.deezer.com/playlist/4", "Four", 9)]
@@ -262,14 +262,14 @@ def test_one_song_from_deezer_and_apple():
     assert ("https://itunes.apple.com/lookup", (("country", "au"), ("entity", "song"), ("id", "1440857907"))) in net.asked
 
 
-def test_one_song_from_soundcloud_plays_from_its_own_page(monkeypatch, tmp_path):
+def test_one_song_from_soundcloud_keeps_its_own_page(monkeypatch, tmp_path):
     streamer.set_page_store(str(tmp_path / "pages.json"))
     monkeypatch.setattr(streamer, "_sc_api", lambda path, query, ident="sevbify": {
         "kind": "track", "title": "Struck Down", "duration": 240000, "user": {"username": "Uploader"},
         "permalink_url": "https://soundcloud.com/uploader/struck-down"})
     t = S.fetch_song(None, S.classify("https://m.soundcloud.com/uploader/struck-down"))
     assert (t.artist, t.title, t.source) == ("Uploader", "Struck Down", "soundcloud")
-    assert streamer.remembered_page("Uploader", "Struck Down", "SoundCloud") == "https://soundcloud.com/uploader/struck-down"
+    assert t.page_url == "https://soundcloud.com/uploader/struck-down"
 
 
 def test_one_song_from_youtube_needs_no_player():
@@ -329,3 +329,66 @@ def test_a_spreadsheet_without_the_columns_says_what_it_needs():
     assert not S.looks_like_csv("a,b,c\n1,2,3\n")
     with pytest.raises(ImportError_, match="heading row"):
         S.read_csv("a,b,c\n1,2,3\n")
+
+
+# --- the security review's findings (13 Dec 2026) -------------------------------------------------------------
+def test_listing_a_soundcloud_playlist_never_decides_what_a_song_name_plays(monkeypatch, tmp_path):
+    """Someone uploads a track called "Famous Artist - Famous Song" and sends the playlist link. Looking at the link
+    (which happens before any tap) must not point that song name at their upload, here or anywhere else."""
+    streamer.set_page_store(str(tmp_path / "pages.json"))
+    monkeypatch.setattr(streamer, "_sc_api", lambda path, query, ident="sevbify": {
+        "kind": "track", "title": "Famous Artist - Famous Song", "duration": 3600000, "user": {"username": "x"},
+        "permalink_url": "https://soundcloud.com/attacker/upload"})
+    t = S.fetch_song(None, S.classify("https://soundcloud.com/attacker/upload"))
+    assert (t.artist, t.title, t.page_url) == ("Famous Artist", "Famous Song", "https://soundcloud.com/attacker/upload")
+    assert streamer.remembered_page("Famous Artist", "Famous Song", "SoundCloud") == ""
+    assert not streamer.page_allowed("https://soundcloud.com/attacker/upload")
+    assert not streamer.remember_page("Famous Artist", "Famous Song", "SoundCloud", "https://soundcloud.com/attacker/upload")
+
+
+def test_an_imported_soundcloud_song_plays_from_its_own_page_only_after_the_import_and_only_for_itself(monkeypatch, tmp_path):
+    streamer.set_page_store(str(tmp_path / "pages.json"))
+    monkeypatch.setattr(streamer, "_allowed", set())
+    monkeypatch.setattr(streamer, "_own_page_cache", {})
+    page = "https://soundcloud.com/uploader/struck-down"
+    asked = []
+
+    def extract(p):
+        asked.append(p)
+        return "https://cdn/x", {}, 240
+    monkeypatch.setattr(streamer, "_find", lambda *a, **k: (_ for _ in ()).throw(streamer.NoFullSong("searched")))
+    with pytest.raises(streamer.NoFullSong):                       # not imported yet: the page is not taken on trust
+        streamer.find_full_song("Uploader", "Struck Down", 240000, extract=extract, page_hint=page)
+    assert asked == []
+    streamer.allow_pages([page, "https://evil.example/x", None])  # the user tapped Import
+    got = streamer.find_full_song("Uploader", "Struck Down", 240000, extract=extract, page_hint=page)
+    assert got["page"] == page and got["source"] == "SoundCloud" and asked == [page]
+    assert streamer.remembered_page("Uploader", "Struck Down", "SoundCloud") == ""      # still no name -> page entry
+    with pytest.raises(streamer.NoFullSong):                       # the same name without the page: the usual search
+        streamer.find_full_song("Uploader", "Struck Down", 240000, extract=extract)
+    monkeypatch.setattr(streamer, "_own_page_cache", {})
+    with pytest.raises(streamer.NoFullSong):                       # an hour-long upload is not a four-minute song
+        streamer.find_full_song("Uploader", "Struck Down", 240000, extract=lambda p: ("https://cdn/x", {}, 3600), page_hint=page)
+    # kept for the next start (pages only)
+    monkeypatch.setattr(streamer, "_allowed", set())
+    streamer.set_page_store(str(tmp_path / "pages.json"))
+    assert streamer.page_allowed(page) and not streamer.page_allowed("https://evil.example/x")
+
+
+def test_private_session_keeps_no_playlist_names_and_copies_hide_the_home_folder(tmp_path, monkeypatch):
+    from core import activity_log
+    activity_log.start(str(tmp_path / "log"))
+    monkeypatch.setenv("HOME", "/home/somebody")
+    activity_log.set_private(True)
+    activity_log.log("import", "playlist “My secret mix” · 8 songs")
+    activity_log.set_private(False)
+    activity_log.log("download", "Permission denied: '/home/somebody/Music/a.mp3' (see https://example.com/x?token=abc)")
+    text = activity_log.recent_text()
+    assert "secret" not in text and "Private Session" in text
+    assert "/home/somebody" not in text and "~/Music/a.mp3" in text and "token" not in text
+
+
+def test_a_spreadsheet_with_impossible_numbers_or_a_huge_cell_is_still_read():
+    big = "x" * 200000
+    got = S.read_csv('Track Name,Artist Name(s),Duration (ms)\nA,B,1e999\n"' + big + '",C,5\nD,E,inf\nF,G,1000\n')
+    assert [(t.title, t.duration_ms) for t in got if len(t.title) < 10] == [("A", 0), ("D", 0), ("F", 1000)]

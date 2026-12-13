@@ -391,9 +391,10 @@ def _youtube_track(x, _data=None):
 
 def _bandcamp_track(x, data=None):
     title = (x.get("title") or x.get("track") or "").strip()
-    page = x.get("url") or x.get("webpage_url") or ""
-    if not title or not _BANDCAMP.match(page or ""):
+    m = _BANDCAMP.match(x.get("url") or x.get("webpage_url") or "")
+    if not title or not m or m.group(2).lower() != "track":
         return None
+    page = f"https://{m.group(1).lower()}.bandcamp.com/track/{m.group(3).lower()}"      # rebuilt: nothing else travels on
     artist = (x.get("artist") or (data or {}).get("artist") or (data or {}).get("uploader") or "").strip()
     m = re.match(r"^\s*(.{1,80}?)\s+[-–—]\s+(.+)$", title)
     if m and not artist:
@@ -542,7 +543,7 @@ _CSV_MS = ("duration (ms)", "track duration (ms)", "duration_ms")
 
 
 def looks_like_csv(text):
-    first = (text or "").lstrip("﻿").splitlines()[:1]
+    first = (text or "").lstrip("\ufeff").splitlines()[:1]
     if not first:
         return False
     heads = [h.strip().strip('"').casefold() for h in next(csv.reader(first), [])]
@@ -552,8 +553,11 @@ def looks_like_csv(text):
 def read_csv(text):
     """Songs from a spreadsheet file with a heading row (what the playlist export sites save, e.g. for your Liked
     Songs): columns named Track Name / Title, Artist Name(s) / Artist, and optionally Album and Duration (ms)."""
-    rows = csv.reader(io.StringIO((text or "").lstrip("﻿")))
-    heads = [h.strip().casefold() for h in next(rows, [])]
+    rows = csv.reader(io.StringIO((text or "").lstrip("\ufeff")))
+    try:
+        heads = [h.strip().casefold() for h in next(rows, [])]
+    except csv.Error:
+        heads = []
 
     def col(names):
         return next((heads.index(n) for n in names if n in heads), None)
@@ -563,9 +567,13 @@ def read_csv(text):
         raise ImportError_("That spreadsheet needs a heading row with a song column (Track Name or Title) and an "
                            "artist column (Artist Name(s) or Artist).")
     out = []
-    for row in rows:
-        if len(out) >= importers.MAX_IMPORT:
+    while len(out) < importers.MAX_IMPORT:
+        try:
+            row = next(rows)
+        except StopIteration:
             break
+        except csv.Error:                       # a cell far too long to be a song: that line is left out
+            continue
 
         def cell(i):
             return row[i].strip()[:importers.MAX_LINE] if i is not None and i < len(row) else ""
@@ -575,7 +583,7 @@ def read_csv(text):
             continue
         try:
             dur = int(float(cell(ms))) if cell(ms) else 0
-        except ValueError:
+        except (ValueError, OverflowError):
             dur = 0
         out.append(OnlineTrack(title=title, artist=artist or "Unknown Artist", album=cell(al),
                                duration_ms=max(0, min(dur, 24 * 3600 * 1000))))

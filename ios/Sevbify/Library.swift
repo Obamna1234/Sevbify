@@ -185,14 +185,18 @@ final class Library: ObservableObject {
         let name = String((o["name"] as? String ?? "").trimmingCharacters(in: .whitespaces).prefix(200))
         let cover = o["cover_url"] as? String ?? ""
         let kind = (o["kind"] as? String) == "album" ? "album" : ""
+        // Only the playlist that came from this very link is refreshed. One that merely has the same name is left
+        // alone (someone else's "Chill" must never be poured into yours): the new one becomes "Chill (2)".
         let same = playlists.first(where: { !link.isEmpty && $0.sourceLink == link })
-            ?? playlists.first(where: { $0.sourceLink.isEmpty && $0.origin == origin && $0.name == name && !name.isEmpty })
         let id: String
         if let same {
             let keys = Set(tracks.map(\.matchKey))
+            var have: [String: Track] = [:]
+            for t in same.tracks where have[t.matchKey] == nil { have[t.matchKey] = t }   // entries you have stay as they are
             let mine = same.tracks.filter { !keys.contains($0.matchKey) }
+            let merged = tracks.map { have[$0.matchKey] ?? $0.fresh() } + mine
             id = same.id
-            update(id) { $0.tracks = tracks.map { $0.fresh() } + mine }
+            update(id) { $0.tracks = merged }
         } else {
             id = newPlaylist(name.isEmpty ? "Imported playlist" : name, tracks: tracks, origin: origin).id
         }
