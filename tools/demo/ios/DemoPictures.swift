@@ -134,7 +134,23 @@ final class DemoPictures: XCTestCase {
 
     func step(_ name: String, _ body: () -> Void) {
         note("== \(name)")
+        recover()
         body()
+    }
+
+    /// Whatever the step before left open is closed first, so one missed tap can't spoil every step after it.
+    func recover() {
+        let alert = app.alerts.firstMatch
+        if alert.exists {
+            let cancel = alert.buttons["Cancel"]
+            note("closing a note: \(alert.label)")
+            if cancel.exists { cancel.tap() } else { alert.buttons.firstMatch.tap() }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        let close = app.buttons["Close"]                       // Now Playing left open
+        if close.exists && close.isHittable { close.press(); Thread.sleep(forTimeInterval: 1) }
+        let stop = app.buttons["Stop choosing"]                // Your Library left in choosing mode
+        if stop.exists && stop.isHittable { stop.tap(); Thread.sleep(forTimeInterval: 1) }
     }
 
     /// Back to the first page of the current tab.
@@ -340,8 +356,10 @@ final class DemoPictures: XCTestCase {
                 snap("library_sort", wait: 2); closeSheet()
             }
             if tap("Albums") { snap("library_albums"); tap("Show everything") }
+            Thread.sleep(forTimeInterval: 1.5)
             guard tap("Choose playlists") else { return }
-            for name in ["Focus Flow", "Chill Evenings"] { tap(name) }
+            Thread.sleep(forTimeInterval: 1.5)
+            for name in ["Road Trip", "Focus Flow"] { tap(name); Thread.sleep(forTimeInterval: 0.5) }
             snap("pick_b")
             if tap("More") { snap("pick_more", wait: 2); closeSheet() }
             if tap("Add to folder") { snap("pick_folder", wait: 2); closeSheet() }
