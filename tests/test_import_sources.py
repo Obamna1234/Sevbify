@@ -272,6 +272,14 @@ def test_one_song_from_soundcloud_plays_from_its_own_page(monkeypatch, tmp_path)
     assert streamer.remembered_page("Uploader", "Struck Down", "SoundCloud") == "https://soundcloud.com/uploader/struck-down"
 
 
+def test_one_song_from_youtube_needs_no_player():
+    net = FakeNet(json={"https://www.youtube.com/oembed": {"title": "Some Artist - A Song (Official Audio)",
+                                                           "author_name": "Some Artist - Topic"}})
+    t = S.fetch_song(net, S.classify("https://youtu.be/dQw4w9WgXcQ"))
+    assert (t.artist, t.title, t.page_url, t.source) == ("Some Artist", "A Song", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "youtube")
+    assert net.asked == [("https://www.youtube.com/oembed", (("format", "json"), ("url", "https://www.youtube.com/watch?v=dQw4w9WgXcQ")))]
+
+
 # --- a video's length ---------------------------------------------------------------------------------------
 @pytest.mark.parametrize("found, want, wrong", [
     (3852, 240, True),          # the owner's case: an hour-long "full album" for a four-minute song

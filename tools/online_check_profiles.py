@@ -111,7 +111,7 @@ def _song(link):
 check("Import: Deezer profile", lambda: _listed("https://www.deezer.com/en/profile/2529"))
 check("Import: SoundCloud profile", lambda: _listed("https://soundcloud.com/jcv246"))
 check("Import: Apple Music curator", lambda: _listed("https://music.apple.com/us/curator/apple-music-after-hours/1555171646"))
-check("Import: Apple Music artist", lambda: _listed("https://music.apple.com/us/artist/kevin-macleod/27421463"))
+check("Import: Apple Music artist", lambda: _listed("https://music.apple.com/au/artist/mark-hoppus/27597785"))
 check("Import: Deezer artist", lambda: _listed("https://www.deezer.com/artist/27"))
 check("Import: YouTube playlist", lambda: _read("https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"))
 check("Import: Bandcamp album", lambda: _read("https://chriszabriskie.bandcamp.com/album/divider"))

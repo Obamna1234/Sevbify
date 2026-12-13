@@ -438,19 +438,25 @@ def fetch_song(net, info):
         if not got:
             raise ImportError_("That isn't a SoundCloud song Sevbify can read.")
         return got[0]
-    if service in ("youtube", "bandcamp"):
+    if service == "youtube":
+        # YouTube's own "what is this video" answer (the one websites use to show a video's title): no player is
+        # opened, so it also works where YouTube asks visitors to prove they aren't robots.
+        r = net.get_json("https://www.youtube.com/oembed", {"url": info["link"], "format": "json"}, ttl=600) or {}
+        t = _youtube_track({"id": info["id"], "title": r.get("title") or "", "channel": r.get("author_name") or ""})
+        if not t:
+            raise ImportError_("YouTube didn't share that video's name (is it public?).")
+        return t
+    if service == "bandcamp":
         from core import downloader
         e = downloader.engine()
         if e.yt_dlp is None:
             raise ImportError_("This needs Sevbify's downloader, which isn't installed here.")
-        x = _extract_flat(e, info["link"], ("youtube", "youtube:.*") if service == "youtube" else ("bandcamp", "bandcamp:.*"))
-        x = dict(x)
+        x = dict(_extract_flat(e, info["link"], ("bandcamp", "bandcamp:.*")))
         x.setdefault("url", info["link"])
-        t = _youtube_track(x) if service == "youtube" else _bandcamp_track(x, {"artist": x.get("artist") or x.get("uploader"),
-                                                                              "title": x.get("album") or "",
-                                                                              "thumbnail": x.get("thumbnail")})
+        t = _bandcamp_track(x, {"artist": x.get("artist") or x.get("uploader"), "title": x.get("album") or "",
+                                "thumbnail": x.get("thumbnail")})
         if not t:
-            raise ImportError_(f"{SERVICES[service]} didn't share that song.")
+            raise ImportError_("Bandcamp didn't share that song.")
         return t
     raise ImportError_(f"Sevbify can't read a single {SERVICES.get(service, service)} song from its link.")
 
