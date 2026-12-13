@@ -17,6 +17,12 @@ struct LibraryView: View {
     @AppStorage("sevbify.libraryGrid") private var grid = false
     @State private var createOpen = false
     @State private var deleteAsk: Playlist?
+    @State private var openFolders: Set<String> = []          // the folders opened in the list
+
+    /// What can be ticked right now: the playlists on screen. One inside a closed folder isn't (the grid has no folders).
+    private var selectable: Set<String> {
+        Set(shownPlaylists.filter { pick.canPick($0) && (grid || $0.folder.isEmpty || openFolders.contains($0.folder)) }.map(\.id))
+    }
     @State private var sortOpen = false
     @ObservedObject private var pick = LibraryPick.shared          // choosing several playlists (the pencil)
     @ObservedObject private var shows = Shows.shared
@@ -137,7 +143,8 @@ struct LibraryView: View {
                 // Playlist folders, like Spotify's (and the PC's and Android's): tap a folder to open or close it.
                 let folders = Array(Set(shown.map(\.folder).filter { !$0.isEmpty })).sorted { $0.lowercased() < $1.lowercased() }
                 ForEach(folders, id: \.self) { f in
-                    DisclosureGroup {
+                    DisclosureGroup(isExpanded: Binding(get: { openFolders.contains(f) },
+                                                        set: { if $0 { openFolders.insert(f) } else { openFolders.remove(f) } })) {
                         ForEach(shown.filter { $0.folder == f }) { pl in playlistRow(pl) }
                     } label: {
                         HStack(spacing: 12) {
@@ -178,7 +185,7 @@ struct LibraryView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if let picked = pick.ids {
-                    let every = Set(shownPlaylists.filter { pick.canPick($0) }.map(\.id))
+                    let every = selectable
                     let all = !every.isEmpty && every.isSubset(of: picked)
                     Button(all ? "Select none" : "Select all") { pick.ids = all ? [] : every }
                 } else {
@@ -224,8 +231,10 @@ struct LibraryView: View {
             Button("Cancel", role: .cancel) { deleteAsk = nil }
         } message: { Text("“\(deleteAsk?.name ?? "")” will leave Your Library. Your music files stay where they are.") }
         // while choosing, a tick the list stopped showing (another filter or a search) is dropped
-        .onChange(of: chip) { _ in pick.keepOnly(Set(shownPlaylists.map(\.id))) }
-        .onChange(of: filter) { _ in pick.keepOnly(Set(shownPlaylists.map(\.id))) }
+        .onChange(of: chip) { _ in pick.keepOnly(selectable) }
+        .onChange(of: filter) { _ in pick.keepOnly(selectable) }
+        .onChange(of: openFolders) { _ in pick.keepOnly(selectable) }
+        .onChange(of: grid) { _ in pick.keepOnly(selectable) }
         .alert("Name your playlist", isPresented: $creating) {
             TextField("My Playlist", text: $newName)
             Button("Create") { let pl = lib.newPlaylist(newName); nav.go(.playlist(pl.id)) }
