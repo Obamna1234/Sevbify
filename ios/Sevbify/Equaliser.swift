@@ -212,34 +212,142 @@ final class EqualiserTap {
     }
 }
 
-struct EqualiserSection: View {
+/// Volume levelling and mono audio (Settings → Playback).
+struct SoundSection: View {
     @ObservedObject var eq = EqualiserSettings.shared
     var body: some View {
-        Section("Equaliser") {
-            Toggle("Equaliser", isOn: $eq.on).tint(C.green)
-            if eq.on {
-                Picker("Preset", selection: Binding(get: { eq.preset }, set: { eq.choose($0) })) {
-                    ForEach(EqualiserSettings.presets.map { $0.0 } + ["Custom"], id: \.self) { Text($0) }
-                }
-                ForEach(0..<5, id: \.self) { i in
-                    HStack {
-                        Text(EqualiserSettings.labels[i]).font(.caption).frame(width: 60, alignment: .leading)
-                        Slider(value: Binding(get: { Double(eq.gains[i]) },
-                                              set: { v in var g = eq.gains; g[i] = Float(v); eq.gains = g; eq.preset = "Custom" }),
-                               in: -12...12, step: 1).tint(C.green)
-                        Text("\(Int(eq.gains[i])) dB").font(.caption).frame(width: 44)
-                    }
-                }
-                Button("Reset to flat") { eq.choose("Flat") }.foregroundColor(C.green)
-            }
-            Text("Shapes the sound on this iPhone. Turning it on or off takes effect from the next song; preset and slider changes apply straight away.")
-                .font(.caption).foregroundColor(C.dim)
-        }
         Section("Sound") {
             Toggle("Volume levelling", isOn: $eq.level).tint(C.green)
             Toggle("Mono audio", isOn: $eq.mono).tint(C.green)
-            Text("Volume levelling plays songs at a similar loudness. Mono audio sends the same sound to both ears. Both start from the next song. Left/right balance is in iPhone Settings ▸ Accessibility ▸ Audio & Visual.")
+            Text("Volume levelling plays songs at a similar loudness. Mono audio sends the same sound to both ears. Both start from the next song.")
                 .font(.caption).foregroundColor(C.dim)
+        }
+    }
+}
+
+/// Settings → Playback → Equaliser, on a page of its own. Sevbify's own equaliser: it shapes only Sevbify's sound,
+/// never other apps'. Like Spotify's: a curve with a dot per band to drag, and the presets as a list.
+struct EqualiserPage: View {
+    @ObservedObject var eq = EqualiserSettings.shared
+    private var names: [String] { ["Custom"] + EqualiserSettings.presets.map { $0.0 } }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Toggle("Equaliser", isOn: $eq.on).tint(C.green).font(.headline).padding(16)
+                EqCurve(gains: Binding(get: { eq.gains }, set: { eq.gains = $0; eq.preset = "Custom" }), enabled: eq.on)
+                    .frame(height: 210).padding(.horizontal, 16)
+                HStack(spacing: 0) {
+                    ForEach(0..<EqualiserSettings.labels.count, id: \.self) { i in
+                        VStack(spacing: 2) {
+                            Text(EqualiserSettings.labels[i]).font(.caption2).foregroundColor(C.dim).lineLimit(1)
+                            Text(i < eq.gains.count ? "\(Int(eq.gains[i]))" : "0").font(.caption2).foregroundColor(C.dim)
+                        }.frame(maxWidth: .infinity)
+                    }
+                }.padding(.horizontal, 16)
+                Text(eq.on ? "Drag a dot up or down. Turning the equaliser on or off takes effect from the next song; changes to the curve apply straight away."
+                           : "Switch the equaliser on to shape the sound.")
+                    .font(.footnote).foregroundColor(C.dim).padding(16)
+                if eq.on {
+                    ForEach(names, id: \.self) { name in
+                        Button {
+                            if name == "Custom" { eq.preset = "Custom" } else { eq.choose(name) }
+                        } label: {
+                            HStack {
+                                Text(name).font(eq.preset == name ? .body.weight(.bold) : .body)
+                                    .foregroundColor(eq.preset == name ? C.green : C.text)
+                                Spacer()
+                                if eq.preset == name { Image(systemName: "checkmark").foregroundColor(C.green) }
+                            }
+                            .padding(.horizontal, 16).padding(.vertical, 13).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                    Button { eq.choose("Flat") } label: {
+                        Text("Reset to flat").font(.body.weight(.bold)).padding(.horizontal, 22).padding(.vertical, 10)
+                            .overlay(Capsule().stroke(C.dim, lineWidth: 1.5))
+                    }.buttonStyle(.plain).padding(16)
+                }
+            }
+        }
+        .background(C.bg.ignoresSafeArea())
+        .navigationTitle("Equaliser")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The curve: one upright line per band with a white dot to drag, the line between the dots in green with a soft
+/// green fill under it. Touching anywhere in a band's column grabs that band.
+struct EqCurve: View {
+    @Binding var gains: [Float]
+    var enabled: Bool
+    @State private var grabbed = -1
+
+    private func points(_ size: CGSize, _ pad: CGFloat) -> [CGPoint] {
+        let n = gains.count
+        let step = size.width / CGFloat(max(n, 1))
+        var out: [CGPoint] = []
+        for i in 0..<n {
+            let g = CGFloat(min(max(gains[i], -12), 12))
+            let f = (g + 12) / 24
+            out.append(CGPoint(x: step * (CGFloat(i) + 0.5), y: pad + (1 - f) * (size.height - 2 * pad)))
+        }
+        return out
+    }
+
+    private func line(_ pts: [CGPoint]) -> Path {
+        var p = Path()
+        guard let first = pts.first else { return p }
+        p.move(to: first)
+        for q in pts.dropFirst() { p.addLine(to: q) }
+        return p
+    }
+
+    private func fill(_ pts: [CGPoint], _ bottom: CGFloat) -> Path {
+        var p = line(pts)
+        guard let first = pts.first, let last = pts.last else { return p }
+        p.addLine(to: CGPoint(x: last.x, y: bottom))
+        p.addLine(to: CGPoint(x: first.x, y: bottom))
+        p.closeSubpath()
+        return p
+    }
+
+    private func uprights(_ pts: [CGPoint], _ top: CGFloat, _ bottom: CGFloat) -> Path {
+        var p = Path()
+        for q in pts { p.move(to: CGPoint(x: q.x, y: top)); p.addLine(to: CGPoint(x: q.x, y: bottom)) }
+        return p
+    }
+
+    private func drag(_ v: DragGesture.Value, _ size: CGSize, _ pad: CGFloat) {
+        let n = gains.count
+        guard enabled, n > 0 else { return }
+        let step = size.width / CGFloat(n)
+        if grabbed < 0 { grabbed = min(max(Int(v.startLocation.x / step), 0), n - 1) }
+        let f = 1 - min(max((v.location.y - pad) / (size.height - 2 * pad), 0), 1)
+        var g = gains
+        g[grabbed] = Float((f * 24 - 12).rounded())
+        if g != gains { gains = g }
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let pad: CGFloat = 12
+            let pts = points(geo.size, pad)
+            let colour = enabled ? C.green : C.dim
+            ZStack {
+                uprights(pts, pad, geo.size.height - pad).stroke(C.card, lineWidth: 2)
+                fill(pts, geo.size.height - pad)
+                    .fill(LinearGradient(colors: [colour.opacity(0.4), colour.opacity(0)], startPoint: .top, endPoint: .bottom))
+                line(pts).stroke(colour, lineWidth: 2.5)
+                ForEach(0..<pts.count, id: \.self) { i in
+                    Circle().fill(enabled ? Color.white : C.dim)
+                        .frame(width: i == grabbed ? 22 : 16, height: i == grabbed ? 22 : 16)
+                        .position(pts[i])
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { v in drag(v, geo.size, pad) }
+                .onEnded { _ in grabbed = -1 })
         }
     }
 }

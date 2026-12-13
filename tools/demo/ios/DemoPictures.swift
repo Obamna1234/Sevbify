@@ -238,6 +238,7 @@ final class DemoPictures: XCTestCase {
 
         step("origins") {
             settings()
+            tap("Content and display")
             for _ in 0..<4 where find("Show where playlists came from", timeout: 1) == nil { app.swipeUp() }
             let sw = app.switches["Show where playlists came from"]
             if sw.waitForExistence(timeout: 3) {
@@ -354,10 +355,20 @@ final class DemoPictures: XCTestCase {
 
         step("pair and profile") {
             settings()
-            for _ in 0..<8 where find("Your computer", timeout: 1) == nil { app.swipeUp() }
+            snap("settings")
+            tap("Your computer")
             snap("pair_a")
+            settings()
+            tap("Privacy and profile")
             for _ in 0..<8 where find("Export profile…", timeout: 1) == nil { app.swipeUp() }
             snap("profile_b")
+            settings()
+            tap("Help and troubleshooting")
+            snap("settings_help")
+            settings()
+            tap("Playback")
+            tap("Equaliser")
+            snap("equaliser")
         }
         step("preview") {
             tab("Search")
