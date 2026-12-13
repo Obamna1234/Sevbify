@@ -159,7 +159,9 @@ final class DemoPictures: XCTestCase {
         let q = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR identifier == %@", title, title + ",", icon))
         for i in stride(from: min(q.count, 12) - 1, through: 0, by: -1) {
             let el = q.element(boundBy: i)
-            guard el.exists && !el.frame.isEmpty else { continue }
+            // a menu row is wide and low ({144, 205, 250, 42}); the profile picture and other buttons with the same
+            // name are not, and tapping those leaves the menu
+            guard el.exists, el.frame.width > 150, el.frame.height < 80, el.frame.minX > 60 else { continue }
             // a press on a menu row is sometimes swallowed: the import page ("Looking for something else?") says it took
             for _ in 0..<3 {
                 // by its place on screen: XCTest can't work out a "hit point" for menu rows
