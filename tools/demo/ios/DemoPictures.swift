@@ -365,7 +365,7 @@ final class DemoPictures: XCTestCase {
             if tap("Add to folder") { snap("pick_folder", wait: 2); closeSheet() }
             if tap("Delete") { snap("pick_delete", wait: 2); tap("Cancel") }
             tap("Stop choosing")
-            if tap("Focus Flow"), tap("More") { snap("playlist_menu", wait: 2); closeSheet() }
+            if tap("Focus Flow"), tap("Playlist menu") { snap("playlist_menu", wait: 2); closeSheet() }
         }
 
         step("origins") {
@@ -396,7 +396,7 @@ final class DemoPictures: XCTestCase {
             tab("Your Library")
             toRoot()
             tap("Chill Evenings")
-            if tap("More") && tapMenu("Sort by energy…") {
+            if tap("Playlist menu") && tapMenu("Sort by energy…") {
                 snap("energy_a", wait: 2)
                 tap("Create sorted playlist")
                 if find("Measure now", timeout: 15) != nil { snap("energy_ask"); tap("Measure now") }
@@ -419,7 +419,10 @@ final class DemoPictures: XCTestCase {
         step("podcast") {
             tab("Your Library")
             toRoot()
-            tap("Podcasts")
+            // the Podcasts row ("Podcasts, 1 followed"), not the Podcasts chip above it
+            let podcasts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Podcasts, ")).firstMatch
+            if podcasts.waitForExistence(timeout: 5) { podcasts.press(); note("tap the Podcasts row"); Thread.sleep(forTimeInterval: 1) }
+            else { note("!! no Podcasts row") }
             snap("podcast_browse", wait: 3)
             var f = app.searchFields.firstMatch
             if !f.waitForExistence(timeout: 3) { f = app.textFields.firstMatch }

@@ -491,7 +491,7 @@ struct PlaylistPage: View {
                 SongsPage(title: pl.name, cover: pl.covers.first ?? "", tracks: pl.tracks, source: pl.name,
                           kind: pl.description.isEmpty ? "Playlist" : pl.description, playlist: pl)
                     .toolbar {
-                        Button { menuOpen = true } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More").tint(.white)
+                        Button { menuOpen = true } label: { Image(systemName: "ellipsis") }.accessibilityLabel("Playlist menu").tint(.white)
                     }
                     // The playlist's menu is a dark sheet from the bottom, like Spotify's (it was Apple's grey pop-up menu)
                     .darkSheet(isPresented: $menuOpen, title: pl.name, subtitle: rowLine(pl, false)) {

@@ -144,7 +144,9 @@ def playlists():
         open_link(share_playlist.playlist_link(name, songs))
         if k == 0:
             shot("shared_link", 1)
-        ui.tap("Import", tries=3)
+        # the page is titled "Import" too: the button is the second one
+        if not ui.tap("Import", index=1, tries=3):
+            ui.tap("Import", tries=1)
         time.sleep(4)
         if k == 0:
             shot("playlist_saved", 1)
