@@ -22,18 +22,19 @@ def apple_page(net, importers, link):
         print(f"::error title=Apple page::Couldn't open the page: {type(e).__name__}: {str(e)[:200]}")
         return 1
     kinds = {}
-    for kind in ("album", "playlist", "song", "music-video", "artist", "profile"):
+    for kind in ("album", "playlist", "song", "music-video", "artist", "curator", "profile"):
         kinds[kind] = len(set(re.findall(r"music\.apple\.com/[a-z]{2}/%s/[^\"\\?&<> ]+" % kind, html)))
     print(f"::notice title=Apple page::Page is {len(html)} characters. Different links on it, by kind: {kinds}. "
           f"Has the page's data block: {'serialized-server-data' in html}")
-    albums = sorted(set(re.findall(r"https://music\.apple\.com/[a-z]{2}/album/[^\"\\?&<> ]+", html)))[:5]
-    read = []
-    for a in albums:
-        try:
-            read.append(len(importers.fetch_from_link(net, a, "", False).get("tracks") or []))
-        except Exception as e:
-            read.append(f"failed: {type(e).__name__}: {str(e)[:60]}")
-    print(f"::notice title=Apple page::Songs read from the first {len(albums)} albums on the page: {read}")
+    for kind in ("album", "playlist"):
+        links = sorted(set(re.findall(r"https://music\.apple\.com/[a-z]{2}/%s/[^\"\\?&<> ]+" % kind, html)))[:5]
+        read = []
+        for a in links:
+            try:
+                read.append(len(importers.fetch_from_link(net, a, "", False).get("tracks") or []))
+            except Exception as e:
+                read.append(f"failed: {type(e).__name__}: {str(e)[:60]}")
+        print(f"::notice title=Apple page::Songs read from the first {len(links)} {kind}s on the page: {read}")
     return 0
 
 
