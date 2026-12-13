@@ -303,11 +303,14 @@ struct SongsPage: View {
         return tracks.filter { t in [t.title, t.artist, t.album].contains { $0.range(of: q, options: opts) != nil } }
     }
 
-    /// The cover's colour running out into the page (kept out of `body`: that is already a lot for the compiler).
-    private var fade: some View {
+    /// Spotify's fade: the cover's colour at the top of the page, running out into black behind the header. Kept out
+    /// of `body` (already a lot for the compiler) and behind the list, so it adds nothing to the list itself.
+    private var backdrop: some View {
         let top: Color = tint.colour(for: cover) ?? C.bg
-        return LinearGradient(colors: [top, C.bg], startPoint: .top, endPoint: .bottom)
-            .frame(height: 640).offset(y: -180).allowsHitTesting(false)
+        return ZStack(alignment: .top) {
+            C.bg
+            LinearGradient(colors: [top, C.bg], startPoint: .top, endPoint: .bottom).frame(height: 440)
+        }.ignoresSafeArea()
     }
 
     /// "Find more": your own songs first, then the web (the same search as the Search tab).
@@ -435,10 +438,9 @@ struct SongsPage: View {
                 }
             }
             // Spotify's fade: the cover's colour behind the header, running out into the page. It scrolls away with it.
-            .background(fade, alignment: .top)
         }
         }
-        .background(C.bg.ignoresSafeArea())
+        .background(backdrop)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: tracks.count) { player.warmUp(tracks); await loadRecs() }
         .confirmationDialog("Download", isPresented: $askDownload) {
