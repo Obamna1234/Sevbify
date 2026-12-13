@@ -133,7 +133,8 @@ struct RootView: View {
         }
         .tint(.white)          // the chosen tab is white like Spotify's; the pages inside keep the green tint
         .fullScreenCover(isPresented: $nav.nowPlaying) { NowPlayingView() }
-        .overlay(alignment: .top) { Toast() }
+        // Messages sit just above the mini player, like Spotify's (they used to drop in from the top)
+        .overlay(alignment: .bottom) { Toast().padding(.bottom, 126).allowsHitTesting(false) }
         .sheet(isPresented: Binding(get: { !lib.settings.noticeAccepted }, set: { _ in })) { FirstRunNotice() }
         // YouTube / SoundCloud stopped working: what Sevbify found when it checked for a fix.
         .alert(engineFix.result?["title"] as? String ?? "", isPresented: $engineFix.showing) {
@@ -295,8 +296,9 @@ struct Toast: View {
         Group {
             if !shown.isEmpty {
                 Text(shown).font(.subheadline).padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(Capsule().fill(Color.white)).foregroundColor(.black).padding(.top, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .background(Capsule().fill(Color.white)).foregroundColor(.black).padding(.horizontal, 16)
+                    .multilineTextAlignment(.center)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .onChange(of: player.status) { s in

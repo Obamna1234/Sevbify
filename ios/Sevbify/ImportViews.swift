@@ -26,6 +26,7 @@ struct ImportChoice: Identifiable {
 @MainActor
 final class ImportJob: ObservableObject {
     static let shared = ImportJob()
+    @Published var watching = false          // the progress / summary page is on screen (the bar hides)
 
     /// state: "waiting" / "reading" / "done" / "skipped" / "cancelled"
     struct Row: Identifiable, Hashable {
@@ -369,7 +370,9 @@ struct ImportView: View {
                 VStack(spacing: 0) {
                     ZStack {
                         Circle().fill(C.card).frame(width: 96, height: 96)
-                        Text(initial).font(.system(size: 40, weight: .heavy))
+                        Text(initial).font(.system(size: 40, weight: .bold))
+                        // The profile's own picture when the service gives one (round, like Spotify's profiles)
+                        if let pic = found?["picture"] as? String, pic.hasPrefix("https://") { Cover(url: pic, size: 96, corner: 48) }
                     }.padding(.top, 8)
                     Text(heading).font(.title2.weight(.bold)).lineLimit(1).padding(.top, 12)
                     Text(countLine)
@@ -595,6 +598,8 @@ struct ImportProgressView: View {
         }
         .background(C.bg.ignoresSafeArea())
         .navigationTitle(job.running ? "Importing" : "Import finished")
+        .onAppear { job.watching = true }
+        .onDisappear { job.watching = false }
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Cancel import?", isPresented: $askCancel, titleVisibility: .visible) {
             Button("Cancel import", role: .destructive) { job.cancel() }
@@ -650,7 +655,7 @@ struct ImportBar: View {
                     : "Imported \(job.imported) of \(job.total) playlists"
     }
     var body: some View {
-        if !job.rows.isEmpty {
+        if !job.rows.isEmpty && !job.watching {          // not on the page it leads to
             Button {
                 nav.nowPlaying = false
                 nav.tab = .library

@@ -4158,13 +4158,13 @@ class MainWindow(ShowsMixin, QMainWindow):
             if not items:
                 self.show_status(f"That page has no public {what}s to import.", kind="info", timeout_ms=8000)
                 return
-            chosen = self.choose_imports_dialog(got.get("name") or info["label"], what, items)
+            chosen = self.choose_imports_dialog(got.get("name") or info["label"], what, items, picture=got.get("picture") or "")
             if chosen:
                 self.run_import(got.get("name") or "", chosen)
         return self.online_call(S.list_collection, self.net, info, on_done=listed,
                                 on_error=lambda e: self.show_status(f"⚠ Couldn't read that page: {e}", 12000))
 
-    def choose_imports_dialog(self, name, what, items):
+    def choose_imports_dialog(self, name, what, items, picture=""):
         """Which of a profile's playlists (or an artist's albums) to import: all ticked to start."""
         from PyQt6.QtWidgets import QCheckBox, QListWidgetItem
         from PyQt6 import sip
@@ -4179,7 +4179,21 @@ class MainWindow(ShowsMixin, QMainWindow):
         v.setContentsMargins(24, 20, 24, 20)
         h = QLabel(name)
         h.setStyleSheet("font-size: 20px; font-weight: 800;")
-        v.addWidget(h)
+        if str(picture).startswith("https://"):           # the profile's own picture, round like Spotify's profiles
+            from .library_panel import circle
+            top = QHBoxLayout()
+            face = QLabel()
+            face.setFixedSize(56, 56)
+            top.addWidget(face)
+            top.addWidget(h, 1)
+            v.addLayout(top)
+
+            def show_face(pixmap):
+                if not sip.isdeleted(face) and not pixmap.isNull():
+                    face.setPixmap(circle(pixmap, 56))
+            self._with_image(picture, show_face)
+        else:
+            v.addWidget(h)
         count = QLabel(f"{len(items)} {'' if what == 'album' else 'public '}{what}{'s' if len(items) != 1 else ''}")
         count.setObjectName("sub")
         v.addWidget(count)

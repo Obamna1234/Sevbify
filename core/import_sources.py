@@ -216,15 +216,16 @@ def list_collection(net, info):
     if info.get("unsupported"):
         raise ImportError_(info["unsupported"])
     service = info["service"]
+    picture = ""                 # the profile's own picture, when the service gives one (shown above the list)
     if service == "spotify":
         rows = importers.spotify_profile_playlists(net, info["link"])
         items = [dict(link=f"https://open.spotify.com/playlist/{p['id']}", name=p["name"], songs=p.get("songs") or 0,
                       cover_url=p.get("cover_url") or "", kind="playlist") for p in rows]
         name = ""
     elif service == "deezer":
-        name, items = _deezer_list(net, info)
+        name, items, picture = _deezer_list(net, info)
     elif service == "soundcloud":
-        name, items = _soundcloud_list(info["link"])
+        name, items, picture = _soundcloud_list(info["link"])
     elif service == "apple":
         name, items = _apple_list(net, info)
     else:
@@ -238,7 +239,9 @@ def list_collection(net, info):
         out.append(dict(link=ok["link"], name=str(it.get("name") or ok["label"])[:200],
                         songs=int(it.get("songs") or 0), kind=ok["kind"],
                         cover_url=it["cover_url"] if str(it.get("cover_url") or "").startswith("https://") else ""))
-    return {"name": str(name or "")[:200], "service": service, "kind": info["kind"], "items": out[:MAX_LISTED]}
+    picture = picture if isinstance(picture, str) and picture.startswith("https://") else ""
+    return {"name": str(name or "")[:200], "service": service, "kind": info["kind"], "items": out[:MAX_LISTED],
+            "picture": picture[:500]}
 
 
 def _deezer_list(net, info):
@@ -262,12 +265,14 @@ def _deezer_list(net, info):
         if not rows or not data.get("next"):
             break
         index += len(rows)
-    name = ""
+    name = picture = ""
     try:
-        name = (net.get_json(f"{importers.DEEZER_API}/{who}/{info['id']}", ttl=3600) or {}).get("name") or ""
+        who_is = net.get_json(f"{importers.DEEZER_API}/{who}/{info['id']}", ttl=3600) or {}
+        name = who_is.get("name") or ""
+        picture = who_is.get("picture_medium") or ""
     except Exception:
         pass
-    return name, items
+    return name, items, picture
 
 
 def _soundcloud_list(link):
@@ -284,7 +289,7 @@ def _soundcloud_list(link):
         if isinstance(r, dict) and (r.get("sharing") or "public") == "public":
             items.append(dict(link=r.get("permalink_url") or "", name=r.get("title") or "",
                               songs=r.get("track_count") or 0, cover_url=streamer._artwork(r.get("artwork_url"))))
-    return user.get("username") or "", items
+    return user.get("username") or "", items, streamer._artwork(user.get("avatar_url"))
 
 
 _APPLE_ITEM = re.compile(r"https://music\.apple\.com/([a-z]{2})/(album|playlist)/([^\"\\/?&<> ]+)/([A-Za-z0-9.\-_]+)")

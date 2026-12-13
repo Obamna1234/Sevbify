@@ -119,7 +119,7 @@ def routes(ref="main"):
     # a made-up Deezer profile with six public playlists (one of them can't be read, to show the import summary)
     lists = [("Neon Nights", 8, 7), ("Late Drives", 5, 4), ("Sunday Slow", 4, 2), ("Arcade Hours", 6, 5), ("Cold Mornings", 3, 8),
              ("Old Mixes", 0, 1)]
-    r["api.deezer.com/user/4242"] = {"id": 4242, "name": "Mika"}
+    r["api.deezer.com/user/4242"] = {"id": 4242, "name": "Mika", "picture_medium": cover(3)}
     r["api.deezer.com/user/4242/playlists"] = {"data": [
         {"id": 1234601 + n, "title": title, "nb_tracks": count or 12, "public": True, "picture_medium": cover(c)}
         for n, (title, count, c) in enumerate(lists)]}

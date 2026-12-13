@@ -480,7 +480,7 @@ def import_look(text, jamendo_client_id=""):
         raise cant
     if info["kind"] in ("profile", "artist"):
         got = S.list_collection(_net(), info)
-        out.update(name=got["name"], items=got["items"])
+        out.update(name=got["name"], items=got["items"], picture=got.get("picture") or "")
     elif info["kind"] == "song":
         t = S.fetch_song(_net(), info)
         out.update(name=t.title, artist=t.artist, songs=1, seconds=int(t.duration_ms / 1000),

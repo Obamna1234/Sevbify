@@ -86,9 +86,11 @@ def test_deezer_profile_lists_public_playlists_page_by_page():
                              {"id": 3, "title": "Loved", "is_loved_track": True}], "next": "more"}
         return {"data": [{"id": 4, "title": "Four", "nb_tracks": 9}]}
     net = FakeNet(json={"https://api.deezer.com/user/1234/playlists": page,
-                        "https://api.deezer.com/user/1234": {"name": "Somebody"}})
+                        "https://api.deezer.com/user/1234": {"name": "Somebody", "picture_medium": "https://x/me.jpg"}})
     got = S.list_collection(net, S.classify("https://www.deezer.com/en/profile/1234"))
-    assert got["name"] == "Somebody"
+    assert got["name"] == "Somebody" and got["picture"] == "https://x/me.jpg"       # shown above the list
+    net.json["https://api.deezer.com/user/1234"] = {"name": "Somebody", "picture_medium": "http://x/plain.jpg"}
+    assert S.list_collection(net, S.classify("https://www.deezer.com/en/profile/1234"))["picture"] == ""   # https only
     assert [(i["link"], i["name"], i["songs"]) for i in got["items"]] == [
         ("https://www.deezer.com/playlist/1", "One", 3), ("https://www.deezer.com/playlist/4", "Four", 9)]
 

@@ -331,9 +331,12 @@ private fun ChoosePlaylists(f: JSONObject, onBack: () -> Unit) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                 Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val name = f.optString("name")
-                    Box(Modifier.size(96.dp).background(C.Highlight, CircleShape), contentAlignment = Alignment.Center) {
+                    // The profile's own picture when the service gives one (round, like Spotify's profiles), else its letter
+                    val picture = f.optString("picture").takeIf { it.startsWith("https://") }
+                    Box(Modifier.size(96.dp).clip(CircleShape).background(C.Highlight), contentAlignment = Alignment.Center) {
                         Text(name.trim().take(1).uppercase().ifEmpty { "♪" },
-                             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold))
+                             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold))
+                        if (picture != null) Cover(picture, 96.dp, CircleShape)
                     }
                     Text(name.ifEmpty { f.optString("label") }, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                          maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp))
