@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ArrowCircleDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.foundation.layout.aspectRatio
@@ -71,6 +72,9 @@ fun LibraryScreen() {
     var createOpen by remember { mutableStateOf(false) }
     val sort = Library.settings.librarySort
     val q = filter?.trim()?.lowercase() ?: ""
+    // Choosing several playlists (the pencil): Back leaves it, and so does leaving Your Library.
+    androidx.activity.compose.BackHandler(enabled = LibraryPick.on) { LibraryPick.stop() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { LibraryPick.stop() } }
 
     fun sorted(list: List<Playlist>) = when (sort) {
         "alpha" -> list.sortedBy { it.name.lowercase() }
@@ -86,11 +90,28 @@ fun LibraryScreen() {
     Column {
             Row(Modifier.statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
+                val picked = LibraryPick.ids
+                if (picked != null) {
+                    IconButton(onClick = { LibraryPick.stop() }) { Icon(Icons.Filled.Close, "Stop choosing") }
+                    Text(if (picked.isEmpty()) tr("Choose playlists") else "${picked.size} selected",
+                         style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                    // "Select all" means everything this list is showing now (the filter and the search count)
+                    val every = Library.playlists.filter { LibraryPick.canPick(it) && (q.isEmpty() || q in it.name.lowercase()) &&
+                        when (chip) { "albums" -> it.kind == "album"; "playlists" -> it.kind != "album"; "" -> true
+                                      "downloaded" -> it.tracks.isNotEmpty() && it.tracks.all { t -> Library.localFor(t) != null }
+                                      else -> false } }.map { it.id }.toSet()
+                    val all = every.isNotEmpty() && picked.containsAll(every)
+                    Text(tr(if (all) "Select none" else "Select all"), color = C.Green, style = MaterialTheme.typography.labelLarge,
+                         modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { LibraryPick.ids = if (all) emptySet() else every }
+                             .padding(horizontal = 12.dp, vertical = 12.dp))
+                } else {
                 SettingsBadge()
                 Spacer(Modifier.width(12.dp))
                 Text(tr("Your Library"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                 IconButton(onClick = { filter = if (filter == null) "" else null }) { Icon(Icons.Filled.Search, "Search Your Library") }
+                IconButton(onClick = { LibraryPick.start() }) { Icon(Icons.Filled.Edit, "Choose playlists") }
                 IconButton(onClick = { createOpen = true }) { Icon(Icons.Filled.Add, "Create") }
+                }
             }
         if (filter != null) {
                 // The same search box as the Search tab's: dark grey, rounded, a green cursor, an X to clear.
@@ -297,8 +318,14 @@ private fun FolderTile(name: String, count: Int, isOpen: Boolean, modifier: Modi
 @Composable
 private fun PlaylistTile(pl: Playlist, modifier: Modifier) {
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes
-    Column(modifier.combinedClickableCompat(onClick = { Nav.go(Screen.PlaylistPage(pl.id)) }, onLongClick = { Nav.playlistMenu = pl })) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) { PlaylistCover(pl, maxWidth) }
+    val picked = LibraryPick.ids
+    Column(modifier.combinedClickableCompat(
+               onClick = { if (picked != null) LibraryPick.toggle(pl) else Nav.go(Screen.PlaylistPage(pl.id)) },
+               onLongClick = { if (picked == null) Nav.playlistMenu = pl })) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            PlaylistCover(pl, maxWidth)
+            if (picked != null && LibraryPick.canPick(pl)) PickTick(pl.id in picked, Modifier.align(Alignment.TopEnd).padding(6.dp))
+        }
         Text(pl.name, maxLines = 2, overflow = TextOverflow.Ellipsis,
              style = MaterialTheme.typography.bodyMedium.copy(color = if (playingFrom(pl.name)) C.Green else C.Text),
              modifier = Modifier.padding(top = 6.dp))
@@ -318,8 +345,11 @@ private fun PlaylistRow(pl: Playlist, indent: Boolean = false) {
     // Playlists are edited in place (rename, pin, covers): read the change counter so this row redraws at once.
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes
     val playing = playingFrom(pl.name)
-    Row(Modifier.fillMaxWidth().combinedClickableCompat(onClick = { Nav.go(Screen.PlaylistPage(pl.id)) },
-                                                         onLongClick = { Nav.playlistMenu = pl })
+    val picked = LibraryPick.ids
+    Row(Modifier.fillMaxWidth()
+            .background(if (picked != null && pl.id in picked) Color(0xFF1F2A22) else Color.Transparent)
+            .combinedClickableCompat(onClick = { if (picked != null) LibraryPick.toggle(pl) else Nav.go(Screen.PlaylistPage(pl.id)) },
+                                     onLongClick = { if (picked == null) Nav.playlistMenu = pl })
             .padding(start = if (indent) 32.dp else 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         PlaylistCover(pl, 64.dp)
@@ -342,6 +372,7 @@ private fun PlaylistRow(pl: Playlist, indent: Boolean = false) {
                      overflow = TextOverflow.Ellipsis)
             }
         }
+        if (picked != null && LibraryPick.canPick(pl)) { Spacer(Modifier.width(12.dp)); PickTick(pl.id in picked) }
     }
 }
 

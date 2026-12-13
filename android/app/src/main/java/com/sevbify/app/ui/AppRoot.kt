@@ -137,6 +137,7 @@ fun AppRoot() {
             }
             Column(Modifier.fillMaxSize().graphicsLayer { translationX = pos * drawerPx }) {
                 Box(Modifier.weight(1f).fillMaxWidth().background(C.Bg)) { Pages() }
+                LibraryPickBar()
                 ImportBar()
                 BottomArea()
             }
