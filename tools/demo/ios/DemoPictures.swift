@@ -161,10 +161,13 @@ final class DemoPictures: XCTestCase {
             toRoot()
             if app.alerts.firstMatch.exists { note("alert: \(app.alerts.firstMatch.label)"); app.alerts.firstMatch.buttons.firstMatch.tap() }
             open = tap("Create", timeout: 4)
+            Thread.sleep(forTimeInterval: 1)
+            // the "songs were checked" note of the import before can arrive now and close the menu
+            let ok = app.alerts.firstMatch.exists ? app.alerts.firstMatch.buttons.firstMatch : app.buttons["OK"]
+            if ok.exists { note("closing a note: \(app.alerts.firstMatch.label)"); ok.tap(); open = false; Thread.sleep(forTimeInterval: 1) }
             if !open { Thread.sleep(forTimeInterval: 2) }
         }
         guard open else { return false }
-        Thread.sleep(forTimeInterval: 1)
         // Some rows are only known by their icon's name (Profile and Files had no matching label on the simulator)
         let icon = ["Profile": "person.crop.circle", "Playlist": "music.note.list", "Album": "square.stack",
                     "Song link": "link", "Files": "folder"][title] ?? title
