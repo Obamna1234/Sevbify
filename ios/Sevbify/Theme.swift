@@ -111,6 +111,8 @@ func originLabel(_ origin: String) -> String {
     case "deezer": return "From a Deezer link"
     case "soundcloud": return "From a SoundCloud link"
     case "jamendo": return "From a Jamendo link"
+    case "youtube": return "From a YouTube link"
+    case "bandcamp": return "From a Bandcamp link"
     default: return "Made in Sevbify"
     }
 }
@@ -354,14 +356,114 @@ struct TrackMenu: View {
 }
 
 extension Share {
+    /// The share sheet for a song, laid out like Spotify's: the song as a card, which link goes out, then Copy link,
+    /// Messages, WhatsApp and More (Apple's own share sheet, with everything else on this iPhone).
     static func song(_ t: Track) {
-        Task {
-            var text = "\(t.title) by \(t.artist)"
-            if let o = try? await Bridge.object("share_links", [t.artist, t.title, t.pageUrl, ""]) {
-                let link = (o["songlink"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (o["spotify"] as? String ?? "")
-                text += "\n" + link
+        Task { @MainActor in
+            guard let root = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController
+            else { return }
+            var top = root
+            while let p = top.presentedViewController { top = p }
+            let host = UIHostingController(rootView: SongShareSheet(track: t))
+            host.overrideUserInterfaceStyle = .dark
+            if let sheet = host.sheetPresentationController {
+                sheet.detents = [.large()]
+                sheet.prefersGrabberVisible = true
             }
-            await MainActor.run { Share.present([text]) }
+            top.present(host, animated: true)
+        }
+    }
+}
+
+struct SongShareSheet: View {
+    let track: Track
+    @Environment(\.dismiss) private var dismiss
+    @State private var links: [String: Any]?
+    @State private var looked = false
+    @State private var kind = "spotify"
+
+    private func link(_ k: String) -> String { (links?[k] as? String) ?? "" }
+    private func searchLink(_ k: String) -> String {
+        let q = "\(track.artist) \(track.title)".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        return k == "spotify" ? "https://open.spotify.com/search/" + q : "https://www.youtube.com/results?search_query=" + q
+    }
+    private var chosen: String {
+        if kind == "songlink" { return link("songlink") }
+        let found = link(kind)
+        return found.isEmpty ? searchLink(kind) : found
+    }
+    private var text: String { track.title + (track.artist.isEmpty ? "" : " by " + track.artist) + "\n" + chosen }
+    private var note: String {
+        if !looked { return "Finding the song's links…" }
+        if kind == "songlink" { return "Opens in whichever music app your friend has." }
+        return link(kind).isEmpty ? "This song's own page wasn't found; a search link is used." : ""
+    }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("Share").font(.headline).padding(.top, 18)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack { Spacer(); Cover(url: track.art, size: 200, corner: 6); Spacer() }
+                Text(track.title).font(.headline).lineLimit(1).padding(.top, 6)
+                Text(track.artist).font(.footnote).foregroundColor(Color(white: 0.85)).lineLimit(1)
+                HStack { Spacer(); Text("Sevbify").font(.caption2.weight(.bold)) }
+            }
+            .padding(16)
+            .background(LinearGradient(colors: [Color(white: 0.28), Color(white: 0.1)], startPoint: .top, endPoint: .bottom))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .padding(.horizontal, 40)
+            Picker("Which link", selection: $kind) {
+                Text("Spotify link").tag("spotify")
+                Text("YouTube link").tag("youtube")
+                if !link("songlink").isEmpty { Text("Any-app link").tag("songlink") }
+            }.pickerStyle(.segmented).padding(.horizontal, 24)
+            Text(note).font(.footnote).foregroundColor(C.dim).frame(minHeight: 18)
+            Divider().background(C.card)
+            HStack(alignment: .top, spacing: 8) {
+                target("doc.on.doc", "Copy link") {
+                    UIPasteboard.general.string = chosen
+                    Player.shared.status = "Link copied"
+                    dismiss()
+                }
+                target("message", "Messages") { open("sms:&body=") }
+                target("phone.bubble.left", "WhatsApp") { open("whatsapp://send?text=") }
+                target("ellipsis", "More") {
+                    let items: [Any] = [text]
+                    dismiss()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Share.present(items) }
+                }
+            }.padding(.horizontal, 12)
+            Text("“More” opens Apple's own share sheet. Sevbify never sees your contacts or what you send.")
+                .font(.caption).foregroundColor(C.dim).multilineTextAlignment(.center).padding(.horizontal, 24)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(C.elevated.ignoresSafeArea())
+        .foregroundColor(C.text)
+        .task {
+            links = try? await Bridge.object("share_links", [track.artist, track.title, track.pageUrl, ""])
+            looked = true
+        }
+    }
+
+    private func target(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: icon).font(.title3).frame(width: 54, height: 54).background(Circle().fill(C.card))
+                Text(label).font(.caption).multilineTextAlignment(.center)
+            }.frame(maxWidth: .infinity)
+        }.buttonStyle(.plain)
+    }
+
+    /// Another app, with the song's line and link filled in; if this iPhone doesn't have that app, Apple's share
+    /// sheet opens instead.
+    private func open(_ start: String) {
+        let items: [Any] = [text]
+        let body = text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        dismiss()
+        guard let url = URL(string: start + body) else { return }
+        UIApplication.shared.open(url, options: [:]) { ok in
+            if !ok { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Share.present(items) } }
         }
     }
 }

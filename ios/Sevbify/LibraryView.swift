@@ -123,7 +123,7 @@ struct LibraryView: View {
                         }
                         // With "Show where playlists came from" on: "From a Spotify link • 8 songs" in the border's colour
                         let showOrigin = lib.settings.showPlaylistOrigin && pl.origin != "liked"
-                        Text("\(showOrigin ? originLabel(pl.origin) : "Playlist") • " + songCount(pl.tracks.count)).font(.caption)
+                        Text(rowLine(pl, showOrigin)).font(.caption)
                             .foregroundColor(showOrigin && !pl.origin.isEmpty ? originColour(pl.origin) : C.dim).lineLimit(1)
                     }
                 }
@@ -166,6 +166,15 @@ struct SongsPage: View {
     @State private var findQuery = ""
     @State private var found: [Track] = []
     @State private var findTask: Task<Void, Never>?
+    @State private var inList = ""              // "Find in playlist", like Spotify's
+
+    /// The songs listed: all of them, or the ones "Find in playlist" matches (title, artist or album).
+    private var shownTracks: [Track] {
+        let q = inList.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty { return tracks }
+        let opts: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
+        return tracks.filter { t in [t.title, t.artist, t.album].contains { $0.range(of: q, options: opts) != nil } }
+    }
 
     /// "Find more": your own songs first, then the web (the same search as the Search tab).
     private func runFind() {
@@ -216,7 +225,22 @@ struct SongsPage: View {
                             .background(Circle().fill(C.green))
                     }.accessibilityLabel("Play")
                 }.padding(16)
-                ForEach(tracks) { t in TrackRow(track: t, playlistId: playlist?.id) { player.play(t, in: tracks, source: source) } }
+                if playlist != nil, tracks.count > 5 {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundColor(C.text)
+                        TextField("Find in playlist", text: $inList).autocorrectionDisabled()
+                        if !inList.isEmpty {
+                            Button { inList = "" } label: { Image(systemName: "xmark.circle.fill").foregroundColor(C.dim) }
+                                .accessibilityLabel("Clear")
+                        }
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 9).background(C.card).clipShape(RoundedRectangle(cornerRadius: 6))
+                    .padding(.horizontal, 16).padding(.bottom, 6)
+                }
+                ForEach(shownTracks) { t in TrackRow(track: t, playlistId: playlist?.id) { player.play(t, in: tracks, source: source) } }
+                if !inList.isEmpty && shownTracks.isEmpty {
+                    Text("No songs in this playlist match “\(inList)”.").foregroundColor(C.dim).padding(16)
+                }
                 if tracks.isEmpty {
                     Text(playlist != nil ? "Let's find something for your playlist: search for songs and use ••• ▸ Add to playlist."
                          : "Nothing here yet.").foregroundColor(C.dim).padding(16)
@@ -309,6 +333,9 @@ struct PlaylistPage: View {
                           kind: pl.description.isEmpty ? "Playlist" : pl.description, playlist: pl)
                     .toolbar {
                         Menu {
+                            if !pl.sourceLink.isEmpty {
+                                Button { checkForNewSongs(pl) } label: { Label("Check for new songs", systemImage: "arrow.clockwise") }
+                            }
                             Button { flowing = true } label: { Label("Sort by energy…", systemImage: "water.waves") }
                                 .disabled(pl.tracks.count < 3)
                             Button { newName = pl.name; renaming = true } label: { Label("Rename", systemImage: "pencil") }
@@ -389,6 +416,29 @@ struct DownloadsPage: View {
         .listStyle(.plain).scrollContentBackground(.hidden).background(C.bg.ignoresSafeArea())
         .navigationTitle("Downloads")
         .toolbar { Button("Clear finished") { downloads.clearFinished() } }
+    }
+}
+
+/// Under a playlist's name in Your Library: "Album • artist" for an album saved from a link, else what it is.
+func rowLine(_ pl: Playlist, _ showOrigin: Bool) -> String {
+    if pl.kind == "album" { return "Album" + (pl.tracks.first.map { " • " + $0.artist } ?? "") }
+    return (showOrigin ? originLabel(pl.origin) : "Playlist") + " • " + songCount(pl.tracks.count)
+}
+
+/// Playlist ••• → Check for new songs: read the link it was imported from again and add what is new.
+@MainActor func checkForNewSongs(_ pl: Playlist) {
+    Player.shared.status = "Checking “\(pl.name)” for new songs…"
+    Task {
+        let before = Set(pl.tracks.map(\.matchKey))
+        guard let r = try? await Bridge.object("import_one", [pl.sourceLink, Library.shared.settings.jamendoId]) else {
+            Player.shared.status = "Couldn't check “\(pl.name)”"; return
+        }
+        guard r["ok"] as? Bool == true, let p = r["playlist"] as? [String: Any] else {
+            Player.shared.status = "Couldn't check “\(pl.name)”: " + (r["reason"] as? String ?? ""); return
+        }
+        let now = Library.shared.addImported(p)
+        let added = now.tracks.filter { !before.contains($0.matchKey) }.count
+        Player.shared.status = added == 0 ? "“\(pl.name)” is up to date" : "“\(pl.name)”: \(added) new song\(added == 1 ? "" : "s") added"
     }
 }
 
