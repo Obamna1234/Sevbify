@@ -319,6 +319,8 @@ class MainWindow(ShowsMixin, QMainWindow):
 
         # --- Saved user data ---------------------------------------------
         self.storage = Storage(data_dir)
+        # SoundCloud songs you imported play from their own page: the list of those pages is kept with your data.
+        streamer.set_allowed_store(os.path.join(self.storage.data_dir, "soundcloud_pages.json"))
         from core import activity_log as _alog
         _alog.start(self.storage.data_dir)
         self.user_data = self.storage.load()
@@ -4130,6 +4132,7 @@ class MainWindow(ShowsMixin, QMainWindow):
                                             names + [new], 0, False)
             if not ok:
                 return None
+            streamer.allow_pages([track.page_url])            # a SoundCloud song may play from its own page
             if pick == new:
                 return self._create_imported_playlist(track.title, [("track", track)], track.cover_url,
                                                       origin=info["service"])

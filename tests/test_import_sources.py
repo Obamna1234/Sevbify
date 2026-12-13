@@ -348,7 +348,7 @@ def test_listing_a_soundcloud_playlist_never_decides_what_a_song_name_plays(monk
 
 def test_an_imported_soundcloud_song_plays_from_its_own_page_only_after_the_import_and_only_for_itself(monkeypatch, tmp_path):
     streamer.set_page_store(str(tmp_path / "pages.json"))
-    monkeypatch.setattr(streamer, "_allowed", set())
+    monkeypatch.setattr(streamer, "_allowed", {})
     monkeypatch.setattr(streamer, "_own_page_cache", {})
     page = "https://soundcloud.com/uploader/struck-down"
     asked = []
@@ -370,7 +370,7 @@ def test_an_imported_soundcloud_song_plays_from_its_own_page_only_after_the_impo
     with pytest.raises(streamer.NoFullSong):                       # an hour-long upload is not a four-minute song
         streamer.find_full_song("Uploader", "Struck Down", 240000, extract=lambda p: ("https://cdn/x", {}, 3600), page_hint=page)
     # kept for the next start (pages only)
-    monkeypatch.setattr(streamer, "_allowed", set())
+    monkeypatch.setattr(streamer, "_allowed", {})
     streamer.set_page_store(str(tmp_path / "pages.json"))
     assert streamer.page_allowed(page) and not streamer.page_allowed("https://evil.example/x")
 
@@ -392,3 +392,18 @@ def test_a_spreadsheet_with_impossible_numbers_or_a_huge_cell_is_still_read():
     big = "x" * 200000
     got = S.read_csv('Track Name,Artist Name(s),Duration (ms)\nA,B,1e999\n"' + big + '",C,5\nD,E,inf\nF,G,1000\n')
     assert [(t.title, t.duration_ms) for t in got if len(t.title) < 10] == [("A", 0), ("D", 0), ("F", 1000)]
+
+
+def test_the_list_of_imported_pages_keeps_the_newest_and_the_pc_can_place_it(monkeypatch, tmp_path):
+    monkeypatch.setattr(streamer, "_allowed", {})
+    monkeypatch.setattr(streamer, "_MAX_ALLOWED", 3)
+    monkeypatch.setattr(streamer, "_allowed_path", "")
+    streamer.set_allowed_store(str(tmp_path / "soundcloud_pages.json"))
+    streamer.allow_pages([f"https://soundcloud.com/z/song-{i}" for i in range(3)])
+    streamer.allow_pages(["https://soundcloud.com/a/newest"])                     # alphabetically first, but newest
+    assert streamer.page_allowed("https://soundcloud.com/a/newest") and not streamer.page_allowed("https://soundcloud.com/z/song-0")
+    monkeypatch.setattr(streamer, "_allowed", {})
+    streamer.set_allowed_store(str(tmp_path / "soundcloud_pages.json"))           # the next start
+    assert list(streamer._allowed) == ["https://soundcloud.com/z/song-1", "https://soundcloud.com/z/song-2",
+                                       "https://soundcloud.com/a/newest"]
+    monkeypatch.setattr(streamer, "_allowed_path", "")

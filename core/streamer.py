@@ -524,11 +524,22 @@ def remember_page(artist, title, source_name, page):
     return True
 
 
-_allowed = set()         # SoundCloud pages of songs the user imported from SoundCloud itself (see allow_pages)
+_allowed = {}            # SoundCloud pages of songs the user imported from SoundCloud itself, oldest first (allow_pages)
 _MAX_ALLOWED = 5000
+_allowed_path = ""
+
+
+def set_allowed_store(path):
+    """Where the list of imported SoundCloud pages is kept (the PC sets this; the phones keep it beside the page
+    store). Loads what is there."""
+    global _allowed_path
+    _allowed_path = path
+    _load_allowed()
 
 
 def _allowed_file():
+    if _allowed_path:
+        return _allowed_path
     return os.path.join(os.path.dirname(_store_path), "soundcloud_pages.json") if _store_path else ""
 
 
@@ -539,8 +550,9 @@ def _load_allowed():
     except (OSError, ValueError):
         return
     with _lock:
-        _allowed.update(p for p in (rows if isinstance(rows, list) else [])[-_MAX_ALLOWED:]
-                        if isinstance(p, str) and is_soundcloud_track(p))
+        for p in (rows if isinstance(rows, list) else [])[-_MAX_ALLOWED:]:
+            if isinstance(p, str) and is_soundcloud_track(p):
+                _allowed[p] = True
 
 
 def allow_pages(pages):
@@ -551,8 +563,12 @@ def allow_pages(pages):
     if not fresh:
         return
     with _lock:
-        _allowed.update(fresh)
-        rows = sorted(_allowed)[-_MAX_ALLOWED:]
+        for p in fresh:
+            _allowed.pop(p, None)
+            _allowed[p] = True                      # newest last: when the list is full the oldest go
+        for old in list(_allowed)[:-_MAX_ALLOWED]:
+            _allowed.pop(old, None)
+        rows = list(_allowed)
     if not _allowed_file() or private:
         return
     try:
@@ -579,7 +595,8 @@ def _from_own_page(page, duration_ms, extract):
     of this length: the usual search is used then."""
     with _lock:
         hit = _own_page_cache.get(page)
-        if hit and time.time() - hit[0] < CACHE_SECONDS:
+        if hit and time.time() - hit[0] < CACHE_SECONDS \
+                and not wrong_length(hit[1].get("duration_ms", 0) / 1000, (duration_ms or 0) / 1000):
             return dict(hit[1])
     t = time.time()
     try:
@@ -795,6 +812,7 @@ def clear_cache():
     global _preferred_attempt
     with _lock:
         _cache.clear()
+        _own_page_cache.clear()
         _pages.clear()
     _preferred_attempt = 0
     if _store_path:

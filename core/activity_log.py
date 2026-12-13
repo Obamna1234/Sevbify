@@ -141,15 +141,18 @@ def recent(kinds=ACTIVITY_KINDS, limit=300):
                     for line in f:
                         kind = line[21:31].strip()
                         if kind in kinds and len(line) > 31:
-                            rows.append({"when": line[:16], "kind": kind, "text": tidy(line[31:].strip())})
+                            rows.append({"when": line[:16], "kind": kind, "text": line[31:].strip()})
             except OSError:
                 continue
-    return rows[-int(limit):][::-1]
+    rows = rows[-int(limit):][::-1]
+    for r in rows:                              # only the lines that are shown are tidied (see tidy)
+        r["text"] = tidy(r["text"])
+    return rows
 
 
 def recent_text(kinds=ACTIVITY_KINDS, limit=300):
     """The same lines as text, for Copy and Save as .txt."""
-    return tidy("\n".join(f"{r['when']}  {r['kind']:<9} {r['text']}" for r in recent(kinds, limit)[::-1]))
+    return "\n".join(f"{r['when']}  {r['kind']:<9} {r['text']}" for r in recent(kinds, limit)[::-1])
 
 
 def clear(kinds=ACTIVITY_KINDS):
