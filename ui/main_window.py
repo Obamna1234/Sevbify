@@ -737,6 +737,8 @@ class MainWindow(ShowsMixin, QMainWindow):
             pl.description = getattr(stored, "description", "")
             pl.pinned = bool(getattr(stored, "pinned", False))
             pl.cover_history = list(getattr(stored, "cover_history", []) or [])[:3]
+            pl.source_link = getattr(stored, "source_link", "")
+            pl.kind = getattr(stored, "kind", "")
             for entry in stored.tracks:
                 if isinstance(entry, dict):
                     # A song added from Radio/Search that isn't downloaded yet.
@@ -794,7 +796,8 @@ class MainWindow(ShowsMixin, QMainWindow):
                 StoredPlaylist(p.name, [{"pending": s.track.to_dict()} if getattr(s, "is_remote", False)
                                         else s.file_path for s in p.songs], p.folder, p.created, p.last_played,
                                p.custom_cover, getattr(p, "origin", ""), getattr(p, "description", ""),
-                               bool(getattr(p, "pinned", False)), list(getattr(p, "cover_history", []))[:3])
+                               bool(getattr(p, "pinned", False)), list(getattr(p, "cover_history", []))[:3],
+                               getattr(p, "source_link", ""), getattr(p, "kind", ""))
                 for p in self.playlists
             ]
             self.user_data.recent = [s.file_path for s in self.pq.recent if s.file_path]
@@ -1712,6 +1715,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         act(h, "Show error log", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(log)), enabled=os.path.exists(log))
         from core import activity_log as _al
         act(h, "Show activity log", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(_al.path())))
+        act(h, "Activity log…", self.show_activity_log)
+        act(h, "Copy debug log", self.copy_debug_log)
         act(h, "Save a problem report…", self.save_problem_report)
         t = h.addMenu("Troubleshooting")
         t.setStyleSheet(MENU_STYLE)
@@ -3871,45 +3876,55 @@ class MainWindow(ShowsMixin, QMainWindow):
 
     # --- Import playlists from Spotify, Apple Music or a file ---------------------------------------------
     def import_playlist_dialog(self):
+        """Import…: one box for any link. Sevbify works out what it is (a profile, a playlist, an album or a song)
+        and says so before anything is added; the list underneath shows what can be imported and from where."""
+        from core import import_sources as S
         d = QDialog(self)
-        d.setWindowTitle("Import a playlist")
-        d.setMinimumWidth(520)
+        d.setWindowTitle("Import")
+        d.setMinimumWidth(560)
         d.setStyleSheet(f"QDialog {{ background: #282828; }} QLabel {{ color: white; }}"
-                        f" QLabel#sub {{ color: {theme.SUBDUED}; font-size: 12px; }}")
+                        f" QLabel#sub {{ color: {theme.SUBDUED}; font-size: 12px; }}"
+                        " QLabel#kind { font-size: 13px; font-weight: 700; }"
+                        " QLabel#problem { color: #f15e6c; font-size: 12px; }")
         v = QVBoxLayout(d)
         v.setContentsMargins(24, 20, 24, 20)
         v.setSpacing(10)
-        h = QLabel("Import a playlist")
+        h = QLabel("Import")
         h.setStyleSheet("font-size: 20px; font-weight: 800;")
         v.addWidget(h)
-        sub = QLabel("Paste a link to a public Spotify, Apple Music, Deezer, SoundCloud or Jamendo playlist or album. The songs are added in the "
-                     "same order with the playlist's cover; songs you already have in your music folders play from "
-                     "your files, the rest stream while online and are listed under To download. A Spotify profile link "
-                     "(open.spotify.com/user/…) brings in all of that person's public playlists. Your Spotify account "
-                     "isn't signed in to or changed.")
+        sub = QLabel("Paste a link. Sevbify works out what it is and tells you before anything is added. Songs you "
+                     "already have in your music folders play from your files; the rest stream while online and are "
+                     "listed under To download. Nobody is signed in to, and private playlists are never seen.")
         sub.setObjectName("sub")
         sub.setWordWrap(True)
         v.addWidget(sub)
         link = QLineEdit()
-        link.setPlaceholderText("https://open.spotify.com/playlist/…")
+        link.setPlaceholderText("Paste the link here")
         v.addWidget(link)
-        more = QLabel("<b>More than 100 songs?</b> Without signing in, Spotify only shares the first 100 songs of a "
-                      "playlist link. To bring in all of them: in Spotify open the playlist, click any song, press "
-                      "<b>Ctrl+A</b> then <b>Ctrl+C</b>, and paste below (keep the link above for the name and cover).")
-        more.setTextFormat(Qt.TextFormat.RichText)
-        more.setObjectName("sub")
-        more.setWordWrap(True)
-        v.addWidget(more)
-        from PyQt6.QtWidgets import QPlainTextEdit
-        songs_box = QPlainTextEdit()
-        songs_box.setPlaceholderText("https://open.spotify.com/track/…\nhttps://open.spotify.com/track/…")
-        songs_box.setFixedHeight(90)
-        songs_box.setStyleSheet("QPlainTextEdit { background: #3e3e3e; color: white; border: none; border-radius: 4px;"
-                                " padding: 4px; font-size: 12px; }")
-        v.addWidget(songs_box)
+        problem = QLabel("")
+        problem.setObjectName("problem")
+        problem.setWordWrap(True)
+        problem.hide()
+        v.addWidget(problem)
+        wrapped = [sub]
+        for kind, title, line in (("profile", "Profile", "Every public playlist on someone's profile."),
+                                  ("playlist", "Playlist", "One playlist, whole, in the same order."),
+                                  ("album", "Album", "One album, saved as an album."),
+                                  ("song", "Song link", "A single song, added to a playlist you choose."),
+                                  ("artist", "Artist page", "The artist's albums, to choose from.")):
+            name = QLabel(title)
+            name.setObjectName("kind")
+            v.addWidget(name)
+            what = QLabel(f"{line}  {' · '.join(S.SERVICES[x] for x in S.ACCEPTS[kind])}")
+            what.setObjectName("sub")
+            what.setWordWrap(True)
+            v.addWidget(what)
+            wrapped.append(what)
         row = QHBoxLayout()
         file_btn = QPushButton("Choose a file…")
         file_btn.setStyleSheet(PILL_BUTTON)
+        file_btn.setToolTip("A .csv spreadsheet from a playlist export site (how your Liked Songs come across), "
+                            "a .txt with one “Artist - Title” per line, or an .m3u playlist")
         row.addWidget(file_btn)
         row.addStretch()
         cancel = QPushButton("Cancel")
@@ -3921,10 +3936,20 @@ class MainWindow(ShowsMixin, QMainWindow):
         row.addWidget(go)
         v.addLayout(row)
         cancel.clicked.connect(d.reject)
-        go.clicked.connect(d.accept)
-        # Room for every line of the two explanations (wrapped text otherwise got its last line cut off).
-        for lbl in (sub, more):
+        # Room for every line of the explanations (wrapped text otherwise got its last line cut off).
+        for lbl in wrapped:
             lbl.setMinimumHeight(lbl.heightForWidth(d.minimumWidth() - 48) + 2)
+
+        def check():
+            why = self.import_problem(link.text())
+            if why:                                   # said here, under the box, instead of closing and hinting below
+                problem.setText(why)
+                problem.setMinimumHeight(problem.heightForWidth(d.minimumWidth() - 48) + 2)
+                problem.show()
+                return
+            d.accept()
+        go.clicked.connect(check)
+        link.textChanged.connect(lambda _t: problem.hide())
 
         def pick():
             path, _ = QFileDialog.getOpenFileName(d, "Import a playlist file", os.path.expanduser("~"),
@@ -3934,20 +3959,42 @@ class MainWindow(ShowsMixin, QMainWindow):
                 self.import_from_file(path, ask_name=True)
         file_btn.clicked.connect(pick)
         result = d.exec()
-        text, songs_text = link.text().strip(), songs_box.toPlainText()
+        text = link.text().strip()
         d.deleteLater()                          # not left for Python's garbage collector (pick() holds it in a cycle)
-        if result == 1 and (text or songs_text.strip()):
-            self.import_from_link(text, songs_text)
+        if result == 1 and text:
+            self.import_from_link(text)
+
+    def import_problem(self, text):
+        """Why this text can't be imported, in plain words ("" when it can be tried)."""
+        from core import importers, import_sources as S
+        text = (text or "").strip()
+        if not text:
+            return "Paste a link first."
+        if "sevbify://" in text or text.startswith("{") or importers.parse_track_links(text) or S.is_short_link(text):
+            return ""
+        info = S.classify(text)
+        if info is None:
+            return ("Sevbify doesn't know that link. It reads Spotify, Apple Music, Deezer, SoundCloud, Jamendo, "
+                    "YouTube and Bandcamp links.")
+        return info.get("unsupported") or ""
 
     def import_from_link(self, text, song_links=""):
         """A playlist / album link, and/or Spotify song links copied from the Spotify app (all songs, in order)."""
         if "sevbify://" in (text or "") or (text or "").lstrip().startswith("{"):
             return self.open_shared(text)                    # a shared Sevbify playlist / taste (no server, no lookup)
-        from core import importers
-        if importers.parse_profile_link(text) and importers.parse_link(text) is None and not song_links.strip():
-            return self.import_spotify_profile(text)
+        from core import importers, import_sources as S
         ids = importers.parse_track_links(song_links) or (importers.parse_track_links(text)
                                                           if importers.parse_link(text) is None else [])
+        if not song_links.strip() and len(ids) <= 1:
+            # One link: Sevbify works out what it is (profile, playlist, album, song, artist page) and reads it with
+            # patience. Several Spotify song links pasted together are still read the way they always were, below.
+            if not self.online_enabled:
+                self.show_status("⚠ Importing from a link needs Online features (Settings).", 8000)
+                return
+            if S.is_short_link(text):
+                return self.online_call(S.expand_short_link, text, on_done=self._import_link,
+                                        on_error=lambda e: self.show_status(f"⚠ Couldn't open that link: {e}", 12000))
+            return self._import_link(text)
         if importers.parse_link(text) is None and not ids:
             self.show_status(f"⚠ {importers.LINK_HELP}, or Spotify song links.", 8000)
             return
@@ -3999,73 +4046,409 @@ class MainWindow(ShowsMixin, QMainWindow):
             self.show_status(f"⚠ Couldn't import: {err}", 12000)
         self.online_call(work, on_done=done, on_error=failed)
 
-    def import_spotify_profile(self, text):
-        """A Spotify profile link: every public playlist on it becomes a playlist here (asked first). Nobody signs
-        in; private playlists can't be seen this way."""
-        from core import importers
-        if not self.online_enabled:
-            self.show_status("⚠ Importing from a link needs Online features (Settings).", 8000)
-            return
-        self.show_status("Reading the profile's public playlists…", kind="info", timeout_ms=15000)
+    def _import_link(self, text):
+        from core import import_sources as S
+        info = S.classify(text)
+        if info is None or info.get("unsupported"):
+            self.show_status("⚠ " + (self.import_problem(text) or "That link couldn't be read."), 10000)
+            return None
+        if info["kind"] in ("profile", "artist"):
+            return self.import_collection(info)
+        if info["kind"] == "song":
+            return self._import_one_song(info)
+        return self._import_one(info["link"])
 
-        def listed(found):
-            if not found:
-                self.show_status("That profile has no public playlists to import.", kind="info", timeout_ms=8000)
+    def _import_one(self, link, checking=None):
+        """One playlist or album from its link (with waits and retries when the site is busy). `checking`: the
+        playlist whose ••• → Check for new songs asked."""
+        from core import import_sources as S
+        self.show_status("Checking for new songs…" if checking is not None else "Reading the link…", kind="info",
+                         timeout_ms=20000)
+
+        def done(got):
+            if not got.get("ok"):
+                alog("import", f"skipped {link}: {got.get('reason')}")
+                self.show_status(f"⚠ Couldn't import: {got.get('reason')}", 12000)
+                return None
+            head = got["playlist"]
+            alog("import", f"{head.get('kind') or 'playlist'} “{head.get('name')}” · {len(head['tracks'])} songs"
+                           + (f" · {got['tries']} tries" if got.get("tries", 1) > 1 else ""))
+            return self._add_imported(head)
+        return self.online_call(S.import_one, self.net, link, self.user_data.jamendo_client_id,
+                                on_done=done, on_error=lambda e: self.show_status(f"⚠ Couldn't import: {e}", 12000))
+
+    def _add_imported(self, head, show=True):
+        """A playlist or album that was read from a link. Importing the same link again refreshes the playlist you
+        have (the link's songs in the link's order, then any you added yourself) instead of making a numbered copy."""
+        from core.online.models import match_key
+        link = head.get("source_link") or ""
+        tracks = list(head.get("tracks") or [])
+        same = next((p for p in self.playlists if link and getattr(p, "source_link", "") == link), None)
+        if same is None:
+            pl = self._create_imported_playlist(head.get("name") or "Imported playlist", [("track", t) for t in tracks],
+                                                head.get("cover_url"), head.get("truncated"),
+                                                origin=head.get("origin") or "link", show=show)
+            if pl is not None:
+                pl.source_link = link
+                pl.kind = "album" if head.get("kind") == "album" else ""
+                self._playlists_changed(pl)
+            return pl
+
+        def key_of(song):
+            if getattr(song, "is_remote", False):
+                return song.track.key
+            return match_key(getattr(song, "artist", "") or "", getattr(song, "title", "") or "")
+        have = {}
+        for song in same.songs:
+            have.setdefault(key_of(song), song)
+        wanted = {t.key for t in tracks}
+        added = sum(1 for t in tracks if t.key not in have)
+        same.songs = [have.get(t.key) or RemoteSong(t) for t in tracks] + [x for x in same.songs if key_of(x) not in wanted]
+        self._fill_pending_slots()
+        same.generate_cover()
+        self._playlists_changed(same)
+        if show:
+            self.show_status(f"“{same.name}” is up to date" if not added else
+                             f"“{same.name}”: {added} new song{'s' if added != 1 else ''} added", kind="info",
+                             timeout_ms=8000)
+            self.show_playlist(same)
+        return same
+
+    def check_for_new_songs(self, playlist):
+        """Playlist ••• → Check for new songs: read the link it was imported from again."""
+        if getattr(playlist, "source_link", ""):
+            self._import_one(playlist.source_link, checking=playlist)
+
+    def _import_one_song(self, info):
+        from core import import_sources as S
+
+        def done(track):
+            names = [p.name for p in self.playlists if getattr(p, "kind", "") != "album"]
+            new = "New playlist…"
+            pick, ok = QInputDialog.getItem(self, "Add to a playlist", f"“{track.title}” by {track.artist}\n\nAdd it to:",
+                                            names + [new], 0, False)
+            if not ok:
+                return None
+            if pick == new:
+                return self._create_imported_playlist(track.title, [("track", track)], track.cover_url,
+                                                      origin=info["service"])
+            pl = next((p for p in self.playlists if p.name == pick), None)
+            if pl is not None:
+                self.add_to_playlist(pl, [RemoteSong(track)])
+                alog("import", f"song “{track.title}” into “{pl.name}”")
+            return pl
+        self.show_status("Reading the link…", kind="info", timeout_ms=15000)
+        return self.online_call(S.fetch_song, self.net, info, on_done=done,
+                                on_error=lambda e: self.show_status(f"⚠ Couldn't read that song: {e}", 12000))
+
+    def import_collection(self, info):
+        """A profile or curator page (its public playlists) or an artist page (its albums): list them, let the user
+        choose, then import them one at a time with real progress and a summary. Nobody signs in."""
+        from core import import_sources as S
+        self.show_status("Reading what is on that page…", kind="info", timeout_ms=20000)
+
+        def listed(got):
+            items = got.get("items") or []
+            what = "album" if got.get("kind") == "artist" else "playlist"
+            if not items:
+                self.show_status(f"That page has no public {what}s to import.", kind="info", timeout_ms=8000)
                 return
-            have = {pl.name.casefold() for pl in self.playlists}
-            names = "\n".join(f"• {p['name']}" + (" (you have one with this name)" if p["name"].casefold() in have
-                                                   else "") for p in found[:15])
-            more = f"\n…and {len(found) - 15} more" if len(found) > 15 else ""
-            long = sum(1 for p in found if int(p.get("songs") or 0) > 100)
-            note = ""
-            if long and not self.user_data.spotify_full:
-                note = (f"\n\n{long} of them {'has' if long == 1 else 'have'} more than 100 songs. Without signing in, "
-                        "Spotify shares only the first 100 of each. To get every song, first turn on "
-                        "Settings → Read whole Spotify playlists.")
-            answer = QMessageBox.question(self, "Import a Spotify profile",
-                                          f"Import all {len(found)} public playlists from this profile?\n\n"
-                                          f"{names}{more}{note}")
-            if answer != QMessageBox.StandardButton.Yes:
-                return
-            progress = {"done": 0}
-            timer = QTimer(self)
-            timer.timeout.connect(lambda: self.show_status(
-                f"Importing playlists… {progress['done']} of {len(found)}", kind="info", timeout_ms=3000))
-            timer.start(800)
+            chosen = self.choose_imports_dialog(got.get("name") or info["label"], what, items)
+            if chosen:
+                self.run_import(got.get("name") or "", chosen)
+        return self.online_call(S.list_collection, self.net, info, on_done=listed,
+                                on_error=lambda e: self.show_status(f"⚠ Couldn't read that page: {e}", 12000))
 
-            def work():
-                out = []
-                for p in found:
-                    if getattr(self, "_shut_down", False):
-                        break
-                    try:
-                        out.append(importers.fetch_from_link(self.net, f"https://open.spotify.com/playlist/{p['id']}",
-                                                             spotify_full=self.user_data.spotify_full))
-                    except Exception:
-                        out.append(None)
-                    progress["done"] += 1
-                return out
+    def choose_imports_dialog(self, name, what, items):
+        """Which of a profile's playlists (or an artist's albums) to import: all ticked to start."""
+        from PyQt6.QtWidgets import QCheckBox, QListWidgetItem
+        d = QDialog(self)
+        d.setWindowTitle("Choose what to import")
+        d.setMinimumSize(480, 520)
+        d.setStyleSheet(f"QDialog {{ background: #282828; }} QLabel {{ color: white; }}"
+                        f" QLabel#sub {{ color: {theme.SUBDUED}; font-size: 12px; }} QCheckBox {{ color: white; }}"
+                        " QListWidget { background: #1f1f1f; color: white; border: none; border-radius: 6px; }"
+                        " QListWidget::item { padding: 6px; }")
+        v = QVBoxLayout(d)
+        v.setContentsMargins(24, 20, 24, 20)
+        h = QLabel(name)
+        h.setStyleSheet("font-size: 20px; font-weight: 800;")
+        v.addWidget(h)
+        count = QLabel(f"{len(items)} {'' if what == 'album' else 'public '}{what}{'s' if len(items) != 1 else ''}")
+        count.setObjectName("sub")
+        v.addWidget(count)
+        every = QCheckBox("Select all")
+        every.setChecked(True)
+        v.addWidget(every)
+        box = QListWidget()
+        have = {p.name.casefold() for p in self.playlists}
+        for it in items:
+            line = it["name"] + (f"  ·  {it['songs']} songs" if it.get("songs") else "")
+            if it["name"].casefold() in have:
+                line += "  ·  you have one with this name"
+            row = QListWidgetItem(line)
+            row.setFlags(row.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            row.setCheckState(Qt.CheckState.Checked)
+            box.addItem(row)
+        v.addWidget(box, 1)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        cancel = QPushButton("Cancel")
+        cancel.setStyleSheet(PILL_BUTTON)
+        go = QPushButton()
+        go.setStyleSheet(GREEN_BUTTON)
+        go.setDefault(True)
+        buttons.addWidget(cancel)
+        buttons.addWidget(go)
+        v.addLayout(buttons)
 
-            def done(results):
-                timer.stop()
-                made = 0
-                for r in results:
-                    if r and r.get("tracks"):
-                        if self._create_imported_playlist(r["name"], [("track", t) for t in r["tracks"]],
-                                                          r.get("cover_url"), r.get("truncated"),
-                                                          origin="spotify") is not None:
-                            made += 1
-                skipped = len(found) - made
-                why = ("" if self.user_data.spotify_full else
-                       " (a playlist of its owner's own files needs Settings → Read whole Spotify playlists)")
-                self.show_status(f"Imported {made} playlist{'s' if made != 1 else ''} from the profile"
-                                 + (f"; {skipped} couldn't be read{why}." if skipped else "."), kind="info",
-                                 timeout_ms=15000 if skipped else 10000)
+        def ticked():
+            return [i for i in range(box.count()) if box.item(i).checkState() == Qt.CheckState.Checked]
 
-            self.online_call(work, on_done=done, on_error=lambda e: (timer.stop(),
-                                                                     self.show_status(f"⚠ Couldn't import: {e}", 12000)))
-        self.online_call(importers.spotify_profile_playlists, self.net, text, on_done=listed,
-                         on_error=lambda e: self.show_status(f"⚠ Couldn't read that profile: {e}", 12000))
+        def refresh(*_a):
+            n = len(ticked())
+            go.setText(f"Import {n} {what}{'s' if n != 1 else ''}")
+            go.setEnabled(n > 0)
+        box.itemChanged.connect(refresh)
+        every.toggled.connect(lambda on: [box.item(i).setCheckState(Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
+                                          for i in range(box.count())])
+        cancel.clicked.connect(d.reject)
+        go.clicked.connect(d.accept)
+        refresh()
+        ok = d.exec() == 1
+        chosen = [items[i] for i in ticked()] if ok else []
+        d.deleteLater()
+        return chosen
+
+    def run_import(self, whose, items):
+        """Import the chosen playlists one at a time: a window with a real bar ("12 of 43"), each playlist's state,
+        and Cancel import. Close the window and it carries on (the status line keeps count); at the end a summary
+        says what came in, and for each one left out, why."""
+        from PyQt6.QtWidgets import QProgressBar
+        from core import import_sources as S
+        if getattr(self, "_import_run", None) and self._import_run.get("running"):
+            self.show_status("An import is already running.", kind="info", timeout_ms=6000)
+            return None
+        run = {"rows": [dict(it, state="waiting", note="", got=0, head=None) for it in items], "stop": False,
+               "note": "", "running": True, "whose": whose}
+        self._import_run = run
+        n = len(items)
+        d = QDialog(self)
+        d.setWindowTitle("Importing")
+        d.setMinimumSize(520, 460)
+        d.setStyleSheet(f"QDialog {{ background: #282828; }} QLabel {{ color: white; }}"
+                        f" QLabel#sub {{ color: {theme.SUBDUED}; font-size: 12px; }}"
+                        " QListWidget { background: #1f1f1f; color: white; border: none; border-radius: 6px; }"
+                        " QListWidget::item { padding: 5px; }"
+                        " QProgressBar { background: #3e3e3e; border: none; border-radius: 3px; max-height: 6px; }"
+                        " QProgressBar::chunk { background: #1ed760; border-radius: 3px; }")
+        v = QVBoxLayout(d)
+        v.setContentsMargins(24, 20, 24, 20)
+        head = QLabel("")
+        head.setStyleSheet("font-size: 18px; font-weight: 800;")
+        v.addWidget(head)
+        bar = QProgressBar()
+        bar.setRange(0, n)
+        bar.setTextVisible(False)
+        v.addWidget(bar)
+        now = QLabel("")
+        now.setObjectName("sub")
+        v.addWidget(now)
+        box = QListWidget()
+        box.addItems([r["name"] for r in run["rows"]])
+        v.addWidget(box, 1)
+        hint = QLabel("You can close this window. The import carries on and tells you when it is done.")
+        hint.setObjectName("sub")
+        v.addWidget(hint)
+        row = QHBoxLayout()
+        stop = QPushButton("Cancel import")
+        stop.setStyleSheet(PILL_BUTTON)
+        row.addWidget(stop)
+        row.addStretch()
+        close = QPushButton("Close")
+        close.setStyleSheet(PILL_BUTTON)
+        row.addWidget(close)
+        v.addLayout(row)
+        close.clicked.connect(d.close)
+
+        def ask_stop():
+            if QMessageBox.question(d, "Cancel import?", "The playlists already imported stay. The rest are left out; "
+                                    "you can try them again from the summary.") == QMessageBox.StandardButton.Yes:
+                run["stop"] = True
+        stop.clicked.connect(ask_stop)
+
+        def work():
+            for r in run["rows"]:
+                if run["stop"] or getattr(self, "_shut_down", False):
+                    break
+                r["state"] = "reading"
+                got = S.import_one(self.net, r["link"], self.user_data.jamendo_client_id,
+                                   should_stop=lambda: run["stop"] or getattr(self, "_shut_down", False),
+                                   note=lambda t: run.update(note=t))
+                run["note"] = ""
+                if got.get("ok"):
+                    r["head"], r["tries"], r["state"] = got["playlist"], got.get("tries", 1), "fetched"
+                elif got.get("cancelled"):
+                    r["state"], r["note"] = "cancelled", "Cancelled"
+                else:
+                    r["state"], r["note"] = "skipped", got.get("reason") or "Couldn't be read"
+                time.sleep(0.3)                   # unhurried: asking a site for 40 playlists in a burst gets refused
+            return True
+
+        def tick():
+            for r in run["rows"]:
+                if r["state"] == "fetched":                           # made into a playlist here, on the UI thread
+                    pl = self._add_imported(r.pop("head"), show=False)
+                    r["state"], r["got"] = ("done", len(pl.songs)) if pl is not None else ("skipped", 0)
+                    if pl is None:
+                        r["note"] = "Sevbify couldn't make the playlist"
+                    else:
+                        r["name"] = pl.name
+                        alog("import", f"playlist “{pl.name}” · {len(pl.songs)} songs")
+            done = sum(1 for r in run["rows"] if r["state"] in ("done", "skipped"))
+            reading = next((r for r in run["rows"] if r["state"] == "reading"), None)
+            text = f"Importing {min(done + 1, n)} of {n} playlists"
+            if d.isVisible():
+                head.setText(text)
+                bar.setValue(done)
+                now.setText(("Now: " + reading["name"] if reading else "") + (" · " + run["note"] if run["note"] else ""))
+                for i, r in enumerate(run["rows"]):
+                    state = {"done": f"✓  {r['got']} songs", "skipped": "!  " + r["note"], "reading": run["note"] or "reading…",
+                             "cancelled": "cancelled"}.get(r["state"], "waiting")
+                    box.item(i).setText(f"{r['name']}   ·   {state}")
+            elif run["running"]:
+                self.show_status(text + "…", kind="info", timeout_ms=1500)
+        timer = QTimer(self)
+        timer.timeout.connect(tick)
+        timer.start(400)
+
+        def finished(_ok=None):
+            for r in run["rows"]:
+                if r["state"] in ("waiting", "reading"):
+                    r["state"], r["note"] = "cancelled", "Cancelled"
+            run["running"] = False
+            tick()
+            timer.stop()
+            d.close()
+            d.deleteLater()
+            made = sum(1 for r in run["rows"] if r["state"] == "done")
+            missed = [r for r in run["rows"] if r["state"] == "skipped"]
+            alog("import", f"finished: {made} of {n} playlists" + (f" · {len(missed)} skipped" if missed else ""))
+            for r in missed:
+                alog("import", f"  skipped “{r['name'][:120]}”: {r['note'][:200]}")
+            self.import_summary_dialog(run)
+        self.online_call(work, on_done=finished, on_error=lambda e: (self.show_status(f"⚠ Couldn't import: {e}", 12000),
+                                                                     finished()))
+        tick()
+        d.show()
+        return run
+
+    def import_summary_dialog(self, run):
+        """After a profile import: how many came in, and each one that was left out with its reason."""
+        rows = run["rows"]
+        made = sum(1 for r in rows if r["state"] == "done")
+        left = [r for r in rows if r["state"] in ("skipped", "cancelled")]
+        if not left:
+            self.show_status(f"Imported all {made} playlists.", kind="info", timeout_ms=10000)
+            return None
+        d = QDialog(self)
+        d.setWindowTitle("Import finished")
+        d.setMinimumSize(520, 360)
+        d.setStyleSheet(f"QDialog {{ background: #282828; }} QLabel {{ color: white; }}"
+                        f" QLabel#sub {{ color: {theme.SUBDUED}; font-size: 12px; }}"
+                        " QListWidget { background: #1f1f1f; color: #ffa42b; border: none; border-radius: 6px; }"
+                        " QListWidget::item { padding: 6px; }")
+        v = QVBoxLayout(d)
+        v.setContentsMargins(24, 20, 24, 20)
+        h = QLabel(f"Imported {made} of {len(rows)}")
+        h.setStyleSheet("font-size: 20px; font-weight: 800;")
+        v.addWidget(h)
+        sub = QLabel(f"{len(left)} {'was' if len(left) == 1 else 'were'} left out. Here is why for each one.")
+        sub.setObjectName("sub")
+        v.addWidget(sub)
+        box = QListWidget()
+        lines = [f"{r['name']}  —  {r['note'] or 'Couldn’t be read'}" for r in left]
+        box.addItems(lines)
+        v.addWidget(box, 1)
+        row = QHBoxLayout()
+        again = QPushButton(f"Try the {len(left)} again")
+        again.setStyleSheet(GREEN_BUTTON)
+        copy = QPushButton("Copy")
+        copy.setStyleSheet(PILL_BUTTON)
+        close = QPushButton("Close")
+        close.setStyleSheet(PILL_BUTTON)
+        row.addWidget(copy)
+        row.addStretch()
+        row.addWidget(close)
+        row.addWidget(again)
+        v.addLayout(row)
+        copy.clicked.connect(lambda: (QApplication.clipboard().setText(f"Imported {made} of {len(rows)}\n" + "\n".join(lines)),
+                                      self.show_status("Copied", kind="info", timeout_ms=3000)))
+        close.clicked.connect(d.reject)
+        again.clicked.connect(d.accept)
+        retry = d.exec() == 1
+        d.deleteLater()
+        if retry:
+            self.run_import(run.get("whose", ""), [{k: r[k] for k in ("link", "name", "songs", "kind") if k in r} for r in left])
+        return d
+
+    def show_activity_log(self):
+        """Help → Activity log…: what was imported and what wasn't, in plain words, with Copy / Save as .txt / Clear."""
+        from PyQt6.QtWidgets import QPlainTextEdit
+        from core import activity_log as _al
+        d = QDialog(self)
+        d.setWindowTitle("Activity log")
+        d.setMinimumSize(640, 420)
+        d.setStyleSheet(f"QDialog {{ background: #282828; }} QLabel {{ color: white; }}"
+                        f" QLabel#sub {{ color: {theme.SUBDUED}; font-size: 12px; }}"
+                        " QPlainTextEdit { background: #1a1a1a; color: #d0d0d0; border: none; border-radius: 6px;"
+                        " font-family: Consolas, Menlo, monospace; font-size: 12px; padding: 6px; }")
+        v = QVBoxLayout(d)
+        v.setContentsMargins(24, 20, 24, 20)
+        h = QLabel("Activity log")
+        h.setStyleSheet("font-size: 20px; font-weight: 800;")
+        v.addWidget(h)
+        sub = QLabel("Imports, in plain words: what came in, what didn't and why. Kept only on this computer.")
+        sub.setObjectName("sub")
+        v.addWidget(sub)
+        box = QPlainTextEdit()
+        box.setReadOnly(True)
+        box.setPlainText(_al.recent_text() or "Nothing yet. Your next import is written here.")
+        v.addWidget(box, 1)
+        row = QHBoxLayout()
+        copy, save, clear, debug, close = (QPushButton(t) for t in ("Copy", "Save as .txt…", "Clear", "Copy debug log", "Close"))
+        copy.setStyleSheet(GREEN_BUTTON)
+        for b in (save, clear, debug, close):
+            b.setStyleSheet(PILL_BUTTON)
+        debug.setToolTip("The technical details to send when something breaks (links shortened, no email addresses)")
+        for b in (copy, save, clear, debug):
+            row.addWidget(b)
+        row.addStretch()
+        row.addWidget(close)
+        v.addLayout(row)
+        copy.clicked.connect(lambda: (QApplication.clipboard().setText(_al.recent_text()),
+                                      self.show_status("Activity log copied", kind="info", timeout_ms=3000)))
+        debug.clicked.connect(self.copy_debug_log)
+
+        def save_as():
+            path, _ = QFileDialog.getSaveFileName(d, "Save the activity log", os.path.join(
+                os.path.expanduser("~"), f"Sevbify activity {time.strftime('%Y-%m-%d %H%M')}.txt"), "Text (*.txt)")
+            if path:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(_al.recent_text() + "\n")
+                self.show_status(f"Saved {os.path.basename(path)}", kind="info", timeout_ms=5000)
+        save.clicked.connect(save_as)
+        clear.clicked.connect(lambda: (_al.clear(), box.setPlainText("Nothing yet. Your next import is written here.")))
+        close.clicked.connect(d.accept)
+        d.exec()
+        d.deleteLater()
+
+    def copy_debug_log(self):
+        """Help → Copy debug log: the same text as Save a problem report…, on the clipboard (no file to open)."""
+        from core import activity_log as _al
+        QApplication.clipboard().setText(_al.report_text())
+        self.show_status("Debug log copied. Paste it wherever you are describing the problem.", kind="info",
+                         timeout_ms=6000)
 
     # --- Your own music servers (Jellyfin, Nextcloud / WebDAV) ------------------------------------------------
     def _server_for_track(self, track):
@@ -4368,11 +4751,12 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.show_status(f"Fixed {len(fixes)} song{'s' if len(fixes) != 1 else ''} in “{pl.name}”.", kind="info",
                          timeout_ms=6000)
 
-    def _create_imported_playlist(self, name, items, cover_url="", truncated=False, origin="link", enrich=True):
+    def _create_imported_playlist(self, name, items, cover_url="", truncated=False, origin="link", enrich=True,
+                                  show=True):
         base, n = name.strip() or "Imported playlist", 2
         name = base
         while self._name_taken(name):
-            name, n = f"{base} {n}", n + 1
+            name, n = f"{base} ({n})", n + 1
         by_key = {s.key: s for s in self.songs}
         songs = []
         for kind, value in items:
@@ -4390,12 +4774,12 @@ class MainWindow(ShowsMixin, QMainWindow):
         pl.generate_cover()
         self._playlists_changed(pl)
         pending = [s for s in pl.songs if getattr(s, "is_remote", False)]
-        self.show_status(f"Imported “{pl.name}”: {len(pl.songs)} songs"
-                         + (f", {len(pl.songs) - len(pending)} from your music" if len(pending) < len(pl.songs) else "")
-                         + (" — Spotify only shares 100 songs per link: copy all songs in Spotify (Ctrl+A, Ctrl+C) "
-                            "and paste them in Import a playlist to get the rest" if truncated else ""),
-                         kind="info", timeout_ms=10000)
-        self.show_playlist(pl)
+        if show:
+            self.show_status(f"Imported “{pl.name}”: {len(pl.songs)} songs"
+                             + (f", {len(pl.songs) - len(pending)} from your music" if len(pending) < len(pl.songs) else "")
+                             + (". It came in short: the site didn't share every song" if truncated else ""),
+                             kind="info", timeout_ms=10000)
+            self.show_playlist(pl)
         if cover_url and self.online_enabled:
             def got_cover(path, playlist=pl):
                 if path and playlist in self.playlists and not playlist.custom_cover:
@@ -4544,6 +4928,10 @@ class MainWindow(ShowsMixin, QMainWindow):
                        "them again.")
         loc.setEnabled(waiting > 0)
         loc.triggered.connect(lambda: self.locate_playlist_songs(playlist))
+        if getattr(playlist, "source_link", ""):
+            again = menu.addAction("↻  Check for new songs")
+            again.setToolTip("Reads the link this playlist was imported from again and adds what is new.")
+            again.triggered.connect(lambda: self.check_for_new_songs(playlist))
         flow = menu.addAction("〰  Sort by energy…")
         flow.setToolTip("Makes a copy of this playlist with the songs arranged by energy (energetic to calm, calm "
                         "to energetic, or mixed). This playlist isn't changed.")

@@ -88,8 +88,29 @@ def test_import_link_makes_a_playlist_in_order_with_cover_and_local_matches(wind
     assert wait_until(qapp, lambda: bool(pl.custom_cover))                    # the playlist's own cover
     assert os.path.dirname(pl.custom_cover) == os.path.join(window.storage.data_dir, "covers")
     assert window.stack.currentWidget() is window.playlist_page and window.open_playlist is pl
+    # The same link again refreshes that playlist (it used to make a numbered copy every time): the link's songs in
+    # the link's order, then anything you added yourself. Nothing of yours is dropped.
+    assert pl.source_link == "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+    mine = window.songs[1]
+    pl.songs.append(mine)
+    del pl.songs[0]                                                           # and a song of the link's went missing
+    seen = []
+    window.show_status = lambda text, *a, **k: seen.append(text)
     window.import_from_link("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")
-    assert wait_until(qapp, lambda: any(p.name == "Road Trip 2" for p in window.playlists))   # never overwrites
+    assert wait_until(qapp, lambda: any("new song" in t for t in seen))
+    assert [p.name for p in window.playlists if p.name.startswith("Road Trip")] == ["Road Trip"]
+    assert [s.title for s in pl.songs][:3] == ["Highway Run", "first", "Those in My Way"] and pl.songs[3] is mine
+    assert any("1 new song added" in t for t in seen)
+
+
+def test_a_name_you_already_have_gets_a_number_in_brackets(window):
+    """Not the playlist count ("Sleep 10"), and not on a re-import of the same link: only for a different playlist
+    that happens to have the same name."""
+    from core.online.models import OnlineTrack
+    window._create_imported_playlist("Sleep", [("track", OnlineTrack(title="A", artist="B"))], show=False)
+    two = window._create_imported_playlist("Sleep", [("track", OnlineTrack(title="C", artist="D"))], show=False)
+    three = window._create_imported_playlist("Sleep", [("track", OnlineTrack(title="E", artist="F"))], show=False)
+    assert (two.name, three.name) == ("Sleep (2)", "Sleep (3)")
 
 
 def test_import_m3u_with_files_and_missing_songs(window, audio_dir, tmp_path):

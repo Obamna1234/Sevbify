@@ -197,6 +197,8 @@ class Playlist:
         self.description = ""                   # Edit details → Description (shown under the name)
         self.pinned = False                     # Pin playlist: kept at the top of Your Library
         self.cover_history = []                 # the last 3 covers before this one ("" = song covers), to go back to
+        self.source_link = ""                   # the link it was imported from ("Check for new songs"); "" otherwise
+        self.kind = ""                          # "" a playlist, or "album" (an album saved from its link)
 
     def add_song(self, song: Song):
         self.songs.append(song)

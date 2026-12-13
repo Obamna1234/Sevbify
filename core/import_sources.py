@@ -160,6 +160,15 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def is_short_link(text):
+    """Is this one of the music sites' short share links (which have to be opened to see where they lead)?"""
+    m = _URL_RE.search(text or "")
+    try:
+        return bool(m) and (urllib.parse.urlparse(m.group(0)).hostname or "").lower() in _SHORT_HOSTS
+    except ValueError:
+        return False
+
+
 def expand_short_link(text, opener=None, hops=4):
     """The phones' Share buttons often give a short link. Follow it (a few steps at most, and only between the
     music sites' own addresses) and return the long link; anything else comes back unchanged."""

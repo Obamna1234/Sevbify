@@ -1,0 +1,68 @@
+"""The PC's import flow: what a link is, a profile import one playlist at a time with reasons, the activity log."""
+from core import import_sources as S
+from core.online.models import OnlineTrack
+
+from test_import import wait_until
+
+
+def _head(name, link, n=2, kind="playlist"):
+    return {"name": name, "cover_url": "", "owner": "", "truncated": False, "kind": kind, "origin": "deezer",
+            "source_link": link, "tracks": [OnlineTrack(title=f"{name} {i}", artist="Someone") for i in range(n)]}
+
+
+def test_a_link_sevbify_cannot_use_is_explained_before_anything_happens(window):
+    assert "doesn't know that link" in window.import_problem("https://example.com/x")
+    assert "signed in" in window.import_problem("https://music.apple.com/profile/someone")
+    assert window.import_problem("") == "Paste a link first."
+    for ok in ("https://www.deezer.com/playlist/1", "https://m.soundcloud.com/someone/sets/a-set",
+               "https://link.deezer.com/s/abc", "sevbify://playlist/abc",
+               "https://open.spotify.com/track/11dFghVXANMlKmJXsNCbNl"):
+        assert window.import_problem(ok) == ""
+
+
+def test_profile_import_goes_one_at_a_time_keeps_reasons_and_logs_them(window, qapp, monkeypatch, tmp_path):
+    from core import activity_log
+    activity_log.start(str(tmp_path / "log"))
+    window.user_data.online_enabled = True
+    seen = []
+
+    def one(net, link, jam="", sleep=None, should_stop=lambda: False, note=None):
+        seen.append(link)
+        if link.endswith("/3"):
+            return {"ok": False, "reason": "The site was too busy (it asked Sevbify to slow down) (4 tries)", "tries": 4}
+        return {"ok": True, "tries": 1, "playlist": _head("List " + link[-1], link, kind="album" if link.endswith("/2") else "playlist")}
+    monkeypatch.setattr(S, "import_one", one)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    summaries = []
+    monkeypatch.setattr(window, "import_summary_dialog", summaries.append)
+    items = [{"link": f"https://www.deezer.com/playlist/{i}", "name": f"Listed {i}", "songs": 2, "kind": "playlist"} for i in (1, 2, 3)]
+    was_open = window.open_playlist
+    run = window.run_import("Mika", items)
+    assert wait_until(qapp, lambda: bool(summaries))
+    assert seen == [it["link"] for it in items]                                       # in order, one at a time
+    assert [(r["state"], r["note"]) for r in run["rows"]] == [
+        ("done", ""), ("done", ""), ("skipped", "The site was too busy (it asked Sevbify to slow down) (4 tries)")]
+    made = {p.name: p for p in window.playlists}
+    assert made["List 1"].source_link == items[0]["link"] and made["List 1"].kind == ""
+    assert made["List 2"].kind == "album"
+    assert window.open_playlist is was_open                                           # the page you were on is left alone
+    text = activity_log.recent_text()
+    assert "finished: 2 of 3 playlists · 1 skipped" in text and "skipped “Listed 3”: The site was too busy" in text
+    assert not window._import_run["running"]
+
+
+def test_a_second_import_waits_for_the_first(window, monkeypatch):
+    window.user_data.online_enabled = True
+    window._import_run = {"running": True, "rows": []}
+    said = []
+    window.show_status = lambda text, *a, **k: said.append(text)
+    assert window.run_import("x", [{"link": "https://www.deezer.com/playlist/1", "name": "A", "songs": 1}]) is None
+    assert said == ["An import is already running."]
+
+
+def test_storage_remembers_the_link_and_album(window):
+    pl = window._add_imported(_head("An Album", "https://www.deezer.com/album/9", kind="album"), show=False)
+    window.save_now()
+    stored = next(p for p in window.user_data.playlists if p.name == "An Album")
+    assert stored.source_link == "https://www.deezer.com/album/9" and stored.kind == "album"
+    assert pl.kind == "album"

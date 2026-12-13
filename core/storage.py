@@ -96,6 +96,8 @@ class StoredPlaylist:
     description: str = ""        # Edit details → Description (up to 300 characters, shown under the name)
     pinned: bool = False         # Pin playlist: kept at the top of Your Library
     cover_history: List[str] = field(default_factory=list)   # the last 3 covers before this one ("" = song covers)
+    source_link: str = ""        # the link it was imported from (for "Check for new songs"); "" otherwise
+    kind: str = ""               # "" a playlist, or "album" (an album saved from its link)
 
 
 @dataclass
@@ -338,6 +340,8 @@ class Storage:
                  **({"origin": p.origin} if getattr(p, "origin", "") else {}),
                  **({"description": p.description[:300]} if getattr(p, "description", "") else {}),
                  **({"pinned": True} if getattr(p, "pinned", False) else {}),
+                 **({"source_link": p.source_link[:500]} if getattr(p, "source_link", "") else {}),
+                 **({"kind": "album"} if getattr(p, "kind", "") == "album" else {}),
                  **({"cover_history": [to_stored_path(c) if c else "" for c in p.cover_history[:3]]}
                     if getattr(p, "cover_history", None) else {})}
                 for p in data.playlists
@@ -571,12 +575,16 @@ class Storage:
             playlists.append(StoredPlaylist(name, tracks, folder if folder in data.folders else "",
                                             num("created"), num("last_played"),
                                             from_stored_path(str(cover)) if cover else "",
-                                            origin if (origin in ("spotify", "apple", "deezer", "jamendo", "soundcloud", "youtube", "file", "link", "liked")
+                                            origin if (origin in ("spotify", "apple", "deezer", "jamendo", "soundcloud", "youtube", "bandcamp", "file", "link", "liked")
                                                       or re.fullmatch(r"server:[0-9a-f]{12}", origin)) else "",
                                             str(item.get("description") or "")[:300] if isinstance(item.get("description"), str) else "",
                                             item.get("pinned") is True,
                                             [from_stored_path(str(c)) if c else "" for c in (item.get("cover_history") or [])[:3]
-                                             if isinstance(c, str)] if isinstance(item.get("cover_history"), list) else []))
+                                             if isinstance(c, str)] if isinstance(item.get("cover_history"), list) else [],
+                                            item["source_link"] if (isinstance(item.get("source_link"), str)
+                                                                    and item["source_link"].startswith("https://")
+                                                                    and len(item["source_link"]) <= 500) else "",
+                                            "album" if item.get("kind") == "album" else ""))
         data.playlists = playlists
         return data
 

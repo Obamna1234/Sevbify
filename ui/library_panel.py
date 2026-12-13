@@ -101,7 +101,7 @@ def origin_colour(origin):
 
 ORIGIN_LABELS = {"spotify": "From a Spotify link", "link": "From Spotify song links", "apple": "From an Apple Music link",
                  "deezer": "From a Deezer link", "soundcloud": "From a SoundCloud link", "jamendo": "From a Jamendo link",
-                 "file": "Imported from a file"}
+                 "youtube": "From a YouTube link", "bandcamp": "From a Bandcamp link", "file": "Imported from a file"}
 
 
 def origin_label(origin):
