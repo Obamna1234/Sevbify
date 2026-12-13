@@ -176,8 +176,48 @@ def _attempts(e):
         # it (seen on Windows: every first try ended at once and the song had to be saved to a file first), the
         # next client is asked instead of retrying the same kind of link.
         return [base] + [{"youtube": {"player_client": [c]}} for c in DESKTOP_FALLBACK_CLIENTS]
-    fast = [{"youtube": {**base["youtube"], "player_client": [c]}} for c in ("android_vr", "tv", "mweb") if c in clients]
+    # "ios" is asked alone too: on a phone where the first three were refused (seen on mobile data: each song then
+    # took 10 to 18 seconds, because the full list below asks five clients one after the other), the one client
+    # that works is found once, remembered (also for the next start), and asked alone from then on.
+    fast = [{"youtube": {**base["youtube"], "player_client": [c]}} for c in FAST_PHONE_CLIENTS if c in clients]
     return fast + [base]
+
+
+FAST_PHONE_CLIENTS = ("android_vr", "tv", "mweb", "ios")
+
+
+def _client_file():
+    return os.path.join(os.path.dirname(_store_path), "youtube_client.json") if _store_path else ""
+
+
+def _load_preferred(e):
+    """Start with the YouTube client that worked last time the app ran (a name, checked against today's list)."""
+    global _preferred_attempt, _preferred_loaded
+    if _preferred_loaded or not _client_file():
+        return
+    _preferred_loaded = True
+    try:
+        with open(_client_file(), encoding="utf-8") as f:
+            name = json.load(f).get("client")
+    except (OSError, ValueError, AttributeError):
+        return
+    names = [_client_name(a) for a in _attempts(e)]
+    if isinstance(name, str) and name in names:
+        _preferred_attempt = names.index(name)
+
+
+def _save_preferred(name):
+    if not _client_file() or private:
+        return
+    try:
+        with open(_client_file() + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"client": name}, f)
+        os.replace(_client_file() + ".tmp", _client_file())
+    except OSError:
+        pass
+
+
+_preferred_loaded = False
 
 
 def url_works(url, headers=None, timeout=8):
@@ -272,6 +312,7 @@ def _extract(e, page):
     if e.yt_dlp is None:
         raise NoFullSong("yt-dlp is not installed")
     attempts = _attempts(e)
+    _load_preferred(e)
     youtube_page = not ("bandcamp.com" in page or "soundcloud.com" in page)
     if not youtube_page:
         attempts = attempts[:1]           # the YouTube player clients mean nothing to Bandcamp / SoundCloud: ask once
@@ -306,6 +347,12 @@ def _extract(e, page):
                 break
             continue
         if youtube_page:
+            if i != _preferred_attempt or last is not None:
+                # Which way in worked, and which of YouTube's clients the link is from (the "c=" in the link): the
+                # debug log then says why songs start quickly or slowly on this connection.
+                made_by = re.search(r"[?&]c=([A-Za-z0-9_]{2,24})", url)
+                _note(f"YouTube link {_client_name(attempts[i])}: ok" + (f" (from {made_by.group(1)})" if made_by else ""))
+                _save_preferred(_client_name(attempts[i]))
             _preferred_attempt = i
         return url, headers, info.get("duration") or 0
     raise last if last else NoFullSong("no playable audio link")

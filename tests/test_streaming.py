@@ -495,3 +495,46 @@ def test_preview_card_restart_queue_full_and_resume(window, qapp, tmp_path):
     window.preview_song(song)
     assert wait_until(qapp, lambda: window._preview_window is not None and window._preview_window is not dlg)
     window._preview_window.close()
+
+
+def test_the_client_that_works_on_this_phone_is_found_once_and_remembered_for_next_time(monkeypatch, tmp_path):
+    """The owner's phone on mobile data: android_vr, tv and mweb were all refused, and every song took 10 to 18
+    seconds because the full list (five clients, one after the other) was asked each time. Now "ios" is asked
+    alone too; the one that works is asked alone from then on, also after the app is started again."""
+    monkeypatch.setattr(streamer, "url_works", lambda url, headers=None, timeout=8: True)
+    monkeypatch.setattr(streamer, "_store_path", str(tmp_path / "song_pages.json"))
+    monkeypatch.setattr(streamer, "_preferred_attempt", 0)
+    monkeypatch.setattr(streamer, "_preferred_loaded", False)
+    notes = []
+    monkeypatch.setattr(streamer, "_note", notes.append)
+
+    class Eng:
+        SONG_EXTRACTORS = ["youtube"]
+        class _QuietLogger: pass
+        def yt_extractor_args(self):
+            return {"youtube": {"player_client": ["default", "tv", "mweb", "ios", "android_vr"]}}
+        calls = []
+
+        class yt_dlp:
+            class YoutubeDL:
+                def __init__(self, opts): self.clients = opts["extractor_args"]["youtube"]["player_client"]
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+                def extract_info(self, page, download=False):
+                    Eng.calls.append(self.clients)
+                    if self.clients != ["ios"]:
+                        raise RuntimeError("The page needs to be reloaded.")
+                    return {"url": "https://cdn/a?expire=1&c=IOS&sig=x", "http_headers": {}, "duration": 99}
+    e = Eng()
+    streamer._extract(e, "https://www.youtube.com/watch?v=x")
+    assert Eng.calls == [["android_vr"], ["tv"], ["mweb"], ["ios"]]
+    assert notes[-1] == "YouTube link ios: ok (from IOS)"
+    Eng.calls.clear()
+    streamer._extract(e, "https://www.youtube.com/watch?v=y")
+    assert Eng.calls == [["ios"]]                                             # one question per song from now on
+    # the app is started again: the same client goes first straight away
+    monkeypatch.setattr(streamer, "_preferred_attempt", 0)
+    monkeypatch.setattr(streamer, "_preferred_loaded", False)
+    Eng.calls.clear()
+    streamer._extract(e, "https://www.youtube.com/watch?v=z")
+    assert Eng.calls == [["ios"]]
