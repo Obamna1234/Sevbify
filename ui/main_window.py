@@ -5037,7 +5037,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         if any(p.folder for p in pls):
             move.addSeparator()
             move.addAction("Take out of folders").triggered.connect(lambda: self.move_playlists_to_folder(pls, ""))
-        merge = menu.addAction("⑂  Merge into one playlist…")
+        merge = menu.addAction("♫  Merge into one playlist…")
         merge.setEnabled(n > 1)
         merge.triggered.connect(lambda: self.merge_playlists(pls))
         menu.addAction("⊖  Delete…").triggered.connect(lambda: self.delete_playlists(pls))
@@ -5055,7 +5055,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         for p in others:
             other.addAction(p.name).triggered.connect(lambda _=False, t=p: self.add_to_playlist(t, list(songs)))
         other.setEnabled(bool(others) and bool(songs))
-        menu.addAction("✂  Remove repeated songs").triggered.connect(lambda: self.remove_repeated_songs(pls))
+        menu.addAction("⊖  Remove repeated songs").triggered.connect(lambda: self.remove_repeated_songs(pls))
         linked = [p for p in pls if getattr(p, "source_link", "")]
         again = menu.addAction("↻  Check for new songs")
         again.setEnabled(bool(linked))
