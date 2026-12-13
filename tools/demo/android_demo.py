@@ -476,13 +476,13 @@ def share():
     home()
     lib_root()
     for _ in range(4):
-        if has("Road Trip"):
+        if has("Neon Nights"):
             break
         swipe_up()
-    ui.tap("Road Trip", tries=2)
-    time.sleep(1.5)
-    if ui.tap("Golden Hour Drive", tries=2):
-        time.sleep(3)
+    if ui.tap("Neon Nights", tries=2):
+        time.sleep(1.5)
+        ui.tap("Play", tries=3)
+        time.sleep(5)
         ui.open_now_playing()
         time.sleep(2)
         if ui.tap("Share", tries=3):

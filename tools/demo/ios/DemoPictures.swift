@@ -145,20 +145,52 @@ final class DemoPictures: XCTestCase {
         }
     }
 
-    func importLink(_ link: String, picture: String? = nil) {
+    /// Create → Import → one of Profile / Playlist / Album / Song link / Files. The row reads "Playlist, Spotify · …"
+    /// (or just "Playlist", the same as the new-playlist row above it), so the last match is the Import one.
+    @discardableResult
+    func openImport(_ title: String) -> Bool {
         tab("Your Library")
         toRoot()
-        guard tap("Create") else { return }
-        guard tapMenu("Import a playlist") else { return }
-        let field = app.textFields.firstMatch
-        guard field.waitForExistence(timeout: 5) else { note("!! no link field"); return }
-        field.press()
-        field.typeText(link + "\n")                        // Return puts the keyboard away
+        guard tap("Create") else { return false }
         Thread.sleep(forTimeInterval: 1)
+        let q = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + ","))
+        for i in stride(from: min(q.count, 12) - 1, through: 0, by: -1) {
+            let el = q.element(boundBy: i)
+            if el.exists && !el.frame.isEmpty { el.press(); note("menu import '\(title)'"); Thread.sleep(forTimeInterval: 1); return true }
+        }
+        note("!! no Import choice '\(title)'")
+        return false
+    }
+
+    /// Types a link into the open import screen and presses its main button (Find / Find playlists / Import).
+    @discardableResult
+    func typeLink(_ link: String) -> Bool {
+        let field = app.textFields.firstMatch
+        guard field.waitForExistence(timeout: 5) else { note("!! no link field"); return false }
+        field.press()
+        field.typeText(link + "\n")                       // Return puts the keyboard away
+        Thread.sleep(forTimeInterval: 1)
+        return true
+    }
+
+    @discardableResult
+    func pressFirst(_ titles: [String]) -> Bool {
+        for t in titles {
+            let b = app.buttons[t]
+            if b.exists && b.isHittable { b.press(); note("tap '\(t)'"); return true }
+        }
+        note("!! none of \(titles)")
+        return false
+    }
+
+    func importLink(_ link: String, picture: String? = nil) {
+        guard openImport("Playlist"), typeLink(link) else { return }
         if let p = picture { snap(p) }
-        let b = app.buttons["Import"]
-        for _ in 0..<4 where !(b.exists && b.isHittable) { app.swipeUp(); Thread.sleep(forTimeInterval: 0.5) }
-        if b.exists && b.isHittable { b.press(); note("tap 'Import'") } else { note("!! no Import button") }
+        guard pressFirst(["Find", "Import"]) else { return }
+        if find("Found", timeout: 12) != nil {              // a plain link shows what it is first
+            if let p = picture { snap(p + "_found") }
+            pressFirst(["Import"])
+        }
         Thread.sleep(forTimeInterval: 5)
     }
 
@@ -234,6 +266,47 @@ final class DemoPictures: XCTestCase {
         step("import") {
             importLink("https://www.deezer.com/playlist/1234567", picture: "import_a")
             snap("import_b", wait: 4)
+        }
+
+        step("import profile") {
+            guard openImport("Profile") else { return }
+            snap("import_profile_a")
+            guard typeLink("https://www.deezer.com/profile/4242") else { return }
+            pressFirst(["Find playlists"])
+            if find("Found", timeout: 15) != nil { snap("import_profile_found") }
+            let go = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Import ")).firstMatch
+            if go.waitForExistence(timeout: 15) {
+                snap("import_profile_choose")
+                go.press(); note("tap '\(go.label)'")
+                Thread.sleep(forTimeInterval: 2)
+                snap("import_profile_bar")
+                let bar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Importing ")).firstMatch
+                if bar.exists && bar.isHittable { bar.press(); Thread.sleep(forTimeInterval: 1) }
+                for l in ["Cancel import", "Done"] where find(l, timeout: 1) != nil { snap("import_profile_progress"); break }
+                if find("Done", timeout: 40) != nil { snap("import_profile_summary"); tap("Done") }
+            } else { note("!! no playlists to choose") }
+        }
+
+        step("import other kinds") {
+            for (t, name) in [("Album", "import_album"), ("Song link", "import_song"), ("Files", "import_files")] {
+                if openImport(t) { snap(name) }
+            }
+            if openImport("Song link"), typeLink("not a link") {
+                pressFirst(["Find"])
+                snap("import_bad_link", wait: 2)
+            }
+        }
+
+        step("share") {
+            tab("Your Library")
+            toRoot()
+            for _ in 0..<3 where find("Neon Nights", timeout: 1) == nil { app.swipeUp() }
+            guard tap("Neon Nights") else { return }
+            tap("Play")
+            Thread.sleep(forTimeInterval: 4)
+            openNowPlaying()
+            if tap("Share") { snap("share_sheet", wait: 2); app.swipeDown(velocity: .fast) }
+            closeNowPlaying()
         }
 
         step("origins") {
