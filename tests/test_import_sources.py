@@ -378,7 +378,8 @@ def test_an_imported_soundcloud_song_plays_from_its_own_page_only_after_the_impo
 def test_private_session_keeps_no_playlist_names_and_copies_hide_the_home_folder(tmp_path, monkeypatch):
     from core import activity_log
     activity_log.start(str(tmp_path / "log"))
-    monkeypatch.setenv("HOME", "/home/somebody")
+    import os
+    monkeypatch.setattr(os.path, "expanduser", lambda p: "/home/somebody" if p == "~" else p)   # the same on every system
     activity_log.set_private(True)
     activity_log.log("import", "playlist “My secret mix” · 8 songs")
     activity_log.set_private(False)
