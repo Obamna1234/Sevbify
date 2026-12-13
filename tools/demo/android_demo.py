@@ -471,6 +471,32 @@ def settings_pages():
     home()
 
 
+def pick_playlists():
+    """Your Library's pencil: tick two playlists, the bar, More, and the delete question (answered Cancel)."""
+    home()
+    lib_root()
+    if not ui.tap("Choose playlists", tries=3):
+        return
+    shot("pick_a", 2)
+    for name in ("Focus Flow", "Chill Evenings"):
+        for _ in range(3):
+            if has(name):
+                break
+            swipe_up()
+        ui.tap(name, tries=2)
+    shot("pick_b", 2)
+    if ui.tap("More", tries=2):
+        shot("pick_more", 3)
+        ui.back()
+    if ui.tap("Add to folder", tries=2):
+        shot("pick_folder", 3)
+        ui.back()
+    if ui.tap("Delete", tries=2):
+        shot("pick_delete", 3)
+        ui.tap("Cancel", tries=2)
+    ui.tap("Stop choosing", tries=2)
+
+
 def share():
     """Share a song: the card, which link, Copy link, the phone's own apps, More."""
     home()
@@ -515,6 +541,7 @@ def main():
     step("bad link", bad_link)
     step("settings pages", settings_pages)
     step("share", share)
+    step("pick", pick_playlists)
     ui.note("done")
 
 

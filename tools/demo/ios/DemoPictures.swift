@@ -361,6 +361,18 @@ final class DemoPictures: XCTestCase {
             closeNowPlaying()
         }
 
+        step("pick playlists") {
+            tab("Your Library")
+            toRoot()
+            snap("library_white_tab")
+            guard tap("Choose playlists") else { return }
+            for name in ["Focus Flow", "Chill Evenings"] { tap(name) }
+            snap("pick_b")
+            if tap("More") { snap("pick_more", wait: 2); tap("Cancel") }
+            if tap("Delete") { snap("pick_delete", wait: 2); tap("Cancel") }
+            tap("Stop choosing")
+        }
+
         step("origins") {
             settings()
             tap("Content and display")
