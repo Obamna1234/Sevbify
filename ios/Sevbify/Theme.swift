@@ -11,6 +11,12 @@ enum C {
     static let dim = Color(white: 0.70)
 }
 
+/// Is this row the song that is playing? (See TrackRow.)
+func isPlayingRow(_ current: Track?, _ context: [Track], _ row: Track) -> Bool {
+    guard let cur = current, !context.isEmpty, cur.matchKey == row.matchKey else { return false }
+    return cur.uid == row.uid || !context.contains(where: { $0.uid == row.uid })
+}
+
 /// Where a list or page goes when tapped.
 enum Route: Hashable {
     case playlist(String)
@@ -22,6 +28,8 @@ enum Route: Hashable {
     case radio(String, [Track])
     case settings
     case importLink
+    case importKind(String)        // profile / playlist / album / song / files
+    case importProgress            // a profile import: progress, then the summary
     case downloads
     case podcasts
     case show(ShowRef)
@@ -155,7 +163,9 @@ struct TrackRow: View {
     @State private var menu = false
 
     var body: some View {
-        let playing = player.current?.matchKey == track.matchKey && !player.context.isEmpty
+        // The row that is playing: this very entry. A second copy of the song in the same list (the same title from
+        // another album, or the song added twice) is not lit; a copy in another list is, like Spotify.
+        let playing = isPlayingRow(player.current, player.context, track)
         HStack(spacing: 12) {
             if showCover { Cover(url: track.art, size: 48) }
             VStack(alignment: .leading, spacing: 3) {

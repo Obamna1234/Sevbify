@@ -213,7 +213,7 @@ struct ProfileMenu: View {
 
 extension View {
     func withMiniPlayer() -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { EnergySortBar(); WelcomeCard(); MiniPlayer() } }
+        safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { EnergySortBar(); WelcomeCard(); ImportBar(); MiniPlayer() } }
     }
 
     func destinations() -> some View {
@@ -230,6 +230,8 @@ extension View {
                                                               tracks: tracks, source: title, kind: "Radio")
                 case .settings: SettingsView()
                 case .importLink: ImportView()
+                case .importKind(let kind): ImportView(kind: kind)
+                case .importProgress: ImportProgressView()
                 case .downloads: DownloadsPage()
                 case .podcasts: PodcastsPage()
                 case .show(let s): ShowPage(show: s)

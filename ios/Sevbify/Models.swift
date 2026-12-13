@@ -125,10 +125,12 @@ struct Playlist: Codable, Identifiable, Hashable {
     var folder = ""                 // kept from a profile made on another device (Your Library folders)
     var description = ""            // Edit description (shown under the name)
     var coverHistory: [String] = [] // the last 3 covers before this one ("" = automatic), to go back to
+    var kind = ""                   // "" a playlist, or "album" (an album saved from its link, like Spotify's Albums)
+    var sourceLink = ""             // the link it was imported from (for "Check for new songs"); "" otherwise
 
     init(name: String, tracks: [Track] = []) { self.name = name; self.tracks = tracks }
 
-    enum CodingKeys: String, CodingKey { case id, name, tracks, coverUrl, created, lastPlayed, pinned, origin, folder, description, coverHistory }
+    enum CodingKeys: String, CodingKey { case id, name, tracks, coverUrl, created, lastPlayed, pinned, origin, folder, description, coverHistory, kind, sourceLink }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
@@ -141,6 +143,9 @@ struct Playlist: Codable, Identifiable, Hashable {
         origin = (try? c.decode(String.self, forKey: .origin)) ?? ""
         folder = (try? c.decode(String.self, forKey: .folder)) ?? ""
         description = String(((try? c.decode(String.self, forKey: .description)) ?? "").prefix(300))
+        kind = ((try? c.decode(String.self, forKey: .kind)) ?? "") == "album" ? "album" : ""
+        let from = (try? c.decode(String.self, forKey: .sourceLink)) ?? ""
+        sourceLink = from.hasPrefix("https://") && from.count <= 500 ? from : ""
         coverHistory = Array(((try? c.decode([String].self, forKey: .coverHistory)) ?? [])
             .filter { $0.isEmpty || $0.hasPrefix("https://") || $0.hasPrefix("cover:") || $0.hasPrefix("file:") }.prefix(3))
     }

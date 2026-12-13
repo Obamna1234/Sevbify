@@ -140,11 +140,12 @@ final class Library: ObservableObject {
     @discardableResult
     func newPlaylist(_ name: String? = nil, tracks: [Track] = [], origin: String = "") -> Playlist {
         var n = playlists.count + 1
+        var copy = 1                    // a name you already have: "Sleep (2)", "Sleep (3)" (not the playlist count)
         let wanted = name?.trimmingCharacters(in: .whitespaces) ?? ""
         var base = wanted.isEmpty ? "My Playlist #\(n)" : wanted
         while playlists.contains(where: { $0.name.lowercased() == base.lowercased() }) {
-            n += 1
-            base = wanted.isEmpty ? "My Playlist #\(n)" : "\(wanted) \(n)"
+            n += 1; copy += 1
+            base = wanted.isEmpty ? "My Playlist #\(n)" : "\(wanted) (\(copy))"
         }
         var pl = Playlist(name: base, tracks: tracks.map { $0.fresh() })
         pl.origin = origin
@@ -171,6 +172,36 @@ final class Library: ObservableObject {
 
     func index(of id: String) -> Int? { playlists.firstIndex { $0.id == id } }
     func playlist(_ id: String) -> Playlist? { playlists.first { $0.id == id } }
+
+    /// A playlist or album read from a link (the bridge's import_take / import_one). Importing the same link again
+    /// refreshes the one you have instead of making "Sleep (2)": the link's songs in the link's order, then any
+    /// songs you added yourself. Nothing of yours is ever dropped.
+    @discardableResult
+    func addImported(_ o: [String: Any]) -> Playlist {
+        let tracks = (o["tracks"] as? [[String: Any]] ?? []).map(Track.init(dict:))
+        let raw = o["source_link"] as? String ?? ""
+        let link = raw.hasPrefix("https://") && raw.count <= 500 ? raw : ""
+        let origin = (o["origin"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "link"
+        let name = String((o["name"] as? String ?? "").trimmingCharacters(in: .whitespaces).prefix(200))
+        let cover = o["cover_url"] as? String ?? ""
+        let kind = (o["kind"] as? String) == "album" ? "album" : ""
+        let same = playlists.first(where: { !link.isEmpty && $0.sourceLink == link })
+            ?? playlists.first(where: { $0.sourceLink.isEmpty && $0.origin == origin && $0.name == name && !name.isEmpty })
+        let id: String
+        if let same {
+            let keys = Set(tracks.map(\.matchKey))
+            let mine = same.tracks.filter { !keys.contains($0.matchKey) }
+            id = same.id
+            update(id) { $0.tracks = tracks.map { $0.fresh() } + mine }
+        } else {
+            id = newPlaylist(name.isEmpty ? "Imported playlist" : name, tracks: tracks, origin: origin).id
+        }
+        update(id) {
+            if $0.coverUrl.isEmpty, cover.hasPrefix("https://") { $0.coverUrl = cover }
+            $0.origin = origin; $0.kind = kind; $0.sourceLink = link
+        }
+        return playlists.first(where: { $0.id == id }) ?? Playlist(name: name)
+    }
 
     func update(_ id: String, _ change: (inout Playlist) -> Void) {
         guard let i = index(of: id) else { return }
