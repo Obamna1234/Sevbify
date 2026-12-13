@@ -147,11 +147,23 @@ final class DemoPictures: XCTestCase {
 
     /// Create → Import → one of Profile / Playlist / Album / Song link / Files. The row reads "Playlist, Spotify · …"
     /// (or just "Playlist", the same as the new-playlist row above it), so the last match is the Import one.
+    /// An import page is showing: every kind has "Looking for something else?", and Files has "Choose a file".
+    func onImportPage(_ wait: Double) -> Bool {
+        if app.staticTexts["Looking for something else?"].waitForExistence(timeout: wait) { return true }
+        return app.buttons["Choose a file"].exists
+    }
+
     @discardableResult
     func openImport(_ title: String) -> Bool {
-        tab("Your Library")
-        toRoot()
-        guard tap("Create") else { return false }
+        var open = false
+        for _ in 0..<3 where !open {                       // a page that is still sliding in can swallow the first try
+            tab("Your Library")
+            toRoot()
+            if app.alerts.firstMatch.exists { note("alert: \(app.alerts.firstMatch.label)"); app.alerts.firstMatch.buttons.firstMatch.tap() }
+            open = tap("Create", timeout: 4)
+            if !open { Thread.sleep(forTimeInterval: 2) }
+        }
+        guard open else { return false }
         Thread.sleep(forTimeInterval: 1)
         // Some rows are only known by their icon's name (Profile and Files had no matching label on the simulator)
         let icon = ["Profile": "person.crop.circle", "Playlist": "music.note.list", "Album": "square.stack",
@@ -168,7 +180,7 @@ final class DemoPictures: XCTestCase {
                 if el.exists && !el.frame.isEmpty {
                     app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: el.frame.midX, dy: el.frame.midY)).tap()
                 }
-                if app.staticTexts["Looking for something else?"].waitForExistence(timeout: 3) {
+                if onImportPage(3) {
                     note("menu import '\(title)'"); return true
                 }
             }
@@ -182,7 +194,7 @@ final class DemoPictures: XCTestCase {
             if let alb = wide.first(where: { $0.identifier == "square.stack" || $0.label.hasPrefix("Album") }) {
                 app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: alb.frame.midX, dy: alb.frame.midY)).tap()
             }
-            if app.staticTexts["Looking for something else?"].waitForExistence(timeout: 4), tap(row) {
+            if onImportPage(4), tap(row) {
                 Thread.sleep(forTimeInterval: 1); note("import '\(title)' via the other page"); return true
             }
         }
@@ -190,9 +202,9 @@ final class DemoPictures: XCTestCase {
         if !q.firstMatch.exists { tap("Create"); Thread.sleep(forTimeInterval: 1.5) }
         note("frames of '\(title)': " + (0..<min(q.count, 6)).map { "\(q.element(boundBy: $0).frame)" }.joined(separator: " "))
         if tapMenu(title, timeout: 3) || q.firstMatch.exists {
-            if app.staticTexts["Looking for something else?"].waitForExistence(timeout: 4) { note("menu import '\(title)' (second way)"); return true }
+            if onImportPage(4) { note("menu import '\(title)' (second way)"); return true }
             let last = q.element(boundBy: max(q.count - 1, 0))
-            if last.exists { last.press(); if app.staticTexts["Looking for something else?"].waitForExistence(timeout: 4) { return true } }
+            if last.exists { last.press(); if onImportPage(4) { return true } }
         }
         note("!! no Import choice '\(title)'")
         return false
