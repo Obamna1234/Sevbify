@@ -173,7 +173,19 @@ final class DemoPictures: XCTestCase {
                 }
             }
         }
-        // Second way: open the menu again and press the row itself
+        // The menu rows for Profile and Files aren't found on the simulator (what they are called is noted here):
+        // go through another import page's "Looking for something else?" row instead.
+        let wide = app.buttons.allElementsBoundByIndex.prefix(40).filter { $0.exists && $0.frame.width > 150 && $0.frame.height < 80 }
+        note("menu rows: " + wide.map { "[\($0.label)|\($0.identifier)]" }.joined(separator: " "))
+        let other = ["Profile": "Import a whole profile", "Files": "Import a file"]
+        if let row = other[title] {
+            if let alb = wide.first(where: { $0.identifier == "square.stack" || $0.label.hasPrefix("Album") }) {
+                app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: alb.frame.midX, dy: alb.frame.midY)).tap()
+            }
+            if app.staticTexts["Looking for something else?"].waitForExistence(timeout: 4), tap(row) {
+                Thread.sleep(forTimeInterval: 1); note("import '\(title)' via the other page"); return true
+            }
+        }
         if app.staticTexts["Looking for something else?"].exists { toRoot() }
         if !q.firstMatch.exists { tap("Create"); Thread.sleep(forTimeInterval: 1.5) }
         note("frames of '\(title)': " + (0..<min(q.count, 6)).map { "\(q.element(boundBy: $0).frame)" }.joined(separator: " "))
