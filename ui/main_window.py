@@ -471,6 +471,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.library_panel.open_playlist.connect(self.show_playlist)
         self.library_panel.play_playlist.connect(self.play_playlist)
         self.library_panel.playlist_menu.connect(self._playlist_context_menu)
+        self.library_panel.playlists_menu.connect(lambda pls, pos: self.build_playlists_menu(pls).exec(pos))
         self.library_panel.songs_dropped.connect(lambda pl, songs: self.add_to_playlist(pl, songs))
         self.library_panel.files_dropped.connect(lambda pl, paths: self.add_files_to_playlist(pl, paths))
         self.library_panel.new_from_files.connect(self.playlists_from_dropped)
@@ -4980,6 +4981,138 @@ class MainWindow(ShowsMixin, QMainWindow):
 
     def _playlist_context_menu(self, playlist, global_pos):
         self.build_playlist_menu(playlist).exec(global_pos)
+
+    # --- several playlists at once (Ctrl-click / Shift-click in Your Library, then right-click) ---------
+    def _still_here(self, playlists):
+        """The chosen playlists that are still in the library (one may have been deleted meanwhile)."""
+        return [p for p in playlists if any(p is q for q in self.playlists) and getattr(p, "origin", "") != "liked"]
+
+    @staticmethod
+    def _songs_once(playlists):
+        seen, out = set(), []
+        for p in playlists:
+            for s in p.songs:
+                if s.key not in seen:
+                    seen.add(s.key)
+                    out.append(s)
+        return out
+
+    def build_playlists_menu(self, playlists):
+        """What can be done with several playlists: the same choices as the phones' bar."""
+        pls = self._still_here(playlists)
+        n = len(pls)
+        menu = self._new_menu()
+        head = menu.addAction(f"{n} playlists")
+        head.setEnabled(False)
+        menu.addSeparator()
+        songs = self._songs_once(pls)
+        pending = [x for x in songs if getattr(x, "is_remote", False)]
+        dl = menu.addAction(f"⬇  Download {len(pending)} song{'s' if len(pending) != 1 else ''}" if pending else "⬇  Downloaded")
+        dl.setEnabled(bool(pending))
+        dl.triggered.connect(lambda: self.download_with_choice(pending, f"{n} playlists"))
+        move = menu.addMenu("📁  Add to folder")
+        move.setStyleSheet(MENU_STYLE)
+
+        def new_folder():
+            name = self.create_folder()
+            if name:
+                self.move_playlists_to_folder(pls, name)
+        move.addAction("＋  Create folder").triggered.connect(new_folder)
+        for f in self.user_data.folders:
+            move.addAction(f).triggered.connect(lambda _=False, name=f: self.move_playlists_to_folder(pls, name))
+        if any(p.folder for p in pls):
+            move.addSeparator()
+            move.addAction("Take out of folders").triggered.connect(lambda: self.move_playlists_to_folder(pls, ""))
+        merge = menu.addAction("⑂  Merge into one playlist…")
+        merge.setEnabled(n > 1)
+        merge.triggered.connect(lambda: self.merge_playlists(pls))
+        menu.addAction("⊖  Delete…").triggered.connect(lambda: self.delete_playlists(pls))
+        menu.addSeparator()
+        play = menu.addAction("▶  Play together")
+        play.setEnabled(bool(songs))
+        play.triggered.connect(lambda: self.play_song(songs[0], queue=songs, source=f"{n} playlists"))
+        queue = menu.addAction("≡  Add to queue")
+        queue.setEnabled(bool(songs))
+        queue.triggered.connect(lambda: [self.add_to_queue(x) for x in songs])
+        other = menu.addMenu("＋  Add to another playlist")
+        other.setStyleSheet(MENU_STYLE)
+        others = [p for p in self.playlists if not any(p is q for q in pls) and getattr(p, "kind", "") != "album"]
+        for p in others:
+            other.addAction(p.name).triggered.connect(lambda _=False, t=p: self.add_to_playlist(t, list(songs)))
+        other.setEnabled(bool(others) and bool(songs))
+        menu.addAction("✂  Remove repeated songs").triggered.connect(lambda: self.remove_repeated_songs(pls))
+        linked = [p for p in pls if getattr(p, "source_link", "")]
+        again = menu.addAction("↻  Check for new songs")
+        again.setEnabled(bool(linked))
+        again.triggered.connect(lambda: [self.check_for_new_songs(p) for p in self._still_here(linked)])
+        all_pinned = bool(pls) and all(getattr(p, "pinned", False) for p in pls)
+        menu.addAction("📌  Unpin" if all_pinned else "📌  Pin to the top").triggered.connect(
+            lambda: [self.pin_playlist(p, not all_pinned) for p in self._still_here(pls)])
+        return menu
+
+    def move_playlists_to_folder(self, playlists, folder):
+        pls = self._still_here(playlists)
+        for p in pls:
+            self.move_to_folder(p, folder)
+        self.library_panel.clear_picked()
+        self.show_status(f"{len(pls)} playlists moved to “{folder}”" if folder else f"{len(pls)} playlists taken out of their folders",
+                         kind="info", timeout_ms=5000)
+
+    def merge_playlists(self, playlists, name=None):
+        """A new playlist with every song of the chosen ones, each song once. The chosen playlists stay as they are."""
+        pls = self._still_here(playlists)
+        if len(pls) < 2:
+            return None
+        if name is None:
+            start = f"{pls[0].name} + {pls[1].name}" if len(pls) == 2 else f"{pls[0].name} + {len(pls) - 1} more"
+            name, ok = QInputDialog.getText(self, "Merge into one playlist", "Name the merged playlist:", text=start[:80])
+            if not ok:
+                return None
+        name = (name or "").strip() or "Merged playlist"
+        base, k = name, 1
+        while self._name_taken(name):
+            k += 1
+            name = f"{base} ({k})"
+        made = self.create_playlist(name, self._songs_once(pls))
+        if made is not None:
+            self.library_panel.clear_picked()
+            self.show_status(f"Made “{made.name}” with {len(made.songs)} songs. The {len(pls)} playlists are still there.",
+                             kind="info", timeout_ms=8000)
+        return made
+
+    def delete_playlists(self, playlists, ask=True):
+        from . import dialogs
+        pls = self._still_here(playlists)
+        if not pls:
+            return 0
+        names = ", ".join(f"<b>{_html.escape(p.name)}</b>" for p in pls[:3]) + (f" and {len(pls) - 3} more" if len(pls) > 3 else "")
+        if ask and not dialogs.confirm(self, f"Delete {len(pls)} playlists?" if len(pls) > 1 else "Delete from Your Library?",
+                                       f"{names} will leave <b>Your Library</b>. Your music files stay where they are, and the "
+                                       "songs stay in your other playlists."):
+            return 0
+        gone = 0
+        for p in self._still_here(pls):
+            self.delete_playlist(p)
+            gone += 1
+        self.library_panel.clear_picked()
+        self.show_status(f"{gone} playlist{'s' if gone != 1 else ''} deleted", kind="info", timeout_ms=5000)
+        return gone
+
+    def remove_repeated_songs(self, playlists):
+        removed = 0
+        for p in self._still_here(playlists):
+            seen, keep = set(), []
+            for s in p.songs:
+                if s.key not in seen:
+                    seen.add(s.key)
+                    keep.append(s)
+            if len(keep) != len(p.songs):
+                removed += len(p.songs) - len(keep)
+                p.songs[:] = keep
+                self._playlists_changed(p)
+        self.show_status("No repeated songs in those playlists" if not removed else
+                         f"{removed} repeated song{'s' if removed != 1 else ''} removed", kind="info", timeout_ms=6000)
+        return removed
 
     def _add_folder_submenu(self, menu, playlist):
         """"Move to folder ▸" like Spotify: a Find a folder box, + Create folder, then your folders."""

@@ -136,12 +136,13 @@ class LibraryRow(QFrame):
     clicked = pyqtSignal()
     double_clicked = pyqtSignal()
     context_requested = pyqtSignal(object)
+    modifier_clicked = pyqtSignal(str)        # "ctrl" / "shift": choosing several playlists
     songs_dropped = pyqtSignal(list)          # songs dragged from a song list onto this playlist
     files_dropped = pyqtSignal(list)          # files / folders dragged from Explorer onto this playlist
     accepts_drops = False
 
     def __init__(self, pixmap, title, subtitle, active=False, playing=False, mode="list", indent=0, tile=160,
-                 trailing="", sub_colour=None):
+                 trailing="", sub_colour=None, picked=False):
         super().__init__()
         self.setObjectName("libRow")
         self.mode = mode
@@ -150,6 +151,9 @@ class LibraryRow(QFrame):
         self.setToolTip(f"{title}\n{subtitle}" if mode == "collapsed" else "")
         self._base = (f"#libRow {{ background: {theme.HOVER if active else 'transparent'}; border-radius: 6px; }}"
                       f" #libRow:hover {{ background: {theme.SELECTED if active else theme.ELEVATED}; }}")
+        if picked:                              # one of several chosen playlists (Ctrl-click / Shift-click)
+            self._base = ("#libRow { background: #1f3a29; border-radius: 6px; border: 1px solid #1ed760; }"
+                          " #libRow:hover { background: #26462f; }")
         self.setStyleSheet(self._base)
         title_style = (f"color: {theme.GREEN if playing else theme.TEXT}; font-size: {14 if mode == 'compact' else 15}px;"
                        f" font-weight: 500; background: transparent;")
@@ -229,8 +233,13 @@ class LibraryRow(QFrame):
     # row, and touching a deleted row would raise "wrapped C/C++ object ... has been deleted".
     def mouseReleaseEvent(self, e):
         left = e.button() == Qt.MouseButton.LeftButton
+        mods = e.modifiers()
         super().mouseReleaseEvent(e)
-        if left:
+        if left and mods & Qt.KeyboardModifier.ControlModifier:
+            self.modifier_clicked.emit("ctrl")
+        elif left and mods & Qt.KeyboardModifier.ShiftModifier:
+            self.modifier_clicked.emit("shift")
+        elif left:
             self.clicked.emit()
 
     def mouseDoubleClickEvent(self, e):
@@ -286,6 +295,7 @@ class LibraryPanel(QFrame):
     open_playlist = pyqtSignal(object)
     play_playlist = pyqtSignal(object)
     playlist_menu = pyqtSignal(object, object)       # playlist, global pos
+    playlists_menu = pyqtSignal(list, object)        # several chosen playlists (Ctrl/Shift-click), global pos
     folder_menu = pyqtSignal(str, object)            # folder name, global pos
     songs_dropped = pyqtSignal(object, list)         # playlist, songs
     files_dropped = pyqtSignal(object, list)         # playlist, file paths
@@ -309,6 +319,8 @@ class LibraryPanel(QFrame):
         self.setAcceptDrops(True)         # drop a folder from File Explorer here: a playlist made from it
         self.show_origin = False          # Settings: coloured border = where each playlist came from
         self._open_folders = set()
+        self._picked = []                # playlists chosen with Ctrl-click / Shift-click (right-click acts on all)
+        self._pick_anchor = None
         self._grid_columns = 0
         v = QVBoxLayout(self)
         v.setContentsMargins(8, 12, 8, 8)
@@ -630,7 +642,52 @@ class LibraryPanel(QFrame):
         self._state.update(playlists=list(playlists), n_songs=n_songs, n_saved=n_saved,
                            playing_source=playing_source, albums=list(albums or []), artists=list(artists or []),
                            folders=list(folders or []), shows=list(shows or []))
+        self._picked = [p for p in self._picked if any(p is q for q in self._state["playlists"])]
         self._rebuild(background=True)
+
+    # --- choosing several playlists -------------------------------------------------------------------
+    def picked_playlists(self):
+        return list(self._picked)
+
+    def clear_picked(self):
+        if self._picked:
+            self._picked, self._pick_anchor = [], None
+            self._rebuild()
+
+    @staticmethod
+    def can_pick(pl):
+        return getattr(pl, "origin", "") != "liked"
+
+    def _pick(self, pl, how):
+        """Ctrl-click adds or removes one playlist; Shift-click takes every playlist from the last one clicked to this."""
+        if not self.can_pick(pl):
+            return
+        is_in = any(pl is p for p in self._picked)
+        shown = [e["obj"] for e in self.entries() if e["kind"] == "playlist" and self.can_pick(e["obj"])]
+        anchor = self._pick_anchor
+        if how == "shift" and anchor is not None and any(anchor is p for p in shown) and any(pl is p for p in shown):
+            a, b = sorted((next(i for i, p in enumerate(shown) if p is anchor), next(i for i, p in enumerate(shown) if p is pl)))
+            for p in shown[a:b + 1]:
+                if not any(p is q for q in self._picked):
+                    self._picked.append(p)
+        elif is_in:
+            self._picked = [p for p in self._picked if p is not pl]
+        else:
+            self._picked.append(pl)
+            self._pick_anchor = pl
+        self._rebuild()
+
+    def _open_or_unpick(self, pl):
+        self._picked, self._pick_anchor = [], pl      # a plain click is one playlist again
+        self.open_playlist.emit(pl)
+
+    def _row_menu(self, pl, pos):
+        if len(self._picked) > 1 and any(pl is p for p in self._picked):
+            self.playlists_menu.emit(list(self._picked), pos)
+        else:
+            if self._picked:
+                self.clear_picked()
+            self.playlist_menu.emit(pl, pos)
 
     def set_show_origin(self, on):
         if bool(on) != self.show_origin:
@@ -813,7 +870,8 @@ class LibraryPanel(QFrame):
             subtitle = "Album" + (f" • {artist}" if artist else "")
         row = LibraryRow(self._pixmap(e, size), e["title"], subtitle, active=self._is_active(e),
                          playing=self._is_playing(e), mode=mode, indent=e.get("indent", 0), tile=tile,
-                         trailing=trailing, sub_colour=sub_colour)
+                         trailing=trailing, sub_colour=sub_colour,
+                         picked=e["kind"] == "playlist" and any(e["obj"] is p for p in self._picked))
         kind, obj = e["kind"], e["obj"]
         if kind == "songs":
             row.clicked.connect(self.open_all_songs.emit)
@@ -823,9 +881,10 @@ class LibraryPanel(QFrame):
             row.clicked.connect(lambda f=obj: self.toggle_folder(f))
             row.context_requested.connect(lambda pos, f=obj: self.folder_menu.emit(f, pos))
         elif kind == "playlist":
-            row.clicked.connect(lambda p=obj: self.open_playlist.emit(p))
+            row.clicked.connect(lambda p=obj: self._open_or_unpick(p))
+            row.modifier_clicked.connect(lambda how, p=obj: self._pick(p, how))
             row.double_clicked.connect(lambda p=obj: self.play_playlist.emit(p))
-            row.context_requested.connect(lambda pos, p=obj: self.playlist_menu.emit(p, pos))
+            row.context_requested.connect(lambda pos, p=obj: self._row_menu(p, pos))
             row.enable_drops()
             row.songs_dropped.connect(lambda songs, p=obj: self.songs_dropped.emit(p, songs))
             row.files_dropped.connect(lambda paths, p=obj: self.files_dropped.emit(p, paths))
@@ -855,7 +914,7 @@ class LibraryPanel(QFrame):
     def _signature(self, items, mode):
         """What the list looks like; refreshing with the same signature changes nothing on screen."""
         out = [mode, self.chip, self.sort, repr(self._state.get("active")), self._state.get("playing_source"),
-               self.show_origin]
+               self.show_origin, tuple(id(p) for p in self._picked)]
         for e in items:
             obj = e.get("obj")
             extra = ""
