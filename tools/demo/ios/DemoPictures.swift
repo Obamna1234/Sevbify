@@ -333,6 +333,7 @@ final class DemoPictures: XCTestCase {
         step("pick playlists") {
             tab("Your Library")
             toRoot()
+            app.swipeDown(); app.swipeDown(); Thread.sleep(forTimeInterval: 1)      // back to the top: the chips scroll with the list
             snap("library_list")
             if tap("Show as grid") { snap("library_grid"); tap("Show as list") }
             if tapAny(["Sort: Recents", "Sort: Recently added", "Sort: Alphabetical"]) {
