@@ -208,7 +208,8 @@ fun SearchScreen() {
             keyboard?.show()
         }
     }
-    LazyColumn {
+    val searchList = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(state = searchList, modifier = Modifier.coverStatusBar(searchList)) {
         item {
             if (!active) {
                 Column(Modifier.statusBarsPadding().padding(16.dp)) {

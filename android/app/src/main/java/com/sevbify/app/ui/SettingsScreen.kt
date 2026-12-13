@@ -72,7 +72,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen() {
     val s = Library.settings
     key(Library.changes) {                 // rebuild the list on any settings change so controls redraw live
-    LazyColumn {
+    val settingsList1 = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(state = settingsList1, modifier = Modifier.coverStatusBar(settingsList1)) {
         item {
             Row(Modifier.statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { Nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
@@ -201,7 +202,8 @@ fun SettingsPageScreen(key: String) {
                       "offline" to "Data-saving and offline", "quality" to "Media quality", "car" to "Car", "computer" to "Your computer",
                       "about" to "About and updates")[key] ?: "Settings"
     key(Library.changes) {                 // rebuild on any settings change so pills/toggles redraw live
-    LazyColumn {
+    val settingsList2 = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(state = settingsList2, modifier = Modifier.coverStatusBar(settingsList2)) {
         item {
             Row(Modifier.statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { Nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }

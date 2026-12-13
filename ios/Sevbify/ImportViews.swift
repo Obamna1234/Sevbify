@@ -127,8 +127,10 @@ final class ImportJob: ObservableObject {
             _ = try? await Bridge.call("import_summary", [imported, total, Bridge.json(missed)])
             _ = try? await Bridge.call("import_stop", [false])
             let notIn = total - imported
+            // On the progress page the reasons are already on screen and the bar is hidden: don't point at it
             Player.shared.status = notIn == 0 ? "Imported all \(total) playlists"
-                : "Imported \(imported) of \(total) playlists. Tap the bar to see why \(notIn) \(notIn == 1 ? "wasn't" : "weren't")."
+                : (watching ? "Imported \(imported) of \(total) playlists"
+                   : "Imported \(imported) of \(total) playlists. Tap the bar to see why \(notIn) \(notIn == 1 ? "wasn't" : "weren't").")
             endBackground()
         }
     }

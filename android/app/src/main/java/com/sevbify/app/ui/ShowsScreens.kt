@@ -81,7 +81,8 @@ fun PodcastsScreen() {
     LaunchedEffect(Unit) {
         try { val a = Bridge.arr("top_shows", country); top = (0 until a.length()).map { Show(a.getJSONObject(it)) } } catch (_: Exception) {}
     }
-    LazyColumn {
+    val podcastList = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(state = podcastList, modifier = Modifier.coverStatusBar(podcastList)) {
         item { PageTop("Podcasts") }
         item {
             OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text(tr("What do you want to listen to?")) },
@@ -142,7 +143,8 @@ fun AudiobooksScreen() {
     LaunchedEffect(Unit) {
         try { val a = Bridge.arr("books", "popular", ""); books = (0 until a.length()).map { Show(a.getJSONObject(it)) } } catch (_: Exception) {}
     }
-    LazyColumn {
+    val bookList = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(state = bookList, modifier = Modifier.coverStatusBar(bookList)) {
         item { PageTop("Audiobooks") }
         item {
             OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text(tr("Search by title or author")) },
@@ -216,7 +218,8 @@ fun ShowScreen(start: Show) {
     val sorted = if (start.isBook) episodes else episodes.sortedBy { if (newest) -it.published else it.published }
     val items = sorted.map { it.track }
     val colour = rememberCoverColour(show.image, Color(0xFF2D4A5A))
-    LazyColumn {
+    val showList1 = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(state = showList1, modifier = Modifier.coverStatusBar(showList1)) {
         item {
             Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(colour, C.Bg))).statusBarsPadding()) {
                 IconButton(onClick = { Nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }

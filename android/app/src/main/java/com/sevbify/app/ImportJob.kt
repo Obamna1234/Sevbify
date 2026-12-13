@@ -113,7 +113,10 @@ object ImportJob {
                 }
                 if (Downloads.waiting() == 0) DownloadService.requestStop() else DownloadService.update(app)
                 val left = total - imported
+                // On the progress page the reasons are already on screen and the bar is hidden: don't point at it
+                val watching = com.sevbify.app.ui.Nav.top == com.sevbify.app.ui.Screen.ImportProgress
                 com.sevbify.app.ui.Nav.say(if (left == 0) "Imported all $total playlists"
+                                            else if (watching) "Imported $imported of $total playlists"
                                             else "Imported $imported of $total playlists. Tap the bar to see why $left ${if (left == 1) "wasn't" else "weren't"}.")
             }
         }

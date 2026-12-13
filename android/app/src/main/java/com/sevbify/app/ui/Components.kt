@@ -48,6 +48,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -263,4 +265,21 @@ fun ThinProgress(progress: Float, modifier: Modifier = Modifier) {
         drawLine(Color.White, Offset(0f, y), Offset(size.width * progress.coerceIn(0f, 1f), y), strokeWidth = size.height,
                  cap = StrokeCap.Round)
     }
+}
+
+
+/**
+ * Rows of a scrolled page must not run under the clock and battery icons. These pages keep their heading inside the
+ * list, so it scrolls away; once it has, a strip of the page's colour covers the status bar. At the top nothing is
+ * drawn, so a coloured header still reaches the edge of the screen.
+ */
+@Composable
+fun Modifier.coverStatusBar(state: androidx.compose.foundation.lazy.LazyListState, enabled: Boolean = true): Modifier {
+    val top = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current)
+    val scrolled = remember(state) { androidx.compose.runtime.derivedStateOf { state.firstVisibleItemIndex > 0 } }
+    if (!enabled || top <= 0) return this
+    return this.then(Modifier.drawWithContent {
+        drawContent()
+        if (scrolled.value) drawRect(C.Bg, size = androidx.compose.ui.geometry.Size(size.width, top.toFloat()))
+    })
 }

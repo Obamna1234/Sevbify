@@ -113,7 +113,7 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
         }
     }
     FastScrollBox(listState) {
-    LazyColumn(state = listState) {
+    LazyColumn(state = listState, modifier = Modifier.coverStatusBar(listState, !selecting)) {
         if (selecting) {
             stickyHeader {
                 SelectionBar(selection.size, tracks.size,
@@ -518,7 +518,8 @@ fun GenreScreen(g: Screen.Genre) {
     LaunchedEffect(data) {
         data?.optJSONArray("tracks")?.let { a -> Player.warmUp((0 until a.length()).map { Track.fromJson(a.getJSONObject(it)) }) }
     }
-    LazyColumn {
+    val genreList = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(state = genreList, modifier = Modifier.coverStatusBar(genreList)) {
         item {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(g.colour), C.Bg))).statusBarsPadding()) {
                 Column {
