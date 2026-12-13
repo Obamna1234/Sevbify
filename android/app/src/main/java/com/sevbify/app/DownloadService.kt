@@ -29,7 +29,7 @@ class DownloadService : Service() {
             // is open, without the notification.
         }
         running = this
-        if (stopWanted) finish()
+        if (stopWanted && !ImportJob.running) finish()
         return START_NOT_STICKY
     }
 
@@ -52,6 +52,7 @@ class DownloadService : Service() {
 
         /** Downloads finished or stopped: remove the notification (now, or as soon as the service has started). */
         fun requestStop() {
+            if (ImportJob.running) { update(SevbifyApp.instance); return }       // an import still needs it
             val s = running
             if (s != null) s.finish() else stopWanted = true
         }
@@ -77,6 +78,12 @@ class DownloadService : Service() {
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentIntent(open)
                 .setOngoing(true).setSilent(true).setOnlyAlertOnce(true)
+            if (ImportJob.running && waiting == 0) {
+                val n = ImportJob.total
+                return b.setContentTitle("Importing ${minOf(ImportJob.finished + 1, n)} of $n playlists")
+                    .setContentText(ImportJob.reading?.name ?: "")
+                    .setProgress(n, ImportJob.finished, false).build()
+            }
             if (waiting == 0) return b.setContentTitle("Sevbify").setContentText("Downloads finished").build()
             // "Downloading Song title" / "Artist · 3 more", with a bar for the whole batch (a single song just
             // shows a moving bar: the download's own progress isn't reported by the song finder).

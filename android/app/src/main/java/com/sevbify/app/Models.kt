@@ -95,6 +95,8 @@ data class Playlist(
     var origin: String = "",          // "" made in Sevbify, or imported: "spotify" | "apple" | "deezer" | "jamendo" | "soundcloud" | "file"
     var description: String = "",     // Edit details → Description
     val coverHistory: MutableList<String> = mutableListOf(),   // the last 3 covers before this one ("" = automatic)
+    var kind: String = "",            // "" a playlist, or "album" (an album saved from its link, like Spotify's Albums)
+    var sourceLink: String = "",      // the link it was imported from (for "Check for new songs"); "" otherwise
 ) {
     /** Change the cover, remembering the one it had (up to 3 back, no time limit) so it can be put back. */
     fun setCover(url: String) {
@@ -123,6 +125,8 @@ data class Playlist(
         put("origin", origin)
         if (description.isNotEmpty()) put("description", description.take(300))
         if (coverHistory.isNotEmpty()) put("cover_history", JSONArray(coverHistory.take(3)))
+        if (kind.isNotEmpty()) put("kind", kind)
+        if (sourceLink.isNotEmpty()) put("source_link", sourceLink)
     }
 
     companion object {
@@ -131,9 +135,11 @@ data class Playlist(
             tracks = (o.optJSONArray("tracks") ?: JSONArray()).tracks().toMutableList(),
             folder = o.optString("folder"), coverUrl = o.optString("cover_url"), created = o.optLong("created"),
             lastPlayed = o.optLong("last_played"), pinned = o.optBoolean("pinned"),
-            origin = o.optString("origin").takeIf { it in listOf("spotify", "apple", "deezer", "jamendo", "soundcloud", "youtube", "link", "file", "liked") ||
+            origin = o.optString("origin").takeIf { it in listOf("spotify", "apple", "deezer", "jamendo", "soundcloud", "youtube", "bandcamp", "link", "file", "liked") ||
                                                    Regex("server:[0-9a-f]{12}").matches(it) } ?: "",
             description = o.optString("description").take(300),
+            kind = if (o.optString("kind") == "album") "album" else "",
+            sourceLink = o.optString("source_link").takeIf { it.startsWith("https://") && it.length <= 500 } ?: "",
             coverHistory = (o.optJSONArray("cover_history") ?: JSONArray()).let { a ->
                 (0 until minOf(a.length(), 3)).map { a.optString(it) }
                     .filter { it.isEmpty() || it.startsWith("https://") || it.startsWith("file:") || it.startsWith("content:") }

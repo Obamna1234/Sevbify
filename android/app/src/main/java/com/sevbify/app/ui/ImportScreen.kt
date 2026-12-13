@@ -2,24 +2,44 @@ package com.sevbify.app.ui
 
 import com.sevbify.app.tr
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,187 +47,468 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sevbify.app.Bridge
+import com.sevbify.app.ImportJob
 import com.sevbify.app.Library
 import com.sevbify.app.tracks
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
-/** Import a playlist: a Spotify / Apple Music link, plus (for over 100 songs) songs copied in Spotify. */
+private fun minutes(seconds: Int) = if (seconds <= 0) "" else if (seconds >= 3600) " · ${seconds / 3600} h ${seconds % 3600 / 60} min"
+                                    else " · ${maxOf(1, seconds / 60)} min"
+private fun songs(n: Int) = "$n song${if (n == 1) "" else "s"}"
+
+/** The big green button of a page (Spotify's main action). */
 @Composable
-fun ImportScreen(start: String) {
-    val isSongs = start.contains("/track/")
-    var link by remember { mutableStateOf(if (isSongs) "" else start) }
-    var songs by remember { mutableStateOf(if (isSongs) start else "") }
+private fun MainButton(text: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().height(50.dp),
+           shape = RoundedCornerShape(50),
+           colors = ButtonDefaults.buttonColors(containerColor = C.Green, contentColor = C.Black,
+                                                disabledContainerColor = C.Green.copy(alpha = 0.35f),
+                                                disabledContentColor = C.Black)) {
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = C.Black, fontWeight = FontWeight.ExtraBold))
+    }
+}
+
+/**
+ * Import from a link (or a file), one clear purpose per page: Profile, Playlist, Album, Song link or Files, as
+ * chosen in Create. Whatever is pasted is looked at first ("Found: SoundCloud playlist · 15 songs") and nothing
+ * is imported until you tap Import. Problems are written under the box, above the keyboard. Nobody signs in.
+ */
+@Composable
+fun ImportScreen(start: String, kind: String = "") {
+    val choice = IMPORT_CHOICES.firstOrNull { it.kind == kind }
+    var link by remember { mutableStateOf(start) }
     var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<JSONObject?>(null) }
     var mergeAsk by remember { mutableStateOf<Triple<com.sevbify.app.Playlist, List<com.sevbify.app.Track>, List<com.sevbify.app.Track>>?>(null) }
     val scope = rememberCoroutineScope()
-    var profileAsk by remember { mutableStateOf<List<Triple<String, String, Int>>?>(null) }
-    profileAsk?.let { found ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { profileAsk = null },
-            title = { Text("Import ${found.size} playlist${if (found.size == 1) "" else "s"}?") },
-            text = {
-                val long = found.count { it.third > 100 }
-                Text("Every public playlist on this profile becomes a playlist here:\n\n" +
-                     found.take(12).joinToString("\n") { "• " + it.second } +
-                     (if (found.size > 12) "\n…and ${found.size - 12} more" else "") +
-                     (if (long > 0 && !Library.settings.spotifyFull)
-                          "\n\n$long of them ${if (long == 1) "has" else "have"} more than 100 songs. Without signing in, " +
-                          "Spotify shares only the first 100 of each. To get every song, first turn on " +
-                          "Settings → Read whole Spotify playlists." else ""))
-            },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = {
-                profileAsk = null
-                busy = true
-                scope.launch {
-                    try {
-                        val r = Bridge.obj("import_profile", org.json.JSONArray(found.map { it.first }).toString(),
-                                           Library.settings.spotifyFull)
-                        val lists = r.getJSONArray("playlists")
-                        for (i in 0 until lists.length()) {
-                            val p = lists.getJSONObject(i)
-                            val pl = Library.newPlaylist(p.optString("name", "Spotify playlist"), p.getJSONArray("tracks").tracks())
-                            pl.coverUrl = p.optString("cover_url").takeIf { it.startsWith("https://") } ?: ""
-                            pl.origin = "spotify"
-                        }
-                        Library.changed()
-                        Nav.back()
-                        val failed = r.optInt("failed")
-                        Nav.say("Imported ${lists.length()} playlists from the profile" +
-                                (if (failed > 0) "; $failed couldn't be read" +
-                                    (if (Library.settings.spotifyFull) "" else
-                                     " (a playlist of its owner's own files needs Settings → Read whole Spotify playlists)")
-                                 else ""))
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        Nav.say("⚠ Couldn't import: ${e.message}")
-                    } finally { busy = false }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+
+    // A playlist or a taste a friend shared (sevbify://…), or several Spotify song links pasted together: these
+    // are read the way they always were.
+    fun legacy(text: String) = text.contains("sevbify://") || text.trimStart().startsWith("{") ||
+        Regex("/track/|spotify:track:").findAll(text).count() > 1
+
+    fun importShared() {
+        busy = true; problem = ""
+        scope.launch {
+            try {
+                val many = Regex("/track/|spotify:track:").findAll(link).count() > 1
+                val o = Bridge.obj("import_link", if (many) "" else link, if (many) link else "", Library.settings.jamendoId,
+                                   true, Library.listensJson())
+                val tracks = o.getJSONArray("tracks").tracks()
+                // A shared playlist with the name of one you have: merge (add the songs you don't have). Never into
+                // Liked Songs; and you're asked first, so a link opened from a website can't add songs by itself.
+                val same = if (o.optString("shared") == "playlist")
+                    Library.playlists.firstOrNull { it.name == o.optString("name") && it.origin != "liked" } else null
+                if (same != null) {
+                    val have = same.tracks.map { it.matchKey }.toSet()
+                    val add = tracks.filter { it.matchKey !in have }
+                    if (add.isEmpty()) { problem = "You already have every song in “${same.name}”."; return@launch }
+                    mergeAsk = Triple(same, add, tracks)
+                    return@launch
                 }
-            }) { Text("Import all") } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { profileAsk = null }) { Text("Cancel") } })
+                val pl = Library.newPlaylist(o.optString("name", "Imported playlist"), tracks)
+                pl.coverUrl = o.optString("cover_url").takeIf { it.startsWith("https://") } ?: ""
+                pl.origin = o.optString("origin", "spotify")
+                Library.changed()
+                Nav.back(); Nav.go(Screen.PlaylistPage(pl.id))
+                Nav.say("Imported “${pl.name}”: ${songs(tracks.size)}")
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                problem = e.message ?: "That couldn't be imported."
+            } finally { busy = false }
+        }
     }
+
+    fun look() {
+        if (link.isBlank() || busy) return
+        if (legacy(link)) { importShared(); return }
+        busy = true; problem = ""; found = null
+        keyboard?.hide()
+        scope.launch {
+            try { found = Bridge.obj("import_look", link.trim(), Library.settings.jamendoId) }
+            catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                problem = e.message ?: "That link couldn't be read."
+            } finally { busy = false }
+        }
+    }
+    // Opened with a link already (Share → Sevbify from another app): look at it straight away.
+    LaunchedEffect(start) { if (start.isNotBlank() && !legacy(start)) look() }
+
     mergeAsk?.let { (same, add, all) ->
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { mergeAsk = null },
+            onDismissRequest = { mergeAsk = null }, containerColor = C.Card,
             title = { Text("Add to “${same.name}”?") },
-            text = { Text("This shared playlist has ${add.size} song${if (add.size == 1) "" else "s"} you don't have in “${same.name}”. " +
+            text = { Text("This shared playlist has ${songs(add.size)} you don't have in “${same.name}”. " +
                           "Add them, or keep it as a separate playlist.") },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+            confirmButton = { TextButton(onClick = {
                 mergeAsk = null; same.tracks.addAll(add); Library.changed()
-                Nav.back(); Nav.go(Screen.PlaylistPage(same.id)); Nav.say("Added ${add.size} songs to “${same.name}”")
-            }) { Text("Add ${add.size} songs") } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = {
+                Nav.back(); Nav.go(Screen.PlaylistPage(same.id)); Nav.say("Added ${songs(add.size)} to “${same.name}”")
+            }) { Text("Add ${songs(add.size)}", color = C.Green) } },
+            dismissButton = { TextButton(onClick = {
                 mergeAsk = null
                 val pl = Library.newPlaylist(same.name, all); Library.changed()
                 Nav.back(); Nav.go(Screen.PlaylistPage(pl.id))
-            }) { Text("Keep separate") } })
+            }) { Text("Keep separate", color = C.Text) } })
     }
+
+    val f = found
+    if (f != null && f.has("items")) { ChoosePlaylists(f) { found = null }; return }
+
     Column(Modifier.statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { Nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            Text(tr("Import a playlist"), style = MaterialTheme.typography.headlineMedium)
+            Text(tr(when (kind) { "profile" -> "Import a profile"; "playlist" -> "Import a playlist"; "album" -> "Import an album"
+                                  "song" -> "Import a song"; "files" -> "Import a file"; else -> "Import" }),
+                 style = MaterialTheme.typography.headlineMedium)
         }
-        Muted(tr("Paste a public Spotify, Apple Music, Deezer, SoundCloud or Jamendo playlist or album link (or Share it from Spotify to Sevbify). Same ") +
-              "order and cover; songs already on your phone play from your files, the rest stream while online and wait " +
-              "under To download. Your Spotify account is never signed in to.")
-        OutlinedTextField(link, { link = it }, singleLine = true, placeholder = { Text(tr("https://open.spotify.com/playlist/…")) },
-                          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-        if (link.startsWith("sevbify://")) {
-            Muted(if (link.startsWith("sevbify://taste"))
-                "A friend's taste for a Blend: Import makes a playlist mixing your favourites and theirs. Nothing is sent anywhere."
-                else "A playlist a friend shared: Import adds it (or, if you have one with the same name, adds the songs you " +
-                     "don't have yet). Nothing plays or downloads by itself.")
-        }
-        if ("jamendo.com" in link.lowercase()) {
-            var jid by remember { mutableStateOf(Library.settings.jamendoId) }
-            Muted(tr("Jamendo needs a free client ID (make one at devportal.jamendo.com). It's kept on this phone only."))
-            OutlinedTextField(jid, { jid = it.trim(); Library.settings.jamendoId = jid; Library.changed() }, singleLine = true,
-                              placeholder = { Text(tr("Jamendo client ID")) },
-                              modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-        }
-        Muted(tr("More than 100 songs? Without signing in, Spotify only shares 100 songs per link. In Spotify on a computer, ") +
-              "click a song in the playlist, press Ctrl+A then Ctrl+C, and paste the links here.")
-        OutlinedTextField(songs, { songs = it }, placeholder = { Text(tr("https://open.spotify.com/track/…")) },
-                          modifier = Modifier.fillMaxWidth().height(120.dp).padding(horizontal = 16.dp))
-        Button(onClick = {
-            busy = true
-            scope.launch {
-                try {
-                    // A Spotify profile link: its public playlists are listed, and you're asked before any is
-                    // imported (nobody signs in). An old-style …/user/<name>/playlist/<id> link is one playlist.
-                    if (Regex("open\\.spotify\\.com/(intl-[a-z-]+/)?user/", RegexOption.IGNORE_CASE).containsMatchIn(link)
-                        && !link.contains("/playlist/", ignoreCase = true) && songs.isBlank()) {
-                        val found = Bridge.obj("list_profile", link).optJSONArray("playlists") ?: org.json.JSONArray()
-                        if (found.length() == 0) { Nav.say("That profile has no public playlists to import"); return@launch }
-                        profileAsk = (0 until found.length()).map { found.getJSONObject(it).let { p -> Triple(p.optString("id"), p.optString("name"), p.optInt("songs")) } }
-                        return@launch
-                    }
-                    val o = Bridge.obj("import_link", link, songs, Library.settings.jamendoId, Library.settings.spotifyFull,
-                                       Library.listensJson())
-                    val tracks = o.getJSONArray("tracks").tracks()
-                    // A shared playlist with the name of one you have: merge (add the songs you don't have).
-                    // (Never into Liked Songs; and you're asked first, so a link opened from a website can't add
-                    // songs to your playlist by itself.)
-                    val same = if (o.optString("shared") == "playlist")
-                        Library.playlists.firstOrNull { it.name == o.optString("name") && it.origin != "liked" } else null
-                    if (same != null) {
-                        val have = same.tracks.map { it.matchKey }.toSet()
-                        val add = tracks.filter { it.matchKey !in have }
-                        if (add.isEmpty()) { Nav.say("You already have every song in “${same.name}”"); return@launch }
-                        mergeAsk = Triple(same, add, tracks)
-                        return@launch
-                    }
-                    val pl = Library.newPlaylist(o.optString("name", "Imported playlist"), tracks)
-                    pl.coverUrl = o.optString("cover_url").takeIf { it.startsWith("https://") } ?: ""
-                    pl.origin = o.optString("origin", "spotify")
-                    Library.changed()
-                    Nav.back()
-                    Nav.go(Screen.PlaylistPage(pl.id))
-                    Nav.say("Imported “${pl.name}”: ${tracks.size} songs")
-                    if (o.optString("chosic_url").isNotEmpty()) Nav.chosicFor = pl.id to link
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e   // replaced by a newer request: not an error
-                    Nav.say("⚠ Couldn't import: ${e.message}")
-                } finally { busy = false }
+        if (kind != "files") {
+            Muted(tr(when (kind) {
+                "profile" -> "Paste a profile link to bring in every public playlist on it. You don't sign in, and private playlists are never seen."
+                "playlist" -> "Paste a playlist link. The whole playlist comes in, in the same order. You don't sign in."
+                "album" -> "Paste an album link. It is saved in Your Library as an album. You don't sign in."
+                "song" -> "Paste a song's link, then choose the playlist it goes in. You don't sign in."
+                else -> "Paste a profile, playlist, album or song link. Sevbify shows what it is before anything is imported. You don't sign in."
+            }))
+            if (choice != null && choice.takes.isNotEmpty())
+                Text(choice.takes, style = MaterialTheme.typography.bodySmall.copy(color = C.Text, fontWeight = FontWeight.SemiBold),
+                     modifier = Modifier.padding(horizontal = 16.dp))
+            OutlinedTextField(link, { link = it; problem = ""; found = null }, singleLine = true, isError = problem.isNotEmpty(),
+                              placeholder = { Text(tr("Paste the link here")) },
+                              colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.Green, cursorColor = C.Green,
+                                                                        errorBorderColor = C.Red),
+                              modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            if (problem.isNotEmpty()) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Icon(Icons.Filled.ErrorOutline, null, tint = C.Red, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(problem, style = MaterialTheme.typography.bodySmall.copy(color = C.Red))
+                }
             }
-        }, enabled = !busy && (link.isNotBlank() || songs.isNotBlank()), modifier = Modifier.padding(16.dp),
-           colors = ButtonDefaults.buttonColors(containerColor = C.Green, contentColor = C.Black)) {
-            Text(if (busy) "Importing…" else "Import")
-        }
-        // Or a file: Exportify / TuneMyMusic / Soundiiz .csv, a .txt list ("Artist - Title" per line), .m3u / .m3u8.
-        Text(tr("Or import a file"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
-        Muted("A .csv from Exportify, TuneMyMusic or Soundiiz (any number of songs), a .txt with one \"Artist - Title\" " +
-              "per line, or an .m3u / .m3u8 playlist.")
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val picker = androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) {
-                busy = true
-                scope.launch {
-                    try {
-                        val (fileName, tracks) = readPlaylistFile(context, uri)
-                        // Name it (the file's name is filled in), then every song is checked for typos.
-                        askName(fileName, tr("Playlist name"), tr("Import")) { name ->
-                            val pl = Library.newPlaylist(name.ifBlank { fileName }, tracks)
-                            pl.origin = "file"
-                            Library.changed()
-                            Nav.back()
-                            Nav.go(Screen.PlaylistPage(pl.id))
-                            Nav.say("Imported “${pl.name}”: ${pl.tracks.size} songs. Checking them…")
-                            com.sevbify.app.ImportCheck.start(pl)
-                        }
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        Nav.say("⚠ Couldn't import: ${e.message}")
-                    } finally { busy = false }
+            if ("jamendo.com" in link.lowercase()) {
+                var jid by remember { mutableStateOf(Library.settings.jamendoId) }
+                Muted(tr("Jamendo needs a free client ID (make one at devportal.jamendo.com). It's kept on this phone only."))
+                OutlinedTextField(jid, { jid = it.trim(); Library.settings.jamendoId = jid; Library.changed() }, singleLine = true,
+                                  placeholder = { Text(tr("Jamendo client ID")) },
+                                  modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            }
+            if (link.startsWith("sevbify://")) {
+                Muted(if (link.startsWith("sevbify://taste"))
+                    "A friend's taste for a Blend: Import makes a playlist mixing your favourites and theirs. Nothing is sent anywhere."
+                    else "A playlist a friend shared: Import adds it (or, if you have one with the same name, adds the songs you " +
+                         "don't have yet). Nothing plays or downloads by itself.")
+            }
+            if (f == null) {
+                MainButton(if (busy) "Looking…" else if (legacy(link)) "Import" else if (kind == "profile") "Find playlists" else "Find",
+                           enabled = !busy && link.isNotBlank(), modifier = Modifier.padding(16.dp)) { look() }
+            } else {
+                FoundCard(f)
+                MainButton(if (busy) "Importing…" else if (f.optString("kind") == "song") "Add to a playlist" else "Import",
+                           enabled = !busy, modifier = Modifier.padding(16.dp)) {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val got = Bridge.obj("import_take", f.optString("token"))
+                            got.optJSONObject("song")?.let { song ->
+                                Nav.addTo = listOf(com.sevbify.app.Track.fromJson(song))
+                                found = null; link = ""
+                                return@launch
+                            }
+                            val pl = Library.addImported(got.getJSONObject("playlist"))
+                            Nav.back(); Nav.go(Screen.PlaylistPage(pl.id))
+                            Nav.say("Imported “${pl.name}”: ${songs(pl.tracks.size)}" +
+                                    if (got.getJSONObject("playlist").optBoolean("truncated")) ". It came in short: the site didn't share every song." else "")
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            problem = e.message ?: "That couldn't be imported."; found = null
+                        } finally { busy = false }
+                    }
+                }
+                Text(tr("You see what the link is before anything is imported."), textAlign = TextAlign.Center,
+                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            }
+            if (kind.isNotEmpty()) {
+                Text(tr("Looking for something else?"), style = MaterialTheme.typography.labelLarge.copy(color = C.Sub),
+                     modifier = Modifier.padding(start = 16.dp, top = 28.dp, bottom = 4.dp))
+                for (c in IMPORT_CHOICES.filter { it.kind != kind }) {
+                    Row(Modifier.fillMaxWidth().clickable { Nav.back(); Nav.go(Screen.Import(kind = c.kind)) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr(when (c.kind) { "profile" -> "Import a whole profile"; "playlist" -> "Import one playlist"
+                                                "album" -> "Import an album"; "song" -> "Import one song"; else -> "Import a file" }),
+                             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Icon(Icons.Filled.ChevronRight, null, tint = C.Sub)
+                    }
                 }
             }
         }
-        androidx.compose.material3.OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy,
-                                                  modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(tr("Choose a file"), color = C.Text)
+        if (kind == "files" || kind.isEmpty()) {
+            // A file: Exportify / TuneMyMusic / Soundiiz .csv, a .txt list ("Artist - Title" per line), .m3u / .m3u8.
+            if (kind.isEmpty()) Text(tr("Or import a file"), style = MaterialTheme.typography.titleMedium,
+                                     modifier = Modifier.padding(start = 16.dp, top = 16.dp))
+            Muted("A .csv spreadsheet from a playlist export site (this is how your Liked Songs come across: a profile " +
+                  "link can't see them), a .txt with one \"Artist - Title\" per line, or an .m3u / .m3u8 playlist.")
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val (fileName, tracks) = readPlaylistFile(context, uri)
+                            // Name it (the file's name is filled in), then every song is checked for typos.
+                            askName(fileName, tr("Playlist name"), tr("Import")) { name ->
+                                val pl = Library.newPlaylist(name.ifBlank { fileName }, tracks)
+                                pl.origin = "file"
+                                Library.changed()
+                                Nav.back()
+                                Nav.go(Screen.PlaylistPage(pl.id))
+                                Nav.say("Imported “${pl.name}”: ${songs(pl.tracks.size)}. Checking them…")
+                                com.sevbify.app.ImportCheck.start(pl)
+                            }
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            problem = e.message ?: "That file couldn't be read."
+                            if (kind == "files") Nav.say("Couldn't import: $problem")
+                        } finally { busy = false }
+                    }
+                }
+            }
+            if (kind == "files") MainButton(tr("Choose a file"), enabled = !busy, modifier = Modifier.padding(16.dp)) { picker.launch(arrayOf("*/*")) }
+            else OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy, shape = RoundedCornerShape(50),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { Text(tr("Choose a file"), color = C.Text) }
         }
+    }
+}
+
+/** What a link turned out to be, like a search result: cover, name, "SoundCloud playlist · 15 songs · 56 min". */
+@Composable
+private fun FoundCard(f: JSONObject) {
+    Text(tr("Found"), style = MaterialTheme.typography.labelLarge.copy(color = C.Sub),
+         modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp))
+    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(C.Elevated).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Cover(f.optString("cover_url"), 56.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(f.optString("name"), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+            val song = f.optString("kind") == "song"
+            Text(f.optString("label") + (if (song) " · " + f.optString("artist") else " · " + songs(f.optInt("songs"))) +
+                 minutes(f.optInt("seconds")) + if (f.optBoolean("truncated")) " · the site didn't share every song" else "",
+                 style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** A profile's public playlists (or an artist's albums): all ticked to start, like Spotify's "Add to playlist". */
+@Composable
+private fun ChoosePlaylists(f: JSONObject, onBack: () -> Unit) {
+    val items = remember(f) {
+        val a = f.optJSONArray("items") ?: org.json.JSONArray()
+        (0 until a.length()).map { a.getJSONObject(it) }.map {
+            ImportJob.Row(it.optString("link"), it.optString("name"), it.optInt("songs"), it.optString("kind", "playlist")) }
+    }
+    var chosen by remember(f) { mutableStateOf(items.indices.toSet()) }
+    val albums = f.optString("kind") == "artist"
+    val what = if (albums) "album" else "playlist"
+    androidx.activity.compose.BackHandler { onBack() }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
+            item {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val name = f.optString("name")
+                    Box(Modifier.size(96.dp).background(C.Highlight, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(name.trim().take(1).uppercase().ifEmpty { "♪" },
+                             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold))
+                    }
+                    Text(name.ifEmpty { f.optString("label") }, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp))
+                    Text(if (items.isEmpty()) "No public ${what}s" else "${items.size} ${if (albums) "" else "public "}$what${if (items.size == 1) "" else "s"}",
+                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+            if (items.isNotEmpty()) item {
+                val all = chosen.size == items.size
+                TickRow("Select all", "${chosen.size} of ${items.size} chosen", null, all, bold = true) {
+                    chosen = if (all) emptySet() else items.indices.toSet()
+                }
+                androidx.compose.material3.HorizontalDivider(color = C.Card, modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            itemsIndexed(items) { i, r ->
+                TickRow(r.name, if (r.songs > 0) songs(r.songs) else what.replaceFirstChar { it.uppercase() }, "", i in chosen) {
+                    chosen = if (i in chosen) chosen - i else chosen + i
+                }
+            }
+        }
+        if (items.isNotEmpty()) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, C.Bg, C.Bg)))
+                    .padding(start = 48.dp, end = 48.dp, top = 28.dp, bottom = 16.dp)) {
+                MainButton(if (ImportJob.running) "Another import is running" else "Import ${chosen.size} $what${if (chosen.size == 1) "" else "s"}",
+                           enabled = chosen.isNotEmpty() && !ImportJob.running) {
+                    ImportJob.start(f.optString("name"), items.filterIndexed { i, _ -> i in chosen })
+                    Nav.back(); Nav.go(Screen.ImportProgress)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TickRow(title: String, line: String, cover: String?, on: Boolean, bold: Boolean = false, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (cover != null) { Cover(cover, 48.dp); Spacer(Modifier.width(12.dp)) }
+        Column(Modifier.weight(1f)) {
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
+            Text(line, style = MaterialTheme.typography.bodySmall)
+        }
+        Box(Modifier.size(24.dp).clip(CircleShape).background(if (on) C.Green else Color.Transparent)
+                .then(if (on) Modifier else Modifier.padding(0.dp)), contentAlignment = Alignment.Center) {
+            if (on) Icon(Icons.Filled.Check, "Chosen", tint = C.Black, modifier = Modifier.size(16.dp))
+            else Box(Modifier.size(24.dp).clip(CircleShape).background(C.Dim).padding(2.dp).clip(CircleShape).background(C.Bg))
+        }
+    }
+}
+
+/** A profile import while it runs ("Importing 12 of 43 playlists"), and its summary when it is done. */
+@Composable
+fun ImportProgressScreen() {
+    val rows = ImportJob.rows
+    var askCancel by remember { mutableStateOf(false) }
+    if (askCancel) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { askCancel = false }, containerColor = C.Card,
+            title = { Text("Cancel import?") },
+            text = { Text("The ${ImportJob.imported} already imported stay. The rest are left out; you can try them again from the summary.") },
+            confirmButton = { TextButton(onClick = { askCancel = false; ImportJob.cancel() }) { Text("Cancel import", color = C.Red) } },
+            dismissButton = { TextButton(onClick = { askCancel = false }) { Text("Keep importing", color = C.Text) } })
+    }
+    val running = ImportJob.running
+    val left = rows.filter { it.state == "skipped" || it.state == "cancelled" }
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { Nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                Text(if (running) "Importing" else "Import finished", style = MaterialTheme.typography.headlineMedium)
+            }
+        }
+        if (rows.isEmpty()) {
+            item { Muted("No import is running.") }
+        } else if (running) {
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text("Importing ${minOf(ImportJob.finished + 1, ImportJob.total)} of ${ImportJob.total} playlists",
+                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    val bar by androidx.compose.animation.core.animateFloatAsState(
+                        ImportJob.finished.toFloat() / maxOf(1, ImportJob.total), label = "import")
+                    LinearProgressIndicator(progress = { bar }, color = C.Green, trackColor = C.Highlight,
+                                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp).height(6.dp).clip(RoundedCornerShape(6.dp)))
+                    Text("Now: " + (ImportJob.reading?.name ?: "…") + if (ImportJob.waitingFor.isNotEmpty()) " · " + ImportJob.waitingFor else "",
+                         style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            items(rows) { r -> ProgressRow(r) }
+            item {
+                Muted("You can leave this screen or switch apps. The import carries on and tells you when it is done.")
+                OutlinedButton(onClick = { askCancel = true }, shape = RoundedCornerShape(50), modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Text("Cancel import", color = C.Text, fontWeight = FontWeight.Bold)
+                }
+            }
+        } else {
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text("Imported ${ImportJob.imported} of ${ImportJob.total}", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold))
+                    Text(if (left.isEmpty()) "Every playlist came in." else
+                         "${left.size} ${if (left.size == 1) "was" else "were"} left out. Here is why for each one.",
+                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+                }
+            }
+            items(left) { r ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.ErrorOutline, null, tint = Color(0xFFFFA42B), modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(r.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                        Text(r.note.ifEmpty { "Couldn't be read" }, style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFFFA42B)))
+                    }
+                }
+            }
+            item {
+                Column(Modifier.padding(16.dp)) {
+                    if (left.isNotEmpty()) MainButton("Try the ${left.size} again") { ImportJob.retry() }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(onClick = { ImportJob.clear(); Nav.back() }, shape = RoundedCornerShape(50),
+                                   modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text("Done", color = C.Text, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (ImportJob.imported > 0) Text("Imported", style = MaterialTheme.typography.labelLarge.copy(color = C.Sub),
+                                                 modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp))
+            }
+            items(rows.filter { it.state == "done" }) { r ->
+                Row(Modifier.fillMaxWidth().clickable { Nav.go(Screen.PlaylistPage(r.playlistId)) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Cover(Library.playlists.firstOrNull { it.id == r.playlistId }?.let { playlistCover(it) }, 48.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(r.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                        Text(songs(r.got), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Filled.Check, null, tint = C.Green, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressRow(r: ImportJob.Row) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(24.dp)) {
+            when (r.state) {
+                "done" -> Icon(Icons.Filled.Check, null, tint = C.Green, modifier = Modifier.size(18.dp))
+                "skipped" -> Icon(Icons.Filled.ErrorOutline, null, tint = Color(0xFFFFA42B), modifier = Modifier.size(18.dp))
+                "reading" -> androidx.compose.material3.CircularProgressIndicator(color = C.Green, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                else -> Text("·", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text(r.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Text(when (r.state) { "done" -> songs(r.got); "skipped" -> r.note; "reading" -> ImportJob.waitingFor.ifEmpty { "reading…" }
+                              "cancelled" -> "cancelled"; else -> "waiting" },
+             style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.End, modifier = Modifier.width(150.dp))
+    }
+}
+
+/** While a profile import runs (or its summary hasn't been read) and you are elsewhere in the app: a small bar
+ *  above the player. Tap it to come back. */
+@Composable
+fun ImportBar() {
+    if (ImportJob.rows.isEmpty() || Nav.top == Screen.ImportProgress) return
+    val running = ImportJob.running
+    Column(Modifier.fillMaxWidth().background(C.Black).padding(horizontal = 8.dp, vertical = 4.dp).clip(RoundedCornerShape(8.dp))
+               .background(C.Card).clickable { Nav.go(Screen.ImportProgress) }.padding(horizontal = 12.dp, vertical = 9.dp)) {
+        Row {
+            Text(if (running) "Importing ${minOf(ImportJob.finished + 1, ImportJob.total)} of ${ImportJob.total} playlists"
+                 else "Imported ${ImportJob.imported} of ${ImportJob.total} playlists",
+                 style = MaterialTheme.typography.bodySmall.copy(color = C.Text, fontWeight = FontWeight.Bold))
+            Text(" · tap to see", style = MaterialTheme.typography.bodySmall)
+        }
+        if (running) LinearProgressIndicator(progress = { ImportJob.finished.toFloat() / maxOf(1, ImportJob.total) }, color = C.Green,
+                                             trackColor = C.Highlight, modifier = Modifier.fillMaxWidth().padding(top = 7.dp).height(3.dp).clip(RoundedCornerShape(3.dp)))
     }
 }
 

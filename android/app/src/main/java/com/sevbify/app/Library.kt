@@ -328,13 +328,38 @@ object Library {
 
     fun newPlaylist(name: String? = null, tracks: List<Track> = emptyList()): Playlist {
         var n = playlists.size + 1
+        var copy = 1                      // a name you already have: "Sleep (2)", "Sleep (3)" (not the playlist count)
         var base = name?.trim().takeUnless { it.isNullOrEmpty() } ?: "My Playlist #$n"
         while (playlists.any { it.name.equals(base, true) }) {
-            n++
-            base = if (name.isNullOrBlank()) "My Playlist #$n" else "${name.trim()} $n"
+            n++; copy++
+            base = if (name.isNullOrBlank()) "My Playlist #$n" else "${name.trim()} ($copy)"
         }
         val pl = Playlist(name = base, tracks = tracks.toMutableList())
         playlists.add(0, pl)
+        changed()
+        return pl
+    }
+
+    /** A playlist or album read from a link (the bridge's import_take / import_one). Importing the same link again
+     *  refreshes the one you have instead of making "Sleep (2)": the link's songs in the link's order, then any
+     *  songs you added yourself. Nothing of yours is ever dropped. */
+    fun addImported(o: org.json.JSONObject): Playlist {
+        val tracks = (o.optJSONArray("tracks") ?: org.json.JSONArray()).tracks()
+        val link = o.optString("source_link").takeIf { it.startsWith("https://") && it.length <= 500 } ?: ""
+        val origin = o.optString("origin").ifEmpty { "link" }
+        val name = o.optString("name").trim().ifEmpty { "Imported playlist" }.take(200)
+        val same = playlists.firstOrNull { link.isNotEmpty() && it.sourceLink == link }
+            ?: playlists.firstOrNull { it.sourceLink.isEmpty() && it.origin == origin && it.name == name }
+        val pl = if (same != null) {
+            val keys = tracks.map { it.matchKey }.toSet()
+            val mine = same.tracks.filter { it.matchKey !in keys }
+            same.tracks.clear(); same.tracks.addAll(tracks); same.tracks.addAll(mine)
+            same
+        } else newPlaylist(name, tracks)
+        o.optString("cover_url").takeIf { it.startsWith("https://") }?.let { if (pl.coverUrl.isEmpty()) pl.coverUrl = it }
+        pl.origin = origin
+        pl.kind = if (o.optString("kind") == "album") "album" else ""
+        pl.sourceLink = link
         changed()
         return pl
     }

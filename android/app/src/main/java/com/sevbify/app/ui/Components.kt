@@ -119,7 +119,11 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
 fun TrackRow(t: Track, onClick: () -> Unit, onMore: () -> Unit, number: Int? = null, selected: Boolean = false,
              onLongClick: (() -> Unit)? = null, showCover: Boolean = true) {
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes + Downloads.doneCount
-    val playing = Player.current?.matchKey == t.matchKey
+    // The row that is playing: this very entry. A second copy of the song in the same list (the same title from
+    // another album, or the song added twice) is not lit; a copy in another list is, like Spotify.
+    val cur = Player.current
+    val playing = cur != null && (cur === t || (cur.matchKey == t.matchKey && Player.context.none { it === t } &&
+                                                (cur.album == t.album || cur.album.isEmpty() || t.album.isEmpty())))
     val have = t.isLocal || Library.localFor(t) != null
     val state = Downloads.stateOf(t)
     Row(Modifier.fillMaxWidth().background(if (selected) C.Highlight else C.Bg)

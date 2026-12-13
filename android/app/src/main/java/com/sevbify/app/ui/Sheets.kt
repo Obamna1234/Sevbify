@@ -432,17 +432,56 @@ private fun AddToSheet(tracks: List<Track>) {
     }
 }
 
+/** One import choice: what it is called, what it does in one line, and which services it takes. */
+class ImportChoice(val kind: String, val icon: ImageVector, val title: String, val line: String, val takes: String)
+
+val IMPORT_CHOICES = listOf(
+    ImportChoice("profile", Icons.Filled.Person, "Profile", "Every public playlist on someone's profile. No sign-in.",
+                 "Spotify · Deezer · SoundCloud · Apple Music curators"),
+    ImportChoice("playlist", Icons.Filled.MusicNote, "Playlist", "One playlist from its link.",
+                 "Spotify · Apple Music · Deezer · SoundCloud · Jamendo · YouTube"),
+    ImportChoice("album", Icons.Filled.Album, "Album", "One album from its link, saved as an album.",
+                 "Spotify · Apple Music · Deezer · SoundCloud · Jamendo · Bandcamp"),
+    ImportChoice("song", Icons.Filled.Link, "Song link", "A single song from its link.",
+                 "Spotify · Apple Music · Deezer · SoundCloud · YouTube · Bandcamp"),
+    ImportChoice("files", Icons.Filled.Folder, "Files", "A playlist file on this phone.", ".csv · .txt · .m3u"),
+)
+
+/** A row like Spotify's Create sheet: round icon, bold title, a grey line, and (ours) the services in white. */
+@Composable
+fun SheetChoice(icon: ImageVector, title: String, line: String, takes: String = "", onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).background(C.Highlight, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center) { Icon(icon, null, tint = C.Text, modifier = Modifier.size(24.dp)) }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+            Text(line, style = MaterialTheme.typography.bodySmall)
+            if (takes.isNotEmpty())
+                Text(takes, style = MaterialTheme.typography.bodySmall.copy(color = C.Text, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateSheet(onClose: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose, containerColor = C.Elevated,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
+        Column(Modifier.navigationBarsPadding().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 12.dp)) {
             SheetItem(Icons.Filled.MusicNote, tr("Playlist")) {
                 onClose(); Nav.tab = Tab.LIBRARY; Nav.go(Screen.PlaylistPage(Library.newPlaylist().id))
             }
             SheetItem(Icons.Filled.Folder, tr("Folder")) { onClose(); Nav.tab = Tab.LIBRARY; askNewFolder() }
-            SheetItem(Icons.Filled.Link, tr("Import a playlist")) { onClose(); Nav.tab = Tab.LIBRARY; Nav.go(Screen.Import()) }
+            androidx.compose.material3.HorizontalDivider(color = C.Card, modifier = Modifier.padding(vertical = 6.dp))
+            Text(tr("Import"), style = MaterialTheme.typography.labelLarge.copy(color = C.Sub),
+                 modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
+            for (c in IMPORT_CHOICES) {
+                SheetChoice(c.icon, tr(c.title), tr(c.line), c.takes) {
+                    onClose(); Nav.tab = Tab.LIBRARY; Nav.go(Screen.Import(kind = c.kind))
+                }
+            }
             val ctx = androidx.compose.ui.platform.LocalContext.current
             SheetItem(Icons.Filled.Share, "Blend with a friend") { onClose(); shareTaste(ctx) }
         }

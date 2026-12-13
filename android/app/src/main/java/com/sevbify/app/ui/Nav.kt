@@ -24,7 +24,8 @@ sealed class Screen {
     data class ShowPage(val show: Show) : Screen()
     data object Settings : Screen()
     data class SettingsPage(val key: String) : Screen()       // one Settings category (Spotify-style pages)
-    data class Import(val text: String = "") : Screen()
+    data class Import(val text: String = "", val kind: String = "") : Screen()   // kind: profile / playlist / album / song / files
+    data object ImportProgress : Screen()                      // a profile import: progress, then the summary
     data object ToDownload : Screen()
     data object YourSongs : Screen()
     data object Downloads : Screen()

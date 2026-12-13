@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -75,7 +76,14 @@ fun AppRoot() {
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(1200); Tour.showOnFirstStart() }   // first start: what Sevbify can do
     LaunchedEffect(Nav.toast) {
-        if (Nav.toast.isNotEmpty()) { snack.showSnackbar(Nav.toast); Nav.toast = "" }
+        if (Nav.toast.isNotEmpty()) {
+            val text = Nav.toast
+            Nav.toast = ""
+            // Long enough to read: a short note about 4 seconds, anything longer 10 (and it can be swiped away).
+            snack.showSnackbar(text, withDismissAction = text.length > 60,
+                               duration = if (text.length > 40) androidx.compose.material3.SnackbarDuration.Long
+                                          else androidx.compose.material3.SnackbarDuration.Short)
+        }
     }
     LaunchedEffect(Player.status) {
         val s = Player.status
@@ -129,6 +137,7 @@ fun AppRoot() {
             }
             Column(Modifier.fillMaxSize().graphicsLayer { translationX = pos * drawerPx }) {
                 Box(Modifier.weight(1f).fillMaxWidth().background(C.Bg)) { Pages() }
+                ImportBar()
                 BottomArea()
             }
             if (pos > 0f) {
@@ -151,7 +160,15 @@ fun AppRoot() {
         Nav.supportFor?.let { SupportSheet(it) }
         Nav.supportShow?.let { ShowSupportSheet(it) }
         if (Nav.connectOpen) ConnectSheet()
-        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = 140.dp))
+        // Pop-ups in the app's own dark colours (they were white with pale text), above the keyboard when it's open.
+        val keyboard = with(androidx.compose.ui.platform.LocalDensity.current) {
+            androidx.compose.foundation.layout.WindowInsets.ime.getBottom(this).toDp()
+        }
+        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter)
+                         .padding(bottom = if (keyboard > 140.dp) keyboard + 12.dp else 140.dp)) { data ->
+            androidx.compose.material3.Snackbar(snackbarData = data, containerColor = C.Card, contentColor = C.Text,
+                dismissActionContentColor = C.Sub, actionColor = C.Green, shape = RoundedCornerShape(10.dp))
+        }
         Sheets()
         Dialogs()
     }
@@ -200,7 +217,8 @@ private fun CurrentScreen(screen: Screen) {
         is Screen.ShowPage -> ShowScreen(screen.show)
         Screen.Settings -> SettingsScreen()
         is Screen.SettingsPage -> SettingsPageScreen(screen.key)
-        is Screen.Import -> ImportScreen(screen.text)
+        is Screen.Import -> ImportScreen(screen.text, screen.kind)
+        Screen.ImportProgress -> ImportProgressScreen()
         Screen.ToDownload -> ToDownloadScreen()
         Screen.YourSongs -> YourSongsScreen()
         Screen.Downloads -> DownloadsScreen()
