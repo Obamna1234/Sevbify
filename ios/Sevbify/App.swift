@@ -214,7 +214,7 @@ struct ProfileMenu: View {
 
 extension View {
     func withMiniPlayer() -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { EnergySortBar(); WelcomeCard(); ImportBar(); MiniPlayer() } }
+        safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { EnergySortBar(); WelcomeCard(); LibraryPickBar(); ImportBar(); MiniPlayer() } }
     }
 
     func destinations() -> some View {

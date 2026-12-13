@@ -1,0 +1,222 @@
+import SwiftUI
+
+/// Choosing several playlists in Your Library (the pencil): tick playlists, then act on all of them from the bar
+/// above the mini player: Download, Add to folder, Merge, Delete, and More. Liked Songs can't be chosen. Every
+/// action works from the playlists that are still in the library when it runs.
+@MainActor
+final class LibraryPick: ObservableObject {
+    static let shared = LibraryPick()
+    @Published var ids: Set<String>? = nil          // nil: not choosing
+
+    var on: Bool { ids != nil }
+    func start() { ids = [] }
+    func stop() { ids = nil }
+    func canPick(_ pl: Playlist) -> Bool { pl.origin != "liked" }
+    func toggle(_ pl: Playlist) {
+        guard var now = ids, canPick(pl) else { return }
+        if now.contains(pl.id) { now.remove(pl.id) } else { now.insert(pl.id) }
+        ids = now
+    }
+    var chosen: [Playlist] { guard let now = ids else { return [] }; return Library.shared.playlists.filter { now.contains($0.id) } }
+
+    /// Every song of those playlists, in order, each song once.
+    func songs(_ of: [Playlist]) -> [Track] {
+        var seen = Set<String>()
+        return of.flatMap(\.tracks).filter { seen.insert($0.matchKey).inserted }
+    }
+    func names(_ of: [Playlist]) -> String {
+        of.prefix(3).map { "“\($0.name)”" }.joined(separator: ", ") + (of.count > 3 ? " and \(of.count - 3) more" : "")
+    }
+    private func plural(_ n: Int) -> String { n == 1 ? "1 playlist" : "\(n) playlists" }
+    private func say(_ s: String) { Player.shared.status = s }
+
+    func download() {
+        let lib = Library.shared
+        let pending = songs(chosen).filter { !lib.isDownloaded($0) }
+        if pending.isEmpty { say("Those are already downloaded") } else { Downloads.shared.download(pending); stop() }
+    }
+
+    func move(to folder: String) {
+        let of = chosen
+        for pl in of { Library.shared.update(pl.id) { $0.folder = folder } }
+        say(folder.isEmpty ? "\(plural(of.count)) taken out of their folders" : "\(plural(of.count)) moved to “\(folder)”")
+        stop()
+    }
+
+    var mergeName: String {
+        let of = chosen
+        guard of.count >= 2 else { return "" }
+        return String((of.count == 2 ? "\(of[0].name) + \(of[1].name)" : "\(of[0].name) + \(of.count - 1) more").prefix(80))
+    }
+    func merge(named name: String) {
+        let of = chosen
+        guard of.count >= 2 else { return }
+        let wanted = name.trimmingCharacters(in: .whitespaces)
+        let made = Library.shared.newPlaylist(wanted.isEmpty ? mergeName : wanted, tracks: songs(of))
+        say("Made “\(made.name)” with \(made.tracks.count) songs. The \(of.count) playlists are still there.")
+        stop()
+    }
+
+    func delete() {
+        let gone = chosen
+        for pl in gone { Library.shared.delete(pl.id) }
+        Library.shared.changed()
+        say("\(plural(gone.count)) deleted")
+        stop()
+    }
+
+    func pin(_ on: Bool) { for pl in chosen { Library.shared.update(pl.id) { $0.pinned = on } }; stop() }
+
+    func removeDuplicates() {
+        var removed = 0
+        for pl in chosen {
+            var seen = Set<String>()
+            let keep = pl.tracks.filter { seen.insert($0.matchKey).inserted }
+            if keep.count != pl.tracks.count {
+                removed += pl.tracks.count - keep.count
+                Library.shared.update(pl.id) { $0.tracks = keep }
+            }
+        }
+        say(removed == 0 ? "No repeated songs in those playlists" : "\(removed) repeated song\(removed == 1 ? "" : "s") removed")
+        stop()
+    }
+
+    func add(to target: Playlist) {
+        let have = Set(target.tracks.map(\.matchKey))
+        let add = songs(chosen.filter { $0.id != target.id }).filter { !have.contains($0.matchKey) }
+        if add.isEmpty { say("“\(target.name)” already has all of those songs") }
+        else { Library.shared.add(add, to: target.id); say("\(add.count) song\(add.count == 1 ? "" : "s") added to “\(target.name)”") }
+        stop()
+    }
+
+    /// Check each chosen playlist that came from a link for new songs, one after the other.
+    func checkForNew() {
+        let of = chosen.filter { !$0.sourceLink.isEmpty }
+        guard !of.isEmpty else { say("None of those came from a link, so there is nothing to check"); return }
+        stop()
+        say("Checking \(plural(of.count)) for new songs…")
+        Task {
+            var added = 0, failed = 0
+            for pl in of {
+                guard let live = Library.shared.playlist(pl.id) else { continue }
+                let before = Set(live.tracks.map(\.matchKey))
+                guard let r = try? await Bridge.object("import_one", [live.sourceLink, Library.shared.settings.jamendoId]),
+                      r["ok"] as? Bool == true, let p = r["playlist"] as? [String: Any] else { failed += 1; continue }
+                added += Library.shared.addImported(p).tracks.filter { !before.contains($0.matchKey) }.count
+            }
+            say((added == 0 ? "No new songs" : "\(added) new song\(added == 1 ? "" : "s") added") +
+                (failed > 0 ? ". \(failed) couldn't be checked (see Settings → Help → Activity log)." : ""))
+        }
+    }
+
+    func share() {
+        let of = chosen
+        stop()
+        Task {
+            var lines: [String] = []
+            for pl in of {
+                guard let data = try? JSONSerialization.data(withJSONObject: pl.tracks.map(\.dict)),
+                      let link = try? await Bridge.call("share_link", [pl.name, String(decoding: data, as: UTF8.self)]) as? String
+                else { say("Couldn't make the links"); return }
+                lines.append("“\(pl.name)”:\n\(link)")
+            }
+            Share.present(["Here are my playlists for Sevbify (paste each link in Import a playlist):\n\n" + lines.joined(separator: "\n\n")])
+        }
+    }
+}
+
+/// The tick at the end of a playlist row while choosing.
+struct PickTick: View {
+    let on: Bool
+    var body: some View {
+        Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundColor(on ? C.green : C.dim)
+    }
+}
+
+/// The bar above the mini player while choosing: what can be done with the ticked playlists.
+struct LibraryPickBar: View {
+    @ObservedObject var pick = LibraryPick.shared
+    @EnvironmentObject var lib: Library
+    @EnvironmentObject var nav: Nav
+    @EnvironmentObject var player: Player
+    @State private var folders = false
+    @State private var more = false
+    @State private var addTo = false
+    @State private var askDelete = false
+    @State private var merging = false
+    @State private var mergeName = ""
+    @State private var newFolder = false
+    @State private var folderName = ""
+
+    var body: some View {
+        if pick.on && nav.tab == .library && nav.library.isEmpty {
+            let of = pick.chosen
+            let n = of.count
+            HStack(spacing: 0) {
+                action("arrow.down.circle", "Download", n > 0) { pick.download() }
+                action("folder", "Add to folder", n > 0) { folders = true }
+                action("arrow.triangle.merge", "Merge", n > 1) { mergeName = pick.mergeName; merging = true }
+                action("trash", "Delete", n > 0, Color(red: 1, green: 0.42, blue: 0.42)) { askDelete = true }
+                action("ellipsis", "More", n > 0) { more = true }
+            }
+            .padding(.vertical, 8)
+            .background(C.elevated)
+            .confirmationDialog("Add to folder", isPresented: $folders, titleVisibility: .visible) {
+                Button("New folder…") { folderName = ""; newFolder = true }
+                ForEach(Array(Set(lib.playlists.map(\.folder).filter { !$0.isEmpty })).sorted(), id: \.self) { f in
+                    Button(f) { pick.move(to: f) }
+                }
+                if of.contains(where: { !$0.folder.isEmpty }) { Button("Take out of folders") { pick.move(to: "") } }
+                Button("Cancel", role: .cancel) {}
+            }
+            .alert("Name your folder", isPresented: $newFolder) {
+                TextField("New Folder", text: $folderName)
+                Button("Create") {
+                    let f = folderName.trimmingCharacters(in: .whitespaces)
+                    if !f.isEmpty { pick.move(to: String(f.prefix(60))) }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .alert("Name the merged playlist", isPresented: $merging) {
+                TextField("Merged playlist", text: $mergeName)
+                Button("Merge") { pick.merge(named: mergeName) }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("A new playlist with every song once. The \(n) playlists you ticked stay as they are.") }
+            .alert(n == 1 ? "Delete this playlist?" : "Delete \(n) playlists?", isPresented: $askDelete) {
+                Button("Delete", role: .destructive) { pick.delete() }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("\(pick.names(of)) will leave Your Library. Your music files stay where they are, and the songs stay in your other playlists.") }
+            .confirmationDialog(n == 1 ? "1 playlist" : "\(n) playlists", isPresented: $more, titleVisibility: .visible) {
+                let all = pick.songs(of)
+                let source = n == 1 ? (of.first?.name ?? "") : "\(n) playlists"
+                Button("Play together") { player.playAll(all, source: source); pick.stop() }
+                Button("Shuffle together") { player.playAll(all, source: source, shuffled: true); pick.stop() }
+                Button("Add to queue") { all.forEach { player.addToQueue($0) }; player.status = "\(all.count) songs added to the queue"; pick.stop() }
+                Button("Add to another playlist") { addTo = true }
+                Button("Remove repeated songs") { pick.removeDuplicates() }
+                if of.contains(where: { !$0.sourceLink.isEmpty }) { Button("Check for new songs") { pick.checkForNew() } }
+                let allPinned = !of.isEmpty && of.allSatisfy(\.pinned)
+                Button(allPinned ? "Unpin" : "Pin to the top") { pick.pin(!allPinned) }
+                Button("Share with a friend") { pick.share() }
+                Button("Cancel", role: .cancel) {}
+            }
+            .confirmationDialog("Add their songs to", isPresented: $addTo, titleVisibility: .visible) {
+                ForEach(lib.playlists.filter { pl in pl.origin != "liked" && pl.kind != "album" && !of.contains(where: { $0.id == pl.id }) }.prefix(30)) { pl in
+                    Button(pl.name) { pick.add(to: pl) }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+    }
+
+    private func action(_ icon: String, _ label: String, _ enabled: Bool, _ colour: Color = .white, _ tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.title3)
+                Text(label).font(.caption2).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 6).contentShape(Rectangle())
+            .foregroundColor(enabled ? colour : C.dim)
+        }.buttonStyle(.plain).disabled(!enabled)
+    }
+}

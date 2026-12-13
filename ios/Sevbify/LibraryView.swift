@@ -12,6 +12,13 @@ struct LibraryView: View {
     @State private var pickingFolder = false
     @State private var filter = ""
     @State private var downloadedOnly = false
+    @ObservedObject private var pick = LibraryPick.shared          // choosing several playlists (the pencil)
+
+    /// The playlists the list is showing now: "Select all" means these.
+    private var shownPlaylists: [Playlist] {
+        lib.playlists.filter { (filter.isEmpty || $0.name.lowercased().contains(filter.lowercased()))
+            && (!downloadedOnly || (!$0.tracks.isEmpty && $0.tracks.allSatisfy({ lib.isDownloaded($0) }))) }
+    }
 
     var body: some View {
         List {
@@ -72,11 +79,17 @@ struct LibraryView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(C.bg.ignoresSafeArea())
-        .navigationTitle("Your Library")
+        .navigationTitle(pick.on ? ((pick.ids?.isEmpty ?? true) ? "Choose playlists" : "\(pick.ids?.count ?? 0) selected") : "Your Library")
         .searchable(text: $filter, prompt: "Find in playlists")
         .refreshable { await lib.scan() }
+        .onDisappear { pick.stop() }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
+                if let picked = pick.ids {
+                    let every = Set(shownPlaylists.filter { pick.canPick($0) }.map(\.id))
+                    let all = !every.isEmpty && every.isSubset(of: picked)
+                    Button(all ? "Select none" : "Select all") { pick.ids = all ? [] : every }
+                } else {
                 Menu {
                     Button { newName = ""; creating = true } label: { Label("Playlist", systemImage: "music.note.list") }
                     Section("Import") {
@@ -89,10 +102,21 @@ struct LibraryView: View {
                     Button { Sharing.shared.shareTaste() } label: { Label("Blend with a friend", systemImage: "person.2") }
                 } label: { Image(systemName: "plus").font(.title3) }.accessibilityLabel("Create")
                     .tint(.white)          // menu icons white like Spotify's, not the app's green
+                }
             }
-            ToolbarItem(placement: .navigationBarLeading) { ProfileLogo() }
+            ToolbarItem(placement: .navigationBarLeading) {
+                if pick.on { Button { pick.stop() } label: { Image(systemName: "xmark") }.accessibilityLabel("Stop choosing").tint(.white) }
+                else { ProfileLogo() }
+            }
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button { nav.go(.settings) } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings")
+                if !pick.on {
+                    Button { pick.start() } label: { Image(systemName: "pencil") }.accessibilityLabel("Choose playlists").tint(.white)
+                }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                if !pick.on {
+                    Button { nav.go(.settings) } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings")
+                }
             }
         }
         .alert("Name your playlist", isPresented: $creating) {
@@ -112,7 +136,7 @@ struct LibraryView: View {
 
     @ViewBuilder
     private func playlistRow(_ pl: Playlist) -> some View {
-        Button { nav.go(.playlist(pl.id)) } label: {
+        Button { if pick.on { pick.toggle(pl) } else { nav.go(.playlist(pl.id)) } } label: {
             HStack(spacing: 12) {
                 PlaylistCover(playlist: pl, size: 64)
                 VStack(alignment: .leading, spacing: 3) {
@@ -128,10 +152,12 @@ struct LibraryView: View {
                             .foregroundColor(showOrigin && !pl.origin.isEmpty ? originColour(pl.origin) : C.dim).lineLimit(1)
                     }
                 }
+                if let picked = pick.ids, pick.canPick(pl) { Spacer(); PickTick(on: picked.contains(pl.id)) }
             }
+            .contentShape(Rectangle())
         }.buttonStyle(.plain)
         .swipeActions {
-            Button(role: .destructive) { lib.delete(pl.id) } label: { Label("Delete", systemImage: "trash") }
+            if !pick.on { Button(role: .destructive) { lib.delete(pl.id) } label: { Label("Delete", systemImage: "trash") } }
         }
     }
 
