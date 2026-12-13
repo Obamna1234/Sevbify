@@ -72,7 +72,9 @@ private fun MainButton(text: String, enabled: Boolean = true, modifier: Modifier
            colors = ButtonDefaults.buttonColors(containerColor = C.Green, contentColor = C.Black,
                                                 disabledContainerColor = C.Green.copy(alpha = 0.35f),
                                                 disabledContentColor = C.Black)) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = C.Black, fontWeight = FontWeight.ExtraBold))
+        // Spotify's button text: 16 sp bold (extra bold looked clumsy)
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = C.Black, fontWeight = FontWeight.Bold,
+                                                                    fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp)))
     }
 }
 

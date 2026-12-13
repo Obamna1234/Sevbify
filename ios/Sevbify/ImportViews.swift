@@ -146,7 +146,8 @@ private struct MainButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(.body.weight(.heavy)).foregroundColor(.black).frame(maxWidth: .infinity).padding(.vertical, 14)
+            // Spotify's button text: 16 pt bold (heavy looked clumsy)
+            Text(title).font(.system(size: 16, weight: .bold)).foregroundColor(.black).frame(maxWidth: .infinity).padding(.vertical, 14)
                 .background(C.green.opacity(enabled ? 1 : 0.35)).clipShape(Capsule())
         }.disabled(!enabled).buttonStyle(.plain)
     }
@@ -370,7 +371,7 @@ struct ImportView: View {
                         Circle().fill(C.card).frame(width: 96, height: 96)
                         Text(initial).font(.system(size: 40, weight: .heavy))
                     }.padding(.top, 8)
-                    Text(heading).font(.title2.weight(.heavy)).lineLimit(1).padding(.top, 12)
+                    Text(heading).font(.title2.weight(.bold)).lineLimit(1).padding(.top, 12)
                     Text(countLine)
                         .font(.footnote).foregroundColor(C.dim).padding(.top, 4).padding(.bottom, 12)
                     if !items.isEmpty {
@@ -554,7 +555,7 @@ struct ImportProgressView: View {
                     }.buttonStyle(.plain).padding(.horizontal, 16)
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Imported \(job.imported) of \(job.total)").font(.title2.weight(.heavy))
+                        Text("Imported \(job.imported) of \(job.total)").font(.title2.weight(.bold))
                         Text(leftLine)
                             .font(.footnote).foregroundColor(C.dim)
                     }.padding(16)
