@@ -159,7 +159,10 @@ final class DemoPictures: XCTestCase {
             guard el.exists && !el.frame.isEmpty else { continue }
             // a press on a menu row is sometimes swallowed: the import page ("Looking for something else?") says it took
             for _ in 0..<3 {
-                if el.exists { el.tap() }
+                // by its place on screen: XCTest can't work out a "hit point" for menu rows
+                if el.exists && !el.frame.isEmpty {
+                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: el.frame.midX, dy: el.frame.midY)).tap()
+                }
                 if app.staticTexts["Looking for something else?"].waitForExistence(timeout: 3) {
                     note("menu import '\(title)'"); return true
                 }

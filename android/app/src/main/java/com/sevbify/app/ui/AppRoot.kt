@@ -197,7 +197,9 @@ private fun Pages() {
         }, label = "pages") { (tab, stack) ->
         val screen = stack.last()
         Box(Modifier.fillMaxSize().background(C.Bg)) {
-            holder.SaveableStateProvider("$tab/${stack.size}/${screen::class.simpleName}") { CurrentScreen(screen) }
+            // The screen itself is part of the key: swapping one page for another of the same kind at the same depth
+            // (Import a playlist → Import an album) shows both for a moment, and two pages can't share a key.
+            holder.SaveableStateProvider("$tab/${stack.size}/${screen::class.simpleName}/${screen.hashCode()}") { CurrentScreen(screen) }
         }
     }
 }

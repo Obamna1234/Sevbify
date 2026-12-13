@@ -166,24 +166,23 @@ def back_to_home():
 
 
 def playback_log():
-    """The app's own "Playback status" (Settings → About and updates): why the release build says a song didn't play."""
+    """The app's own "Playback check" (Settings → Help and troubleshooting): why the release build says a song didn't play."""
     back_to_home()
-    ui.open_settings("About and updates")
+    ui.open_settings("Help and troubleshooting")
     time.sleep(2)
     seen = []
-    for _ in range(15):                # "Playback status" is near the bottom of the page, above its Copy button
+    for _ in range(15):                # "Playback check" is the last thing on the page: scroll until nothing new shows
         found = ui.nodes()
-        for n in found:
-            if n[0] and n[0] not in seen:
-                seen.append(n[0])
-        if "Copy" in {n[0] for n in found} and "Playback status" in seen:
+        new = [n[0] for n in found if n[0] and n[0] not in seen]
+        seen.extend(new)
+        if "Playback check" in seen and not new:
             break
         ui.swipe_up()
         time.sleep(1)
     back_to_home()
-    if "Playback status" not in seen:
-        return "(couldn't reach Playback status in Settings → About and updates)"
-    after = seen[seen.index("Playback status") + 1:]
+    if "Playback check" not in seen:
+        return "(couldn't reach Playback check in Settings → Help and troubleshooting)"
+    after = seen[seen.index("Playback check") + 1:]
     return " / ".join(t for t in after if t != "Copy" and not t.startswith("What the player last did"))[:1500]
 
 
