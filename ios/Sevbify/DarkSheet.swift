@@ -84,3 +84,37 @@ extension View {
         sheet(isPresented: isPresented) { DarkSheet(title: title, subtitle: subtitle, rows: rows()) }
     }
 }
+
+/// The colour behind a playlist's or album's header: the average colour of its cover, darkened a little, fading
+/// into the page (Spotify's fade). Worked out once per cover from the same picture the page already shows.
+@MainActor
+final class CoverTint: ObservableObject {
+    static let shared = CoverTint()
+    @Published private(set) var colours: [String: Color] = [:]
+    private var asked = Set<String>()
+
+    func colour(for url: String) -> Color? {
+        if let c = colours[url] { return c }
+        guard !url.isEmpty, !asked.contains(url), let u = safeImageURL(url) else { return nil }
+        asked.insert(url)
+        Task {
+            var img: UIImage?
+            if u.isFileURL { img = LocalCovers.image(u) }
+            else if let got = try? await URLSession.shared.data(from: u), got.0.count < 8_000_000 { img = UIImage(data: got.0) }
+            guard let cg = img?.cgImage, let c = CoverTint.average(cg) else { return }
+            colours[url] = c
+        }
+        return nil
+    }
+
+    /// The whole picture drawn into one pixel is its average colour.
+    static func average(_ cg: CGImage) -> Color? {
+        guard let ctx = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        guard let p = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        return Color(red: Double(p[0]) / 255 * 0.7, green: Double(p[1]) / 255 * 0.7, blue: Double(p[2]) / 255 * 0.7)
+    }
+}

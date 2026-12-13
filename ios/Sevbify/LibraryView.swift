@@ -293,6 +293,7 @@ struct SongsPage: View {
     @State private var found: [Track] = []
     @State private var findTask: Task<Void, Never>?
     @State private var inList = ""              // "Find in playlist", like Spotify's
+    @ObservedObject private var tint = CoverTint.shared
 
     /// The songs listed: all of them, or the ones "Find in playlist" matches (title, artist or album).
     private var shownTracks: [Track] {
@@ -424,6 +425,13 @@ struct SongsPage: View {
             if open {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                     withAnimation { proxy.scrollTo("find-more", anchor: .top) }
+                }
+            }
+            // Spotify's fade: the cover's colour behind the header, running out into the page. It scrolls away with it.
+            .background(alignment: .top) {
+                if let c = tint.colour(for: cover) {
+                    LinearGradient(colors: [c, C.bg], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 640).offset(y: -180).allowsHitTesting(false)
                 }
             }
         }
