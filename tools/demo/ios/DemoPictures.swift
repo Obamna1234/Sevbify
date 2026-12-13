@@ -156,7 +156,14 @@ final class DemoPictures: XCTestCase {
         let q = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + ","))
         for i in stride(from: min(q.count, 12) - 1, through: 0, by: -1) {
             let el = q.element(boundBy: i)
-            if el.exists && !el.frame.isEmpty { el.press(); note("menu import '\(title)'"); Thread.sleep(forTimeInterval: 1); return true }
+            guard el.exists && !el.frame.isEmpty else { continue }
+            // a press on a menu row is sometimes swallowed: the import page ("Looking for something else?") says it took
+            for _ in 0..<3 {
+                if el.exists { el.tap() }
+                if app.staticTexts["Looking for something else?"].waitForExistence(timeout: 3) {
+                    note("menu import '\(title)'"); return true
+                }
+            }
         }
         note("!! no Import choice '\(title)'")
         return false

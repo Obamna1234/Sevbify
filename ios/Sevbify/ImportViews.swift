@@ -362,8 +362,8 @@ struct ImportView: View {
         let allChosen = chosen.count == items.count
         let chosenLine = "\(chosen.count) of \(items.count) chosen"
         let goTitle = job.running ? "Another import is running" : "Import \(chosen.count) " + what + (chosen.count == 1 ? "" : "s")
-        return ZStack(alignment: .bottom) {
-            ScrollView {
+        // The Import button sits under the heading, not pinned to the bottom: there the mini player covered it.
+        return ScrollView {
                 VStack(spacing: 0) {
                     ZStack {
                         Circle().fill(C.card).frame(width: 96, height: 96)
@@ -372,6 +372,15 @@ struct ImportView: View {
                     Text(heading).font(.title2.weight(.heavy)).lineLimit(1).padding(.top, 12)
                     Text(countLine)
                         .font(.footnote).foregroundColor(C.dim).padding(.top, 4).padding(.bottom, 12)
+                    if !items.isEmpty {
+                        MainButton(title: goTitle, enabled: !chosen.isEmpty && !job.running) {
+                            job.start(name, items.filter { chosen.contains($0.id) })
+                            found = nil; items = []
+                            if !nav.library.isEmpty { nav.library.removeLast() }
+                            nav.library.append(Route.importProgress)
+                        }
+                        .padding(.horizontal, 48).padding(.bottom, 12)
+                    }
                     if !items.isEmpty {
                         tickRow("Select all", chosenLine, allChosen, bold: true) {
                             chosen = allChosen ? [] : Set(items.map(\.id))
@@ -383,19 +392,8 @@ struct ImportView: View {
                             if chosen.contains(r.id) { chosen.remove(r.id) } else { chosen.insert(r.id) }
                         }
                     }
-                    Color.clear.frame(height: 96)
+                    Color.clear.frame(height: 24)
                 }
-            }
-            if !items.isEmpty {
-                MainButton(title: goTitle, enabled: !chosen.isEmpty && !job.running) {
-                    job.start(name, items.filter { chosen.contains($0.id) })
-                    found = nil; items = []
-                    if !nav.library.isEmpty { nav.library.removeLast() }
-                    nav.library.append(Route.importProgress)
-                }
-                .padding(.horizontal, 48).padding(.bottom, 16)
-                .background(LinearGradient(colors: [C.bg.opacity(0), C.bg, C.bg], startPoint: .top, endPoint: .bottom))
-            }
         }
         .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Back to the link") { found = nil; items = [] } } }
     }
