@@ -118,7 +118,10 @@ jobs:
         run: |
           cd pkg
           case "${{ runner.os }}" in
-            Windows) unzip -q Sevbify-Windows.zip; echo "APP=$(cygpath -w "$PWD/Sevbify/Sevbify.exe")" >> "$GITHUB_ENV" ;;
+            Windows) # GitHub's Windows computers no longer always have unzip; 7-Zip and PowerShell are always there
+                     unzip -q Sevbify-Windows.zip 2>/dev/null || 7z x -y Sevbify-Windows.zip >/dev/null \
+                       || pwsh -Command "Expand-Archive -Force Sevbify-Windows.zip ."
+                     echo "APP=$(cygpath -w "$PWD/Sevbify/Sevbify.exe")" >> "$GITHUB_ENV" ;;
             macOS)   ditto -x -k Sevbify-macOS.zip .; echo "APP=$PWD/Sevbify.app/Contents/MacOS/Sevbify" >> "$GITHUB_ENV" ;;
             Linux)   tar xzf Sevbify-Linux.tar.gz; echo "APP=$PWD/Sevbify/Sevbify" >> "$GITHUB_ENV"
                      sudo apt-get update -q >/dev/null
