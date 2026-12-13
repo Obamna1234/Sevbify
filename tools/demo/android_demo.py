@@ -478,11 +478,7 @@ def pick_playlists():
     if not ui.tap("Choose playlists", tries=3):
         return
     shot("pick_a", 2)
-    for name in ("Focus Flow", "Chill Evenings"):
-        for _ in range(3):
-            if has(name):
-                break
-            swipe_up()
+    for name in ("Cold Mornings", "Arcade Hours"):
         ui.tap(name, tries=2)
     shot("pick_b", 2)
     if ui.tap("More", tries=2):

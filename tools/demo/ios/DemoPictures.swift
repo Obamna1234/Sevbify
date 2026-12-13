@@ -80,6 +80,12 @@ final class DemoPictures: XCTestCase {
         return false
     }
 
+    /// Close a sheet by tapping the dimmed page above it.
+    func closeSheet() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.07)).tap()
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
     @discardableResult
     func tapAny(_ labels: [String]) -> Bool {
         for l in labels where find(l, timeout: 2) != nil { if tap(l, timeout: 1) { return true } }
@@ -328,17 +334,17 @@ final class DemoPictures: XCTestCase {
             snap("library_list")
             if tap("Show as grid") { snap("library_grid"); tap("Show as list") }
             if tapAny(["Sort: Recents", "Sort: Recently added", "Sort: Alphabetical"]) {
-                snap("library_sort", wait: 2); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1)
+                snap("library_sort", wait: 2); closeSheet()
             }
             if tap("Albums") { snap("library_albums"); tap("Show everything") }
             guard tap("Choose playlists") else { return }
             for name in ["Focus Flow", "Chill Evenings"] { tap(name) }
             snap("pick_b")
-            if tap("More") { snap("pick_more", wait: 2); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1) }
-            if tap("Add to folder") { snap("pick_folder", wait: 2); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1) }
+            if tap("More") { snap("pick_more", wait: 2); closeSheet() }
+            if tap("Add to folder") { snap("pick_folder", wait: 2); closeSheet() }
             if tap("Delete") { snap("pick_delete", wait: 2); tap("Cancel") }
             tap("Stop choosing")
-            if tap("Focus Flow"), tap("More") { snap("playlist_menu", wait: 2); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1) }
+            if tap("Focus Flow"), tap("More") { snap("playlist_menu", wait: 2); closeSheet() }
         }
 
         step("origins") {

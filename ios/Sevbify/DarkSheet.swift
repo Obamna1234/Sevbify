@@ -20,6 +20,7 @@ struct DarkSheet: View {
     let title: String
     var subtitle = ""
     let rows: [SheetRow]
+    var pending: SheetPending? = nil
     @Environment(\.dismiss) private var dismiss
 
     private var height: CGFloat {
@@ -47,9 +48,10 @@ struct DarkSheet: View {
                                 .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
                         }
                         Button {
-                            dismiss()
-                            // after the sheet has gone: an action may open another sheet or a question
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { r.action() }
+                            // The action runs once the sheet has really gone (see DarkSheetModifier): opening a page,
+                            // another sheet or a question while this one is still sliding away gets lost.
+                            if let pending { pending.action = r.action; dismiss() }
+                            else { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { r.action() } }
                         } label: {
                             HStack(spacing: 16) {
                                 Image(systemName: r.icon).font(.system(size: 19)).frame(width: 26)
@@ -78,10 +80,29 @@ struct DarkSheet: View {
     }
 }
 
+/// The row that was tapped, kept until the sheet has finished closing.
+final class SheetPending { var action: (() -> Void)? }
+
+private struct DarkSheetModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    let title: String
+    let subtitle: String
+    let rows: () -> [SheetRow]
+    @State private var pending = SheetPending()
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented, onDismiss: {
+            let run = pending.action
+            pending.action = nil
+            run?()
+        }) { DarkSheet(title: title, subtitle: subtitle, rows: rows(), pending: pending) }
+    }
+}
+
 extension View {
     /// Present a dark sheet of actions. `rows` is read when the sheet opens, so it shows things as they are then.
     func darkSheet(isPresented: Binding<Bool>, title: String = "", subtitle: String = "", rows: @escaping () -> [SheetRow]) -> some View {
-        sheet(isPresented: isPresented) { DarkSheet(title: title, subtitle: subtitle, rows: rows()) }
+        modifier(DarkSheetModifier(isPresented: isPresented, title: title, subtitle: subtitle, rows: rows))
     }
 }
 

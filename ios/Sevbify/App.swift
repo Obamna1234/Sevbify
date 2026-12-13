@@ -122,13 +122,13 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $nav.tab) {
             NavigationStack(path: $nav.home) { HomeView().destinations() }
-                .withMiniPlayer().tint(C.green)
+                .withMiniPlayer().tint(C.green).solidTabBar()
                 .tabItem { Label("Home", systemImage: "house.fill") }.tag(Nav.Tab.home)
             NavigationStack(path: $nav.search) { SearchView().destinations() }
-                .withMiniPlayer().tint(C.green)
+                .withMiniPlayer().tint(C.green).solidTabBar()
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(Nav.Tab.search)
             NavigationStack(path: $nav.library) { LibraryView().destinations() }
-                .withMiniPlayer().tint(C.green)
+                .withMiniPlayer().tint(C.green).solidTabBar()
                 .tabItem { Label("Your Library", systemImage: "books.vertical.fill") }.tag(Nav.Tab.library)
         }
         .tint(.white)          // the chosen tab is white like Spotify's; the pages inside keep the green tint
@@ -214,6 +214,11 @@ struct ProfileMenu: View {
 }
 
 extension View {
+    /// A solid near-black bottom bar: the page must not show through behind the tab names.
+    func solidTabBar() -> some View {
+        toolbarBackground(Color(white: 0.04), for: .tabBar).toolbarBackground(.visible, for: .tabBar)
+    }
+
     func withMiniPlayer() -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { EnergySortBar(); WelcomeCard(); LibraryPickBar(); ImportBar(); MiniPlayer() } }
     }

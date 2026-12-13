@@ -196,7 +196,7 @@ struct LibraryView: View {
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 if !pick.on {
-                    Button { nav.go(.settings) } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings")
+                    Button { nav.go(.settings) } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings").tint(.white)
                 }
             }
         }
