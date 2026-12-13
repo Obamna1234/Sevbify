@@ -96,11 +96,16 @@ fun LibraryScreen() {
                     Text(if (picked.isEmpty()) tr("Choose playlists") else "${picked.size} selected",
                          style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
                     // "Select all" means everything this list is showing now (the filter and the search count)
+                    // and playlists inside a closed folder don't: they aren't on screen)
+                    val foldersShown = q.isEmpty() && chip != "downloaded"
                     val every = Library.playlists.filter { LibraryPick.canPick(it) && (q.isEmpty() || q in it.name.lowercase()) &&
                         when (chip) { "albums" -> it.kind == "album"; "playlists" -> it.kind != "album"; "" -> true
                                       "downloaded" -> it.tracks.isNotEmpty() && it.tracks.all { t -> Library.localFor(t) != null }
-                                      else -> false } }.map { it.id }.toSet()
+                                      else -> false } &&
+                        (!foldersShown || it.folder.isEmpty() || it.folder !in Library.folders || it.folder in open) }.map { it.id }.toSet()
                     val all = every.isNotEmpty() && picked.containsAll(every)
+                    // A tick that the list stopped showing (another filter, a search, a folder closed) is dropped
+                    androidx.compose.runtime.SideEffect { LibraryPick.keepOnly(every) }
                     Text(tr(if (all) "Select none" else "Select all"), color = C.Green, style = MaterialTheme.typography.labelLarge,
                          modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { LibraryPick.ids = if (all) emptySet() else every }
                              .padding(horizontal = 12.dp, vertical = 12.dp))

@@ -59,7 +59,7 @@ def test_delete_several_only_removes_those_and_never_liked_songs(window, monkeyp
 def test_remove_repeated_songs_and_folders_and_menu(window):
     songs, a, b, c = _three(window)
     a.songs.extend([songs[0], songs[1]])
-    assert window.remove_repeated_songs([a, b]) == 2
+    assert window.remove_repeated_songs([a, b], ask=False) == 2
     assert [s.key for s in a.songs] == [songs[0].key, songs[1].key]
     folder = window.create_folder("Picked")
     window.move_playlists_to_folder([a, c], folder)
@@ -70,4 +70,26 @@ def test_remove_repeated_songs_and_folders_and_menu(window):
     assert isinstance(menu, QMenu)
     texts = [x.text() for x in menu.actions()]
     assert texts[0] == "3 playlists" and any("Merge" in t for t in texts) and any("Delete" in t for t in texts)
+    menu.deleteLater()
+
+
+def test_remove_repeated_songs_asks_first_and_hidden_playlists_lose_their_tick(window, monkeypatch):
+    songs, a, b, c = _three(window)
+    a.songs.append(songs[0])
+    from ui import dialogs
+    asked = []
+    monkeypatch.setattr(dialogs, "confirm", lambda parent, title, text, **kw: asked.append(title) or False)
+    assert window.remove_repeated_songs([a]) == 0 and len(a.songs) == 3            # Cancel: nothing is taken out
+    assert asked == ["Remove 1 repeated song?"]
+    monkeypatch.setattr(dialogs, "confirm", lambda *args, **kw: True)
+    assert window.remove_repeated_songs([a]) == 1 and len(a.songs) == 2
+    panel = window.library_panel
+    panel._pick(a, "ctrl")
+    panel._pick(b, "ctrl")
+    window.delete_playlist(b)                                                      # gone from the list: its tick goes too
+    assert [p.name for p in panel.picked_playlists()] == ["Pick A"]
+    menu = window.build_playlists_menu([a, c])
+    other = next(x.menu() for x in menu.actions() if "Add to another playlist" in x.text())
+    liked = [p.name for p in window.playlists if getattr(p, "origin", "") == "liked"]
+    assert not set(liked) & {x.text() for x in other.actions()}                    # Liked Songs is never a target here
     menu.deleteLater()

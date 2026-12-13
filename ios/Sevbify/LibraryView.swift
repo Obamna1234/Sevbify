@@ -16,6 +16,7 @@ struct LibraryView: View {
     @AppStorage("sevbify.librarySort") private var sort = "recents"          // recents / added / alpha
     @AppStorage("sevbify.libraryGrid") private var grid = false
     @State private var createOpen = false
+    @State private var deleteAsk: Playlist?
     @State private var sortOpen = false
     @ObservedObject private var pick = LibraryPick.shared          // choosing several playlists (the pencil)
     @ObservedObject private var shows = Shows.shared
@@ -218,6 +219,13 @@ struct LibraryView: View {
                          title: name, ticked: sort == key) { sort = key }
             }
         }
+        .alert("Delete this playlist?", isPresented: Binding(get: { deleteAsk != nil }, set: { if !$0 { deleteAsk = nil } })) {
+            Button("Delete", role: .destructive) { if let pl = deleteAsk { lib.delete(pl.id) }; deleteAsk = nil }
+            Button("Cancel", role: .cancel) { deleteAsk = nil }
+        } message: { Text("“\(deleteAsk?.name ?? "")” will leave Your Library. Your music files stay where they are.") }
+        // while choosing, a tick the list stopped showing (another filter or a search) is dropped
+        .onChange(of: chip) { _ in pick.keepOnly(Set(shownPlaylists.map(\.id))) }
+        .onChange(of: filter) { _ in pick.keepOnly(Set(shownPlaylists.map(\.id))) }
         .alert("Name your playlist", isPresented: $creating) {
             TextField("My Playlist", text: $newName)
             Button("Create") { let pl = lib.newPlaylist(newName); nav.go(.playlist(pl.id)) }
@@ -256,7 +264,8 @@ struct LibraryView: View {
             .contentShape(Rectangle())
         }.buttonStyle(.plain)
         .swipeActions {
-            if !pick.on { Button(role: .destructive) { lib.delete(pl.id) } label: { Label("Delete", systemImage: "trash") } }
+            // asks first, like every other way of deleting a playlist
+            if !pick.on { Button(role: .destructive) { deleteAsk = pl } label: { Label("Delete", systemImage: "trash") } }
         }
     }
 

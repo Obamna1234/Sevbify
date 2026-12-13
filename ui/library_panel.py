@@ -940,6 +940,9 @@ class LibraryPanel(QFrame):
             self._later.start(300)
             return
         items = self.entries()
+        if self._picked:           # a chosen playlist the list stopped showing (filter, search, closed folder) is let go
+            shown = [e["obj"] for e in items if e["kind"] == "playlist"]
+            self._picked = [p for p in self._picked if any(p is q for q in shown)]
         mode = "collapsed" if self.collapsed else ("grid" if (self.view == "grid" or self.expanded) else self.view)
         sig = self._signature(items, mode)
         if background and sig == getattr(self, "_shown_sig", None):

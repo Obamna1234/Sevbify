@@ -123,11 +123,26 @@ final class CoverTint: ObservableObject {
         Task {
             var img: UIImage?
             if u.isFileURL { img = LocalCovers.image(u) }
-            else if let got = try? await URLSession.shared.data(from: u), got.0.count < 8_000_000 { img = UIImage(data: got.0) }
+            else if let data = await CoverTint.fetch(u) { img = UIImage(data: data) }
             guard let cg = img?.cgImage, let c = CoverTint.average(cg) else { return }
             colours[url] = c
         }
         return nil
+    }
+
+    /// The picture's bytes, giving up as soon as it turns out bigger than a cover should be (nothing that big is kept).
+    static func fetch(_ u: URL, limit: Int = 8_000_000) async -> Data? {
+        guard let (bytes, response) = try? await URLSession.shared.bytes(from: u) else { return nil }
+        if response.expectedContentLength > Int64(limit) { return nil }
+        var data = Data()
+        data.reserveCapacity(max(0, min(limit, Int(response.expectedContentLength))))
+        do {
+            for try await b in bytes {
+                data.append(b)
+                if data.count > limit { return nil }
+            }
+        } catch { return nil }
+        return data
     }
 
     /// The whole picture drawn into one pixel is its average colour.

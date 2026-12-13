@@ -5050,7 +5050,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         queue.triggered.connect(lambda: [self.add_to_queue(x) for x in songs])
         other = menu.addMenu("＋  Add to another playlist")
         other.setStyleSheet(MENU_STYLE)
-        others = [p for p in self.playlists if not any(p is q for q in pls) and getattr(p, "kind", "") != "album"]
+        others = [p for p in self.playlists if not any(p is q for q in pls) and getattr(p, "kind", "") != "album"
+                  and getattr(p, "origin", "") != "liked"]
         for p in others:
             other.addAction(p.name).triggered.connect(lambda _=False, t=p: self.add_to_playlist(t, list(songs)))
         other.setEnabled(bool(others) and bool(songs))
@@ -5112,7 +5113,16 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.show_status(f"{gone} playlist{'s' if gone != 1 else ''} deleted", kind="info", timeout_ms=5000)
         return gone
 
-    def remove_repeated_songs(self, playlists):
+    def remove_repeated_songs(self, playlists, ask=True):
+        """Takes out songs that are in one playlist more than once (the first one stays). Asks first, with the count."""
+        from . import dialogs
+        pls = self._still_here(playlists)
+        repeats = sum(len(p.songs) - len({s.key for s in p.songs}) for p in pls)
+        if repeats and ask and not dialogs.confirm(
+                self, f"Remove {repeats} repeated song{'s' if repeats != 1 else ''}?",
+                f"From {len(pls)} playlist{'s' if len(pls) != 1 else ''}. A song counts as repeated when it is in one "
+                "playlist more than once; the first one stays. This can't be undone.", ok_text="Remove"):
+            return 0
         removed = 0
         for p in self._still_here(playlists):
             seen, keep = set(), []

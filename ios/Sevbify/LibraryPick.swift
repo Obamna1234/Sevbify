@@ -67,6 +67,15 @@ final class LibraryPick: ObservableObject {
 
     func pin(_ on: Bool) { for pl in chosen { Library.shared.update(pl.id) { $0.pinned = on } }; stop() }
 
+    /// How many repeated songs the chosen playlists hold (the same artist and title more than once in one playlist).
+    var repeats: Int { chosen.reduce(0) { $0 + $1.tracks.count - Set($1.tracks.map(\.matchKey)).count } }
+
+    /// Ticks that the list no longer shows are dropped, so nothing hidden can be acted on.
+    func keepOnly(_ shown: Set<String>) {
+        guard let now = ids, !now.isSubset(of: shown) else { return }
+        ids = now.intersection(shown)
+    }
+
     func removeDuplicates() {
         var removed = 0
         for pl in chosen {
@@ -143,6 +152,7 @@ struct LibraryPickBar: View {
     @State private var more = false
     @State private var addTo = false
     @State private var askDelete = false
+    @State private var askRepeats = false
     @State private var merging = false
     @State private var mergeName = ""
     @State private var newFolder = false
@@ -200,7 +210,8 @@ struct LibraryPickBar: View {
                     SheetRow(icon: "text.append", title: "Add to queue", enabled: !all.isEmpty) {
                         all.forEach { player.addToQueue($0) }; player.status = "\(all.count) songs added to the queue"; pick.stop() },
                     SheetRow(icon: "text.badge.plus", title: "Add to another playlist", enabled: !all.isEmpty) { addTo = true },
-                    SheetRow(icon: "sparkles", title: "Remove repeated songs") { pick.removeDuplicates() },
+                    SheetRow(icon: "sparkles", title: "Remove repeated songs") {
+                        if pick.repeats == 0 { pick.removeDuplicates() } else { askRepeats = true } },
                 ]
                 if now.contains(where: { !$0.sourceLink.isEmpty }) {
                     rows.append(SheetRow(icon: "arrow.clockwise", title: "Check for new songs") { pick.checkForNew() })
@@ -209,6 +220,10 @@ struct LibraryPickBar: View {
                 rows.append(SheetRow(icon: "square.and.arrow.up", title: "Share with a friend", enabled: !all.isEmpty) { pick.share() })
                 return rows
             }
+            .alert("Remove \(pick.repeats) repeated song\(pick.repeats == 1 ? "" : "s")?", isPresented: $askRepeats) {
+                Button("Remove", role: .destructive) { pick.removeDuplicates() }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("From \(pick.names(of)). A song counts as repeated when the same artist and title is in one playlist more than once; the first one stays. This can't be undone.") }
             .darkSheet(isPresented: $addTo, title: "Add their songs to") {
                 let now = pick.chosen
                 return lib.playlists.filter { pl in pl.origin != "liked" && pl.kind != "album" && !now.contains(where: { $0.id == pl.id }) }

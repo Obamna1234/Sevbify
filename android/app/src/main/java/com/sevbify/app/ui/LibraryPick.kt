@@ -115,14 +115,33 @@ object LibraryPick {
         Nav.confirm = Triple(if (of.size == 1) "Delete this playlist?" else "Delete ${of.size} playlists?",
             "${names(of)} will leave Your Library. Your music files stay where they are, and the songs stay in your other playlists.") {
             val gone = chosen()
-            gone.forEach { Library.playlists.remove(it) }
-            Library.changed()
+            gone.forEach { Library.delete(it) }
             Nav.say("${plural(gone.size)} deleted")
             stop()
         }
     }
 
     fun pin(on: Boolean) { val of = chosen(); of.forEach { it.pinned = on }; Library.changed(); stop() }
+
+    /** How many repeated songs the chosen playlists hold (the same artist and title more than once in one playlist). */
+    fun repeats(): Int = chosen().sumOf { pl -> pl.tracks.size - pl.tracks.distinctBy { it.matchKey }.size }
+
+    /** Asks first, with the count: taking songs out can't be undone. */
+    fun askRemoveDuplicates() {
+        val n = repeats()
+        val of = chosen()
+        if (n == 0) { Nav.say("No repeated songs in those playlists"); stop(); return }
+        Nav.confirm = Triple("Remove $n repeated song${if (n == 1) "" else "s"}?",
+            "From ${plural(of.size)}: ${names(of)}. A song counts as repeated when the same artist and title is in one playlist more than once; the first one stays.") {
+            removeDuplicates()
+        }
+    }
+
+    /** Ticks that the list no longer shows are dropped, so nothing hidden can be acted on. */
+    fun keepOnly(shown: Set<String>) {
+        val now = ids ?: return
+        if (!shown.containsAll(now)) ids = now.intersect(shown)
+    }
 
     fun removeDuplicates() {
         var removed = 0
@@ -278,7 +297,7 @@ private fun PickMoreSheet(close: () -> Unit, openFolders: () -> Unit) {
                 SheetItem(Icons.AutoMirrored.Filled.QueueMusic, tr("Add to queue"), all.isNotEmpty()) {
                     close(); all.forEach { Player.addToQueue(it) }; Nav.say("${all.size} songs added to the queue"); LibraryPick.stop() }
                 SheetItem(Icons.AutoMirrored.Filled.PlaylistAdd, tr("Add to another playlist"), all.isNotEmpty()) { addTo = true }
-                SheetItem(Icons.Filled.CleaningServices, tr("Remove repeated songs")) { close(); LibraryPick.removeDuplicates() }
+                SheetItem(Icons.Filled.CleaningServices, tr("Remove repeated songs")) { close(); LibraryPick.askRemoveDuplicates() }
                 SheetItem(Icons.Filled.Refresh, tr("Check for new songs"), of.any { it.sourceLink.isNotEmpty() }) { close(); LibraryPick.checkForNew() }
                 val allPinned = of.isNotEmpty() && of.all { it.pinned }
                 SheetItem(Icons.Filled.PushPin, tr(if (allPinned) "Unpin" else "Pin to the top")) { close(); LibraryPick.pin(!allPinned) }
