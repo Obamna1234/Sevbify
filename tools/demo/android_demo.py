@@ -447,9 +447,12 @@ def settings_pages():
     home()
     ui.open_settings()
     shot("settings", 1.5)
+    swipe_up()
     if ui.tap("Help and troubleshooting", tries=2):
         shot("settings_help", 2)
         ui.back()
+    ui.sh("input swipe 500 600 500 1700 300")                  # back to the top of Settings
+    time.sleep(1)
     if ui.tap("Playback", tries=2):
         if ui.tap("Equaliser", tries=2):
             shot("equaliser", 1.5)
@@ -471,12 +474,17 @@ def settings_pages():
 def share():
     """Share a song: the card, which link, Copy link, the phone's own apps, More."""
     home()
-    ui.open_now_playing()
-    time.sleep(2)
-    if ui.tap("Share", tries=2):
-        shot("share", 3)
+    lib_root()
+    ui.tap("Road Trip", tries=2)
+    time.sleep(1.5)
+    if ui.tap("Golden Hour Drive", tries=2):
+        time.sleep(3)
+        ui.open_now_playing()
+        time.sleep(2)
+        if ui.tap("Share", tries=3):
+            shot("share", 4)
+            ui.back()
         ui.back()
-    ui.back()
     home()
 
 

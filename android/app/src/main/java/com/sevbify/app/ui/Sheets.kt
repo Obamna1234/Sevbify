@@ -165,10 +165,17 @@ private fun SongMenuSheet(m: SongMenu) {
                 if (t.artist.isNotEmpty() && t.artist != "Unknown Artist") {
                     SheetItem(Icons.Filled.Person, tr("Go to artist")) { close(); Nav.nowPlayingOpen = false; Nav.go(Screen.Artist(t.artist)) }
                 }
-                if (t.album.isNotEmpty()) {
+                if (t.album.isNotEmpty() || (Library.settings.online && t.artist.isNotEmpty() && t.artist != "Unknown Artist")) {
                     SheetItem(Icons.Filled.Album, tr("Go to album")) {
                         close(); Nav.nowPlayingOpen = false
-                        goToAlbum(t)
+                        if (t.album.isNotEmpty()) goToAlbum(t)
+                        else com.sevbify.app.SevbifyApp.instance.scope.launch {
+                            // A song imported without its album's name: look the song up to learn which album it is on.
+                            val album = try { com.sevbify.app.Bridge.obj("album_of", t.artist, t.title).optString("album") }
+                                        catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; "" }
+                            if (album.isNotEmpty()) goToAlbum(t.copy(album = album))
+                            else Nav.say("Sevbify couldn't find which album “${t.title}” is on")
+                        }
                     }
                 }
             }
@@ -490,10 +497,10 @@ fun CreateSheet(onClose: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose, containerColor = C.Elevated,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 12.dp)) {
-            SheetItem(Icons.Filled.MusicNote, tr("Playlist")) {
+            SheetChoice(Icons.Filled.MusicNote, tr("Playlist"), tr("Build a playlist with songs or episodes.")) {
                 onClose(); Nav.tab = Tab.LIBRARY; Nav.go(Screen.PlaylistPage(Library.newPlaylist().id))
             }
-            SheetItem(Icons.Filled.Folder, tr("Folder")) { onClose(); Nav.tab = Tab.LIBRARY; askNewFolder() }
+            SheetChoice(Icons.Filled.Folder, tr("Folder"), tr("Keep playlists together.")) { onClose(); Nav.tab = Tab.LIBRARY; askNewFolder() }
             androidx.compose.material3.HorizontalDivider(color = C.Card, modifier = Modifier.padding(vertical = 6.dp))
             Text(tr("Import"), style = MaterialTheme.typography.labelLarge.copy(color = C.Sub),
                  modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
@@ -503,7 +510,8 @@ fun CreateSheet(onClose: () -> Unit) {
                 }
             }
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            SheetItem(Icons.Filled.Share, "Blend with a friend") { onClose(); shareTaste(ctx) }
+            androidx.compose.material3.HorizontalDivider(color = C.Card, modifier = Modifier.padding(vertical = 6.dp))
+            SheetChoice(Icons.Filled.Share, "Blend with a friend", tr("Send your taste; get a playlist of both of yours.")) { onClose(); shareTaste(ctx) }
         }
     }
 }

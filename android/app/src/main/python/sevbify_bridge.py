@@ -367,6 +367,13 @@ def preview_url(artist, title):
 
 
 @_call
+def album_of(artist, title):
+    """Which album a song is on ({"album": name, or ""}): for Go to album on a song that was imported without it."""
+    t = _state["music"].deezer.find_track(artist, title)
+    return {"album": (t.album if t is not None else "") or ""}
+
+
+@_call
 def resolve(artist, title, duration_ms=0, soundcloud_page=""):
     """Full-length stream for a song you don't have: {"url", "headers", "page", "source", "duration_ms"}.
     soundcloud_page: a SoundCloud search result is played from exactly that track (like the PC)."""

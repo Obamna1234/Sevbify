@@ -1,5 +1,6 @@
 package com.sevbify.app
 
+import kotlinx.coroutines.launch
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -41,6 +42,7 @@ object VideoPlayer {
     var captionsOn by mutableStateOf(false)
     private var lastInfo: org.json.JSONObject? = null
     private var lastHeaders: Map<String, String> = emptyMap()
+    private var retriedFor = ""                    // the episode whose refused video link was already asked for again
     var player: ExoPlayer? = null
         private set
 
@@ -54,6 +56,26 @@ object VideoPlayer {
                 error = "Couldn't play the video (${e.errorCodeName})"
                 val http = (e.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
                 Player.diagLog("video ERROR ${e.errorCodeName}${if (http != null) " (HTTP $http)" else ""}")
+                val t = track
+                if (http == 403 && t != null) {
+                    val at = player?.currentPosition ?: 0L
+                    val refused = lastInfo?.optString("video").orEmpty()
+                    if (retriedFor != t.itemKey) {
+                        // YouTube refused this link: forget it, ask for a new one (another way in) and carry on.
+                        retriedFor = t.itemKey
+                        error = ""
+                        Player.diagLog("video link refused: asking for a new one")
+                        SevbifyApp.instance.scope.launch {
+                            try { Bridge.call("link_failed", refused) } catch (x: Exception) { if (x is kotlinx.coroutines.CancellationException) throw x }
+                            load(SevbifyApp.instance, t, Library.settings.videoQuality, at.takeIf { it > 0 })
+                        }
+                        return
+                    }
+                    error = "YouTube refused the video twice, so the sound is playing instead."
+                    Player.diagLog("video refused twice: playing the sound")
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { Player.switchToAudio() }
+                    return
+                }
                 if (e.errorCode in 2001..2004) track?.let { Player.probeNetwork(Uri.parse(lastInfo?.optString("video").orEmpty()).host.orEmpty()) }
             }
             override fun onPlaybackStateChanged(state: Int) {
@@ -72,6 +94,7 @@ object VideoPlayer {
 
     /** Find the links for this quality and start (at `startMs`, or where you stopped). */
     suspend fun load(context: Context, t: Track, quality: String, startMs: Long? = null) {
+        if (track?.itemKey != t.itemKey) retriedFor = ""
         track = t
         loading = true
         error = ""
