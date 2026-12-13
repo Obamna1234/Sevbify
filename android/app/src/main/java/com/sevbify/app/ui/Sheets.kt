@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.RemoveCircleOutline
@@ -255,6 +256,25 @@ private fun PlaylistMenuSheet(pl: com.sevbify.app.Playlist) {
                         val link = com.sevbify.app.Bridge.call("share_link", pl.name, tracks.toString()) as? String ?: return@launch
                         shareText(context, "Here's my playlist “${pl.name}” for Sevbify (paste it in Import a playlist):\n$link")
                     } catch (e: Exception) { Nav.say("⚠ Couldn't make the link: ${e.message}") }
+                }
+            }
+            if (pl.sourceLink.isNotEmpty()) {
+                SheetItem(Icons.Filled.Refresh, tr("Check for new songs")) {
+                    close()
+                    Nav.say("Checking “${pl.name}” for new songs…")
+                    com.sevbify.app.SevbifyApp.instance.scope.launch {
+                        try {
+                            val before = pl.tracks.map { it.matchKey }.toSet()
+                            val r = com.sevbify.app.Bridge.obj("import_one", pl.sourceLink, Library.settings.jamendoId)
+                            if (!r.optBoolean("ok")) { Nav.say("Couldn't check “${pl.name}”: ${r.optString("reason")}"); return@launch }
+                            val now = Library.addImported(r.getJSONObject("playlist"))
+                            val added = now.tracks.count { it.matchKey !in before }
+                            Nav.say(if (added == 0) "“${pl.name}” is up to date" else "“${pl.name}”: $added new song${if (added == 1) "" else "s"} added")
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            Nav.say("Couldn't check “${pl.name}”: ${e.message}")
+                        }
+                    }
                 }
             }
             SheetItem(Icons.Filled.Waves, tr("Sort by energy…"), enabled = pl.tracks.size >= 3) { close(); Nav.flowFor = pl }
@@ -517,6 +537,8 @@ fun originColour(origin: String): Color = when (origin) {
     "deezer" -> Color(0xFFA238FF)              // Deezer link: purple
     "soundcloud" -> Color(0xFFFF5500)          // SoundCloud link: orange
     "jamendo" -> Color(0xFFFF4FA3)             // Jamendo link: pink
+    "youtube" -> Color(0xFFFF4444)             // YouTube link: red
+    "bandcamp" -> Color(0xFF4FC3D9)            // Bandcamp link: teal
     else -> Color(0xFF8A8A8A)                  // made in Sevbify: grey
 }
 
@@ -524,7 +546,8 @@ fun originColour(origin: String): Color = when (origin) {
 fun originLabel(origin: String): String = when (origin) {
     "file" -> "Imported from a file"; "spotify" -> "From a Spotify link"; "link" -> "From Spotify song links"
     "apple" -> "From an Apple Music link"; "deezer" -> "From a Deezer link"; "soundcloud" -> "From a SoundCloud link"
-    "jamendo" -> "From a Jamendo link"; else -> "Made in Sevbify"
+    "jamendo" -> "From a Jamendo link"; "youtube" -> "From a YouTube link"; "bandcamp" -> "From a Bandcamp link"
+    else -> "Made in Sevbify"
 }
 
 /** A playlist's picture: its own cover, or Spotify's 2x2 of album covers; with the optional origin border. */

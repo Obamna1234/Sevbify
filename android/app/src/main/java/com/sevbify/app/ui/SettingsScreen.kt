@@ -3,11 +3,19 @@ package com.sevbify.app.ui
 import com.sevbify.app.tr
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Close
@@ -79,27 +87,39 @@ fun SettingsScreen() {
                 }
             }
         }
-        val pages = listOf(
-            Triple("content", Icons.Filled.Palette, "Content and display" to "Explicit content, playlist borders, language"),
-            Triple("privacy", Icons.Filled.Lock, "Privacy and profile" to "Online, private session, your Sevbify profile"),
-            Triple("playback", Icons.Filled.PlayCircleOutline, "Playback" to "Autoplay, lyrics, sponsor skipping"),
-            Triple("offline", Icons.Filled.CloudDownload, "Data-saving and offline" to "Where songs come from, downloads, music folders"),
-            Triple("quality", Icons.Filled.GraphicEq, "Media quality" to "Song, audiobook and video quality"),
-            Triple("car", Icons.Filled.DirectionsCar, "Car" to "Android Auto, Bluetooth"),
-            Triple("computer", Icons.Filled.Computer, "Your computer" to "Pair with Sevbify on a computer, send music"),
-            Triple("about", Icons.Filled.Info, "About and updates" to "Version, updates, yt-dlp"),
+        // Grouped like Spotify's settings: a heading, then its rows; each row opens its own page.
+        val groups = listOf(
+            "Listening" to listOf(
+                Triple("playback", Icons.Filled.PlayCircleOutline, "Playback" to "Equaliser, autoplay, lyrics, sponsor skipping"),
+                Triple("quality", Icons.Filled.GraphicEq, "Media quality" to "Song, audiobook and video quality"),
+                Triple("content", Icons.Filled.Palette, "Content and display" to "Explicit content, playlist borders, language")),
+            "Your music" to listOf(
+                Triple("offline", Icons.Filled.CloudDownload, "Data-saving and offline" to "Where songs come from, downloads, music folders"),
+                Triple("car", Icons.Filled.DirectionsCar, "Car" to "Android Auto, Bluetooth"),
+                Triple("computer", Icons.Filled.Computer, "Your computer" to "Pair with Sevbify on a computer, send music")),
+            "Privacy" to listOf(
+                Triple("privacy", Icons.Filled.Lock, "Privacy and profile" to "Online, private session, your Sevbify profile")),
+            "Help" to listOf(
+                Triple("help", Icons.AutoMirrored.Filled.HelpOutline, "Help and troubleshooting" to "How to use Sevbify, activity log, debug log"),
+                Triple("about", Icons.Filled.Info, "About and updates" to "Version, updates, yt-dlp")),
         )
-        items(pages.size) { i ->
-            val (key, icon, text) = pages[i]
-            Row(Modifier.fillMaxWidth().clickable { Nav.go(Screen.SettingsPage(key)) }.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = C.Text, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(tr(text.first), style = MaterialTheme.typography.bodyLarge)
-                    Text(tr(text.second), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        for ((heading, pages) in groups) {
+            item {
+                Text(tr(heading), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                     modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp))
+            }
+            items(pages.size) { i ->
+                val (key, icon, text) = pages[i]
+                Row(Modifier.fillMaxWidth().clickable { Nav.go(Screen.SettingsPage(key)) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icon, null, tint = C.Text, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(tr(text.first), style = MaterialTheme.typography.bodyLarge)
+                        Text(tr(text.second), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = C.Sub)
                 }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = C.Sub)
             }
         }
         item { Gap(32.dp) }
@@ -153,6 +173,10 @@ private fun OriginKey(on: Boolean) {
 /** One Settings category. */
 @Composable
 fun SettingsPageScreen(key: String) {
+    // These two keep their own state: the other pages are rebuilt on every settings change, which is what used to
+    // close the equaliser's window the moment a slider was let go.
+    if (key == "equaliser") { EqualiserPage(); return }
+    if (key == "help") { HelpPage(); return }
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes
     val s = Library.settings
     val scope = rememberCoroutineScope()
@@ -312,16 +336,18 @@ fun SettingsPageScreen(key: String) {
             }
         }
         item {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(tr("Download and stream from"), style = MaterialTheme.typography.bodyLarge)
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Bandcamp + YouTube", "Bandcamp only", "YouTube only").forEach { o ->
-                        Chip(o, s.source == o) {
-                            s.source = o; Library.changed(); scope.launch { try { Bridge.call("set_source", o) } catch (_: Exception) {} }
-                        }
-                    }
-                }
+            Text(tr("Download and stream from"), style = MaterialTheme.typography.titleMedium,
+                 modifier = Modifier.padding(start = 16.dp, top = 12.dp))
+            val bandcamp = s.source != "YouTube only"
+            val youtube = s.source != "Bandcamp only"
+            fun set(bc: Boolean, yt: Boolean) {
+                val o = if (bc && yt) "Bandcamp + YouTube" else if (bc) "Bandcamp only" else "YouTube only"
+                s.source = o; Library.changed(); scope.launch { try { Bridge.call("set_source", o) } catch (_: Exception) {} }
             }
+            // At least one stays on: switching the last one off switches the other one on.
+            Toggle(tr("Bandcamp"), tr("Tried first. Artists get paid there."), bandcamp) { on -> set(on, youtube || !on) }
+            Toggle(tr("YouTube"), tr("Used when a song isn't on Bandcamp."), youtube) { on -> set(bandcamp || !on, on) }
+            Muted(tr("At least one stays on."))
         }
         item {
             Muted(tr("Songs are saved in your phone's Music folder under Sevbify/<Artist>, so other apps and your PC see them. ") +
@@ -436,11 +462,16 @@ fun SettingsPageScreen(key: String) {
                   "Bandcamp, Apple, Deezer or Sevby LLC.")
         }
         item {
-            OutlinedButton(onClick = { Tour.showAgain() }, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(tr("How to use Sevbify"), color = C.Text)
+            Row(Modifier.fillMaxWidth().clickable { Nav.go(Screen.SettingsPage("help")) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Help and troubleshooting"), style = MaterialTheme.typography.bodyLarge)
+                    Text(tr("How to use Sevbify, the activity log, the debug log and the playback check are there now."),
+                         style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = C.Sub)
             }
         }
-        item { DebugLogRow() }
         item {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = {
@@ -484,23 +515,6 @@ fun SettingsPageScreen(key: String) {
                 }) { Text(tr("Update yt-dlp now"), color = C.Text) }
                 Spacer(Modifier.width(12.dp))
                 Text(ytdlp, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        item {
-            @Suppress("UNUSED_VARIABLE") val tick = com.sevbify.app.Player.diag
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(tr("Playback status"), style = MaterialTheme.typography.bodyLarge)
-                Text("What the player last did. If a song won't play: tap it, then come back here and tap Copy and send it over.",
-                     style = MaterialTheme.typography.bodySmall, color = C.Sub)
-                Text(com.sevbify.app.Player.diagSnapshot() + "\n" +
-                         com.sevbify.app.Player.diag.ifBlank { "(no playback yet)" },
-                     style = MaterialTheme.typography.bodySmall, color = C.Text, modifier = Modifier.padding(top = 6.dp))
-                OutlinedButton(onClick = {
-                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Sevbify playback",
-                        com.sevbify.app.Player.diagSnapshot() + "\n" + com.sevbify.app.Player.diag))
-                    Nav.say(tr("Copied"))
-                }, modifier = Modifier.padding(top = 6.dp)) { Text(tr("Copy"), color = C.Text) }
             }
         }
         }
@@ -550,48 +564,14 @@ private fun HiddenSection() {
 @Composable
 private fun EqualiserSection() {
     val s = Library.settings
-    var on by remember { mutableStateOf(s.eqOn) }
-    var preset by remember { mutableStateOf(s.eqPreset) }
-    val levels = remember { androidx.compose.runtime.mutableStateListOf<Int>().apply { addAll(com.sevbify.app.Eq.levels()) } }
     Column {
-        Toggle(tr("Equaliser"), if (com.sevbify.app.Eq.available) "Shape the sound: a preset, or Custom with a slider for each band."
-               else "Play a song once, then come back here: Android connects the equaliser to the player when it starts. " +
-                    "(A few phones don't offer one to apps.)", on) {
-            on = it; s.eqOn = it; Library.changed(); com.sevbify.app.Eq.apply()
-        }
-        if (on && com.sevbify.app.Eq.available) {
-            Choice(tr("Preset"), "", listOf("" to tr("Custom")) + com.sevbify.app.Eq.presets.map { it to it }, preset) { p ->
-                preset = p; s.eqPreset = p
-                com.sevbify.app.Eq.apply()
-                if (p.isEmpty() && s.eqBands.size != com.sevbify.app.Eq.bands.size) s.eqBands = com.sevbify.app.Eq.levels().toMutableList()
-                levels.clear(); levels.addAll(com.sevbify.app.Eq.levels())
-                Library.changed()
+        Row(Modifier.fillMaxWidth().clickable { Nav.go(Screen.SettingsPage("equaliser")) }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Equaliser"), style = MaterialTheme.typography.bodyLarge)
+                Text(if (!s.eqOn) tr("Off") else s.eqPreset.ifEmpty { tr("Custom") }, style = MaterialTheme.typography.bodySmall)
             }
-            // The sliders open in their own window, so scrolling Settings can never move them by accident.
-            var editing by remember { mutableStateOf(false) }
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { editing = true }) { Text(tr("Adjust bands"), color = C.Text) }
-                OutlinedButton(onClick = {
-                    preset = ""; s.eqPreset = ""
-                    s.eqBands = MutableList(com.sevbify.app.Eq.bands.size) { 0 }
-                    com.sevbify.app.Eq.apply()
-                    levels.clear(); levels.addAll(s.eqBands)
-                    Library.changed(); Nav.say("Equaliser reset to flat")
-                }) { Text(tr("Reset"), color = C.Text) }
-            }
-            if (editing) androidx.compose.material3.AlertDialog(
-                onDismissRequest = { editing = false; Library.changed() },
-                confirmButton = { TextButton(onClick = { editing = false; Library.changed() }) { Text(tr("Done"), color = C.Green) } },
-                dismissButton = {
-                    TextButton(onClick = {
-                        preset = ""; s.eqPreset = ""
-                        s.eqBands = MutableList(com.sevbify.app.Eq.bands.size) { 0 }
-                        com.sevbify.app.Eq.apply(); levels.clear(); levels.addAll(s.eqBands)
-                    }) { Text(tr("Reset"), color = C.Text) }
-                },
-                title = { Text(tr("Equaliser")) },
-                text = { Column { EqBands(levels, s) { preset = it } } },
-                containerColor = C.Elevated)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = C.Sub)
         }
         var level by remember { mutableStateOf(s.levelOn) }
         Toggle(tr("Volume levelling"), if (com.sevbify.app.Eq.levelAvailable) "Plays songs at a similar loudness."
@@ -606,32 +586,234 @@ private fun EqualiserSection() {
     }
 }
 
+/** Settings → Playback → Equaliser, on a page of its own (it was a pop-up that closed when a slider was let go).
+ *  Sevbify's own equaliser: it shapes only Sevbify's sound, never other apps'. Like Spotify's: a curve with a dot
+ *  per band to drag, and the presets as a list. */
 @Composable
-private fun EqBands(levels: androidx.compose.runtime.snapshots.SnapshotStateList<Int>, s: com.sevbify.app.Settings,
-                    clearPreset: (String) -> Unit) {
-    run {
-        run {
-            com.sevbify.app.Eq.bands.forEachIndexed { b, band ->
-                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(band.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
-                    androidx.compose.material3.Slider(
-                        value = (levels.getOrNull(b) ?: 0).toFloat(),
-                        onValueChange = { v ->
-                            while (levels.size <= b) levels.add(0)
-                            levels[b] = v.toInt()
-                            clearPreset(""); s.eqPreset = ""
-                            s.eqBands = levels.toMutableList()
-                            com.sevbify.app.Eq.apply()
-                        },
-                        onValueChangeFinished = { Library.changed() },
-                        valueRange = band.min.toFloat()..band.max.toFloat(),
-                        modifier = Modifier.weight(1f))
-                    Text("${(levels.getOrNull(b) ?: 0) / 100} dB", style = MaterialTheme.typography.bodySmall,
-                         modifier = Modifier.width(52.dp))
+private fun EqualiserPage() {
+    val s = Library.settings
+    val eq = com.sevbify.app.Eq
+    var on by remember { mutableStateOf(s.eqOn) }
+    var preset by remember { mutableStateOf(s.eqPreset) }
+    val levels = remember { androidx.compose.runtime.mutableStateListOf<Int>().apply { addAll(eq.levels()) } }
+    Column(Modifier.statusBarsPadding().verticalScroll(rememberScrollState())) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { Nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            Text(tr("Equaliser"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Switch(on, { on = it; s.eqOn = it; Library.changed(); eq.apply(); levels.clear(); levels.addAll(eq.levels()) },
+                   colors = SwitchDefaults.colors(checkedThumbColor = C.Text, checkedTrackColor = C.Green),
+                   modifier = Modifier.padding(end = 16.dp))
+        }
+        if (!eq.available) {
+            Muted("Play a song once, then come back here: Android connects the equaliser to the player when it starts. " +
+                  "(A few phones don't offer one to apps.)")
+        } else {
+            EqCurve(levels, on, onChange = { b, v ->
+                while (levels.size <= b) levels.add(0)
+                levels[b] = v
+                preset = ""; s.eqPreset = ""
+                s.eqBands = levels.toMutableList()
+                eq.apply()
+            }, onDone = { Library.changed() })
+            Muted(if (on) tr("Drag a dot up or down. This shapes only Sevbify's sound, not other apps'.")
+                  else tr("Switch the equaliser on to shape the sound."))
+            if (on) {
+                for (p in listOf("") + eq.presets) {
+                    val picked = preset == p
+                    Row(Modifier.fillMaxWidth().clickable {
+                            preset = p; s.eqPreset = p
+                            eq.apply()
+                            if (p.isEmpty() && s.eqBands.size != eq.bands.size) s.eqBands = eq.levels().toMutableList()
+                            levels.clear(); levels.addAll(eq.levels())
+                            Library.changed()
+                        }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (p.isEmpty()) tr("Custom") else p, modifier = Modifier.weight(1f),
+                             style = MaterialTheme.typography.bodyLarge.copy(color = if (picked) C.Green else C.Text,
+                                 fontWeight = if (picked) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal))
+                        if (picked) Icon(Icons.Filled.Check, tr("Chosen"), tint = C.Green, modifier = Modifier.size(20.dp))
+                    }
+                }
+                OutlinedButton(onClick = {
+                    preset = ""; s.eqPreset = ""
+                    s.eqBands = MutableList(eq.bands.size) { 0 }
+                    eq.apply(); levels.clear(); levels.addAll(s.eqBands)
+                    Library.changed()
+                }, shape = RoundedCornerShape(50), modifier = Modifier.padding(16.dp)) { Text(tr("Reset to flat"), color = C.Text) }
+            }
+        }
+        Gap(32.dp)
+    }
+}
+
+/** The curve: one upright line per band with a white dot to drag, the line between the dots in green with a soft
+ *  green fill under it. Touching anywhere in a band's column grabs that band. */
+@Composable
+private fun EqCurve(levels: List<Int>, enabled: Boolean, onChange: (Int, Int) -> Unit, onDone: () -> Unit) {
+    val bands = com.sevbify.app.Eq.bands
+    if (bands.isEmpty()) return
+    val lo = bands.minOf { it.min }.toFloat()
+    val hi = bands.maxOf { it.max }.toFloat().let { if (it <= lo) lo + 1f else it }
+    var grabbed by remember { mutableStateOf(-1) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row {
+            Text("+${(hi / 100).toInt()} dB", style = MaterialTheme.typography.labelSmall.copy(color = C.Dim))
+        }
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(200.dp)
+            .pointerInput(bands.size, enabled) {
+                if (!enabled) return@pointerInput
+                val pad = 12.dp.toPx()
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val b = (down.position.x / (size.width / bands.size.toFloat())).toInt().coerceIn(0, bands.size - 1)
+                    fun put(y: Float) {
+                        val f = 1f - ((y - pad) / (size.height - 2 * pad)).coerceIn(0f, 1f)
+                        onChange(b, (bands[b].min + f * (bands[b].max - bands[b].min)).toInt())
+                    }
+                    grabbed = b
+                    put(down.position.y); down.consume()
+                    while (true) {
+                        val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!c.pressed) break
+                        put(c.position.y); c.consume()
+                    }
+                    grabbed = -1
+                    onDone()
+                }
+            }) {
+            val pad = 12.dp.toPx()
+            val step = size.width / bands.size
+            val pts = bands.indices.map { i ->
+                val v = (levels.getOrNull(i) ?: 0).toFloat().coerceIn(lo, hi)
+                androidx.compose.ui.geometry.Offset(step * (i + 0.5f), pad + (1f - (v - lo) / (hi - lo)) * (size.height - 2 * pad))
+            }
+            val colour = if (enabled) C.Green else C.Dim
+            for (p in pts) drawLine(C.Highlight, androidx.compose.ui.geometry.Offset(p.x, pad),
+                                    androidx.compose.ui.geometry.Offset(p.x, size.height - pad), strokeWidth = 2.dp.toPx())
+            val line = androidx.compose.ui.graphics.Path().apply {
+                moveTo(pts.first().x, pts.first().y); pts.drop(1).forEach { lineTo(it.x, it.y) }
+            }
+            val fill = androidx.compose.ui.graphics.Path().apply {
+                addPath(line); lineTo(pts.last().x, size.height - pad); lineTo(pts.first().x, size.height - pad); close()
+            }
+            drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(colour.copy(alpha = 0.40f), colour.copy(alpha = 0f)), startY = pad, endY = size.height - pad))
+            drawPath(line, colour, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()))
+            pts.forEachIndexed { i, p -> drawCircle(if (enabled) C.Text else C.Sub, (if (i == grabbed) 11.dp else 8.dp).toPx(), p) }
+        }
+        Text("−${(-lo / 100).toInt()} dB", style = MaterialTheme.typography.labelSmall.copy(color = C.Dim))
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            bands.forEachIndexed { i, band ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(band.label.replace(" ", ""), style = MaterialTheme.typography.labelSmall.copy(color = C.Sub), maxLines = 1)
+                    Text("${(levels.getOrNull(i) ?: 0) / 100}", style = MaterialTheme.typography.labelSmall.copy(
+                        color = if (i == grabbed) C.Green else C.Dim), maxLines = 1)
                 }
             }
         }
     }
+}
+
+/** Settings → Help and troubleshooting: how to use Sevbify, then the three things to look at (or send) when
+ *  something goes wrong, each with Copy so no file has to be opened. Everything stays on this phone. */
+@Composable
+private fun HelpPage() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var rows by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var reload by remember { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(reload) {
+        rows = try {
+            val a = Bridge.arr("activity_recent", 8)
+            (0 until a.length()).map { a.getJSONObject(it) }.map { it.optString("when").drop(5) to it.optString("text") }
+        } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
+    }
+    fun copy(label: String, text: String) {
+        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
+        Nav.say(tr("Copied"))
+    }
+    fun head() = "Sevbify ${Library.coreVersion} on Android ${android.os.Build.VERSION.RELEASE} " +
+                 "(${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL})\n\n"
+    val saveActivity = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) com.sevbify.app.SevbifyApp.instance.scope.launch {
+            try {
+                val text = head() + (Bridge.call("activity_text") as? String ?: "")
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
+                        ?: throw java.io.IOException("the file couldn't be opened")
+                }
+                Nav.say("Activity log saved")
+            } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; Nav.say("Couldn't save the activity log: ${e.message}") }
+        }
+    }
+    Column(Modifier.statusBarsPadding().verticalScroll(rememberScrollState())) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { Nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            Text(tr("Help and troubleshooting"), style = MaterialTheme.typography.headlineMedium)
+        }
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(C.Elevated)
+                .clickable { Tour.showAgain() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).background(C.Green, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.PlayArrow, null, tint = C.Black)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(tr("How to use Sevbify"), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                Text(tr("A short video and a picture tour."), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        HelpHeading(tr("Activity log"), tr("Imports, in plain words: what came in, what didn't and why."))
+        LogBox(if (rows.isEmpty()) tr("Nothing yet. Your next import is written here.") else rows.joinToString("\n") { it.first + "  " + it.second })
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill(tr("Copy"), main = true) {
+                scope.launch { try { copy("Sevbify activity", head() + (Bridge.call("activity_text") as? String ?: "")) } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e; Nav.say("Couldn't copy: ${e.message}") } }
+            }
+            Pill(tr("Save as .txt")) { saveActivity.launch("sevbify-activity-log.txt") }
+            Pill(tr("Clear")) {
+                scope.launch { try { Bridge.call("activity_clear"); reload++ } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e } }
+            }
+        }
+        HelpHeading(tr("Debug log"), tr("The technical details to send when something breaks. Links are shortened and email addresses removed. Nothing is sent anywhere."))
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Pill(tr("Copy"), main = true) {
+                scope.launch { try { copy("Sevbify debug log", head() + (Bridge.call("debug_log_text") as? String ?: "")) } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e; Nav.say("Couldn't copy: ${e.message}") } }
+            }
+            DebugLogRow()
+        }
+        @Suppress("UNUSED_VARIABLE") val tick = Player.diag
+        HelpHeading(tr("Playback check"), tr("What the player last did. If a song won't play: tap it, come back here and tap Copy."))
+        LogBox(Player.diagSnapshot() + "\n" + Player.diag.ifBlank { "(no playback yet)" })
+        Row(Modifier.padding(horizontal = 16.dp)) {
+            Pill(tr("Copy"), main = true) { copy("Sevbify playback", head() + Player.diagSnapshot() + "\n" + Player.diag) }
+        }
+        Gap(32.dp)
+    }
+}
+
+@Composable
+private fun HelpHeading(title: String, line: String) {
+    Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+         modifier = Modifier.padding(start = 16.dp, top = 22.dp))
+    Text(line, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+}
+
+@Composable
+private fun LogBox(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                                              fontSize = 11.sp),
+         maxLines = 10, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(C.Elevated).padding(10.dp))
+}
+
+/** A small rounded button: green for the main one of a row (Copy), grey for the others. */
+@Composable
+private fun Pill(text: String, main: Boolean = false, onClick: () -> Unit) {
+    Text(text, style = MaterialTheme.typography.labelLarge.copy(color = if (main) C.Black else C.Text),
+         modifier = Modifier.clip(RoundedCornerShape(50)).background(if (main) C.Green else C.Card).clickable(onClick = onClick)
+             .padding(horizontal = 16.dp, vertical = 9.dp))
 }
 
 @Composable
@@ -700,12 +882,8 @@ private fun DebugLogRow() {
             }
         }
     }
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        OutlinedButton(onClick = { save.launch("sevbify-debug-log.txt") }) { Text(tr("Save debug log (.txt)"), color = C.Text) }
-        Text("A plain text diary of what the app did, kept only on this phone. Links are shortened and email " +
-             "addresses removed. Nothing is sent anywhere.", style = MaterialTheme.typography.bodySmall,
-             modifier = Modifier.padding(top = 6.dp))
-    }
+    Pill(tr("Save as .txt")) { save.launch("sevbify-debug-log.txt") }
+}
 }
 
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -83,6 +84,7 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
               limit: Int = 0, bottom: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
               scrollToKey: String? = null, extraTop: @Composable () -> Unit = {}) {
     var showAll by remember(title) { mutableStateOf(false) }
+    var find by remember(source) { mutableStateOf("") }             // "Find in playlist", like Spotify's
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes + Downloads.doneCount
     val colour = rememberCoverColour(cover, Color(0xFF404040))
     val pending = tracks.filter { !it.isItem && !it.isLocal && Library.localFor(it) == null }
@@ -179,6 +181,23 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
                 }
             }
         }
+        if (playlist != null && tracks.size > 5) {
+            item(key = "find-in-playlist") {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                        .background(C.Card).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Search, null, tint = C.Text, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.weight(1f)) {
+                        if (find.isEmpty()) Text(tr("Find in playlist"), style = MaterialTheme.typography.bodyMedium.copy(color = C.Sub))
+                        androidx.compose.foundation.text.BasicTextField(find, { find = it.take(80) }, singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = C.Text),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(C.Green), modifier = Modifier.fillMaxWidth())
+                    }
+                    if (find.isNotEmpty()) Icon(Icons.Filled.Close, tr("Clear"), tint = C.Sub,
+                                                modifier = Modifier.size(20.dp).clickable { find = "" })
+                }
+            }
+        }
         if (playlist != null) {
             item {
                 Row(Modifier.fillMaxWidth().clickable { Nav.switch(Tab.SEARCH) }.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -193,8 +212,16 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
         }
         if (tracks.isEmpty()) item { Muted(tr("No songs here yet. Search for songs and use ••• → Add to playlist.")) }
         // Artist pages show the top 5 with "See more", like Spotify.
-        val shown = if (limit > 0 && !showAll && !selecting) tracks.take(limit) else tracks
-        itemsIndexed(shown) { i, t ->
+        // What is listed: every song, the first few (artist pages), or the ones "Find in playlist" matches. Each
+        // row keeps its place in the whole list, so playing, ticking and removing still act on the right song.
+        val needle = find.trim().lowercase()
+        val shownAt = if (needle.isNotEmpty()) tracks.indices.filter { k -> tracks[k].let { needle in it.title.lowercase() ||
+                                                                         needle in it.artist.lowercase() || needle in it.album.lowercase() } }
+                      else if (limit > 0 && !showAll && !selecting) tracks.indices.take(limit) else tracks.indices.toList()
+        if (needle.isNotEmpty() && shownAt.isEmpty()) item { Muted("No songs in this playlist match “${find.trim()}”.") }
+        items(shownAt.size) { n ->
+            val i = shownAt[n]
+            val t = tracks[i]
             val toggle = { selection = if (i in selection) selection - i else selection + i }
             if (selecting) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

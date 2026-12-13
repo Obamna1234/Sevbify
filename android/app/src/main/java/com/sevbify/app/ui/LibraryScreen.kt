@@ -119,7 +119,7 @@ fun LibraryScreen() {
                     Box(Modifier.size(32.dp).clip(CircleShape).background(C.Card).clickable { chip = "" },
                         contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, "Show everything", Modifier.size(18.dp)) }
                 }
-                items(listOf("playlists" to tr("Playlists"), "podcasts" to tr("Podcasts"), "audiobooks" to tr("Audiobooks"),
+                items(listOf("playlists" to tr("Playlists"), "albums" to tr("Albums"), "podcasts" to tr("Podcasts"), "audiobooks" to tr("Audiobooks"),
                              "downloaded" to tr("Downloaded")).filter { chip.isEmpty() || chip == it.first }) { (k, l) ->
                     Chip(l, chip == k) { chip = if (chip == k) "" else k }
                 }
@@ -144,8 +144,11 @@ fun LibraryScreen() {
     LazyColumn {
         val showYourSongs = (chip == "" || chip == "playlists" || chip == "downloaded") && (q.isEmpty() || "your songs".contains(q))
         val showToDownload = (chip == "") && (q.isEmpty() || "to download".contains(q))
-        val showPlaylists = chip == "" || chip == "playlists" || chip == "downloaded"
-        val all = if (showPlaylists) Library.playlists.filter { q.isEmpty() || q in it.name.lowercase() }
+        val showPlaylists = chip == "" || chip == "playlists" || chip == "albums" || chip == "downloaded"
+        // Albums saved from a link are kept like playlists but listed as albums (Spotify's Albums filter).
+        val all = if (showPlaylists) Library.playlists.filter { (q.isEmpty() || q in it.name.lowercase()) &&
+                                                                 (chip != "albums" || it.kind == "album") &&
+                                                                 (chip != "playlists" || it.kind != "album") }
             .filter { chip != "downloaded" || (it.tracks.isNotEmpty() && it.tracks.all { t -> Library.localFor(t) != null }) }
             else emptyList()
         val inFolders = if (showPlaylists && q.isEmpty() && chip != "downloaded") Library.folders.toList() else emptyList()
@@ -331,7 +334,9 @@ private fun PlaylistRow(pl: Playlist, indent: Boolean = false) {
                 }
                 // With "Show where playlists came from" on: "From a Spotify link • 8 songs" in the border's colour
                 val origin = Library.settings.showPlaylistOrigin && pl.origin != "liked"
-                Text((if (origin) tr(originLabel(pl.origin)) else tr("Playlist")) + " • " + songCount(pl.tracks.size),
+                val what = if (pl.kind == "album") tr("Album") + (pl.tracks.firstOrNull()?.artist?.let { " • $it" } ?: "")
+                           else (if (origin) tr(originLabel(pl.origin)) else tr("Playlist")) + " • " + songCount(pl.tracks.size)
+                Text(what,
                      style = MaterialTheme.typography.bodySmall,
                      color = if (origin && pl.origin.isNotEmpty()) originColour(pl.origin) else C.Sub, maxLines = 1,
                      overflow = TextOverflow.Ellipsis)
