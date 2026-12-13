@@ -116,6 +116,20 @@ def routes(ref="main"):
     r["api.deezer.com/playlist/1234567/tracks"] = {"data": [dz_new(n) for n in range(len(new))]}
     r["api.deezer.com/playlist/1234567"] = {"id": 1234567, "title": "Neon Nights", "picture_xl": cover(7),
                                             "creator": {"name": "Deezer"}, "nb_tracks": len(new)}
+    # a made-up Deezer profile with six public playlists (one of them can't be read, to show the import summary)
+    lists = [("Neon Nights", 8, 7), ("Late Drives", 5, 4), ("Sunday Slow", 4, 2), ("Arcade Hours", 6, 5), ("Cold Mornings", 3, 8),
+             ("Old Mixes", 0, 1)]
+    r["api.deezer.com/user/4242"] = {"id": 4242, "name": "Mika"}
+    r["api.deezer.com/user/4242/playlists"] = {"data": [
+        {"id": 1234601 + n, "title": title, "nb_tracks": count or 12, "public": True, "picture_medium": cover(c)}
+        for n, (title, count, c) in enumerate(lists)]}
+    for n, (title, count, c) in enumerate(lists):
+        if not count:
+            r[f"api.deezer.com/playlist/{1234601 + n}"] = {"error": {"type": "DataException", "message": "no data", "code": 800}}
+            continue
+        r[f"api.deezer.com/playlist/{1234601 + n}/tracks"] = {"data": [dz_new((n + k) % len(new)) for k in range(count)]}
+        r[f"api.deezer.com/playlist/{1234601 + n}"] = {"id": 1234601 + n, "title": title, "picture_xl": cover(c),
+                                                       "creator": {"name": "Mika"}, "nb_tracks": count}
     for k in range(len(songs)):
         r[f"api.deezer.com/track/{9000 + k}"] = dict(every[k], bpm=[96, 128, 84, 140, 76, 122, 70, 132, 90, 118][k % 10],
                                                     gain=[-8.1, -6.2, -11.5, -5.4, -12.8, -7.0, -13.5, -5.9, -10.2, -7.7][k % 10])

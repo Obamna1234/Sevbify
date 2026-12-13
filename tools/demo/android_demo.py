@@ -232,6 +232,7 @@ def discover():
 def import_deezer():
     """Share a Deezer playlist link to Sevbify (as from the Deezer app): Import, filled in."""
     open_link(DEEZER, "android.intent.action.SEND")
+    wait_for("Found", 30)                    # the link is looked at first: what it is, before anything is imported
     shot("import_a", 2)
     ui.tap("Import", tries=3)
     if wait_for("Neon Nights", 40):
@@ -398,6 +399,87 @@ def find_more():
     home()
 
 
+def import_profile():
+    """Create → Import → Profile: every public playlist on a (made-up) Deezer profile, with progress and a summary."""
+    home()
+    ui.tap("Create", tries=2)
+    shot("import_menu", 1.5)
+    if not ui.tap("Profile", tries=2):
+        ui.back()
+        return
+    shot("import_profile_a", 1.5)
+    ui.tap("Paste the link here", tries=2)
+    ui.sh("input text 'https://www.deezer.com/profile/4242'")
+    ui.hide_keyboard()
+    ui.tap("Find playlists", tries=2)
+    if not wait_for("Select all", 30):
+        shot("import_profile_problem", 1)
+        home()
+        return
+    shot("import_profile_b", 1.5)
+    ui.tap("Import 6 playlists", tries=2)
+    shot("import_progress", 0.4)
+    if wait_for("Import finished", 90):
+        shot("import_summary", 1.5)
+        ui.tap("Done", tries=2)
+    lib_root()
+    shot("import_profile_library", 2)
+    home()
+
+
+def bad_link():
+    """A link Sevbify can't use: the reason is written under the box, above the keyboard."""
+    home()
+    ui.tap("Create", tries=2)
+    if not ui.tap("Playlist", index=1, tries=2):
+        ui.back()
+        return
+    ui.tap("Paste the link here", tries=2)
+    ui.sh("input text 'https://example.com/not-music'")
+    ui.tap("Find", tries=2)
+    wait_for("doesn't know that link", 15)
+    shot("import_problem", 1)
+    home()
+
+
+def settings_pages():
+    """Settings grouped like Spotify's; Help and troubleshooting; the equaliser's own page; the two source switches."""
+    home()
+    ui.open_settings()
+    shot("settings", 1.5)
+    if ui.tap("Help and troubleshooting", tries=2):
+        shot("settings_help", 2)
+        ui.back()
+    if ui.tap("Playback", tries=2):
+        if ui.tap("Equaliser", tries=2):
+            shot("equaliser", 1.5)
+            w, h = ui.screen_size()
+            ui.sh(f"input swipe {int(w * 0.3)} {int(h * 0.30)} {int(w * 0.3)} {int(h * 0.22)} 400")     # drag one dot up
+            shot("equaliser_dragged", 1)
+            ui.back()
+        ui.back()
+    if ui.tap("Data-saving and offline", tries=2):
+        for _ in range(4):
+            if has("Download and stream from"):
+                break
+            swipe_up()
+        shot("settings_sources", 1)
+        ui.back()
+    home()
+
+
+def share():
+    """Share a song: the card, which link, Copy link, the phone's own apps, More."""
+    home()
+    ui.open_now_playing()
+    time.sleep(2)
+    if ui.tap("Share", tries=2):
+        shot("share", 3)
+        ui.back()
+    ui.back()
+    home()
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     step("first start", first_start)
@@ -417,6 +499,10 @@ def main():
     step("pair and profile", pair_and_profile)
     step("search rows", search_rows)
     step("find more", find_more)
+    step("import profile", import_profile)
+    step("bad link", bad_link)
+    step("settings pages", settings_pages)
+    step("share", share)
     ui.note("done")
 
 
