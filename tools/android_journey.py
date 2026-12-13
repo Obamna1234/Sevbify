@@ -437,7 +437,7 @@ def main():
                 return "fail", "no Add to playlist in the song menu"
             time.sleep(1.5)
             if not made:
-                if not ui.tap("New playlist", tries=3):
+                if not ui.tap("New playlist", tries=6):         # the sheet slides up slowly on the Android 8 emulator
                     return "fail", "no New playlist"
                 time.sleep(2)
                 names = [n[0] for n in ui.nodes() if n[0].startswith("Added to ")]

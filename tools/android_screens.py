@@ -119,7 +119,9 @@ def open_settings(page=None):
     """Logo → profile menu (slides in) → Settings and privacy → a category page."""
     tap("Home"); tap("Settings", tries=2)
     tap("Settings and privacy", tries=2)
-    if page:
+    if page and not tap(page, tries=2):
+        swipe_up()                    # the last groups (Help and troubleshooting, About) are below the fold
+        time.sleep(1)
         tap(page, tries=2)
 
 

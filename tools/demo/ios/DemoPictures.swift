@@ -168,6 +168,15 @@ final class DemoPictures: XCTestCase {
                 }
             }
         }
+        // Second way: open the menu again and press the row itself
+        if app.staticTexts["Looking for something else?"].exists { toRoot() }
+        if !q.firstMatch.exists { tap("Create"); Thread.sleep(forTimeInterval: 1.5) }
+        note("frames of '\(title)': " + (0..<min(q.count, 6)).map { "\(q.element(boundBy: $0).frame)" }.joined(separator: " "))
+        if tapMenu(title, timeout: 3) || q.firstMatch.exists {
+            if app.staticTexts["Looking for something else?"].waitForExistence(timeout: 4) { note("menu import '\(title)' (second way)"); return true }
+            let last = q.element(boundBy: max(q.count - 1, 0))
+            if last.exists { last.press(); if app.staticTexts["Looking for something else?"].waitForExistence(timeout: 4) { return true } }
+        }
         note("!! no Import choice '\(title)'")
         return false
     }
