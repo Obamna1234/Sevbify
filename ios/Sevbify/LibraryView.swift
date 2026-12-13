@@ -88,6 +88,7 @@ struct LibraryView: View {
                     }
                     Button { Sharing.shared.shareTaste() } label: { Label("Blend with a friend", systemImage: "person.2") }
                 } label: { Image(systemName: "plus").font(.title3) }.accessibilityLabel("Create")
+                    .tint(.white)          // menu icons white like Spotify's, not the app's green
             }
             ToolbarItem(placement: .navigationBarLeading) { ProfileLogo() }
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -360,6 +361,7 @@ struct PlaylistPage: View {
                                 Label("Delete playlist", systemImage: "trash")
                             }
                         } label: { Image(systemName: "ellipsis") }
+                    .tint(.white)          // menu icons white like Spotify's, not the app's green
                     }
                     .onAppear { lib.update(id) { $0.lastPlayed = Date().timeIntervalSince1970 } }
                     .sheet(isPresented: $flowing) { FlowView(playlist: pl).environmentObject(lib).environmentObject(nav) }

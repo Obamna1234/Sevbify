@@ -122,15 +122,16 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $nav.tab) {
             NavigationStack(path: $nav.home) { HomeView().destinations() }
-                .withMiniPlayer()
+                .withMiniPlayer().tint(C.green)
                 .tabItem { Label("Home", systemImage: "house.fill") }.tag(Nav.Tab.home)
             NavigationStack(path: $nav.search) { SearchView().destinations() }
-                .withMiniPlayer()
+                .withMiniPlayer().tint(C.green)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(Nav.Tab.search)
             NavigationStack(path: $nav.library) { LibraryView().destinations() }
-                .withMiniPlayer()
+                .withMiniPlayer().tint(C.green)
                 .tabItem { Label("Your Library", systemImage: "books.vertical.fill") }.tag(Nav.Tab.library)
         }
+        .tint(.white)          // the chosen tab is white like Spotify's; the pages inside keep the green tint
         .fullScreenCover(isPresented: $nav.nowPlaying) { NowPlayingView() }
         .overlay(alignment: .top) { Toast() }
         .sheet(isPresented: Binding(get: { !lib.settings.noticeAccepted }, set: { _ in })) { FirstRunNotice() }
