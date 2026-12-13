@@ -25,6 +25,12 @@
     <queries>
         <package android:name="com.google.android.projection.gearhead" />
         <package android:name="com.google.android.carassistant" />
+        <!-- The share sheet shows the apps on this phone that accept a shared link, with their own icons (the same
+             list Android's share menu shows). Nothing about them leaves the phone. -->
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
     </queries>
 
     <application

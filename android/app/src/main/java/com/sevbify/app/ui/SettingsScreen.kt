@@ -884,7 +884,6 @@ private fun DebugLogRow() {
     }
     Pill(tr("Save as .txt")) { save.launch("sevbify-debug-log.txt") }
 }
-}
 
 
 /** For the debug log's fallback copy (when the full report can't be made): links lose everything after the address

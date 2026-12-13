@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sevbify.app.Bridge
+import androidx.compose.ui.graphics.asImageBitmap
 import com.sevbify.app.Library
 import com.sevbify.app.Player
 import com.sevbify.app.Track
@@ -101,43 +102,97 @@ fun ShareSheet(t: Track) {
         Nav.say("$what link copied")
         Nav.shareFor = null
     }
+    // Laid out like Spotify's share sheet: the song as a card, then Copy link, the apps on this phone that can
+    // take a link (their own icons, from Android), and More for Android's full share menu. Sevbify's extra is the
+    // switch under the card: which link goes out.
+    var kind by remember(t.matchKey) { mutableStateOf("spotify") }
+    fun chosen() = when (kind) {
+        "youtube" -> link("youtube").ifEmpty { searchUrl("youtube", t) }
+        "songlink" -> link("songlink")
+        else -> link("spotify").ifEmpty { searchUrl("spotify", t) }
+    }
+    val apps = remember { shareApps(context) }
     ModalBottomSheet(onDismissRequest = { Nav.shareFor = null }, containerColor = C.Elevated,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            // The song card (what Spotify shows as a sticker)
-            Column(Modifier.width(220.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2A2A)).padding(14.dp)) {
-                Cover(t.art, 192.dp, RoundedCornerShape(6.dp))
-                Gap(10.dp)
-                Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                Text(t.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall.copy(color = C.Sub))
+            val tint = rememberCoverColour(t.art, Color(0xFF404040))
+            Column(Modifier.padding(horizontal = 40.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                       .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tint, Color(0xFF1A1A1A)))).padding(16.dp)) {
+                Cover(t.art, 200.dp, RoundedCornerShape(6.dp), Modifier.align(Alignment.CenterHorizontally))
+                Gap(12.dp)
+                Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                Text(t.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFE0E0E0)))
+                Text("Sevbify", style = MaterialTheme.typography.labelSmall.copy(color = C.Text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                     modifier = Modifier.align(Alignment.End).padding(top = 6.dp))
             }
-            Gap(16.dp)
-            if (links == null && failed.isEmpty()) Muted(tr("Finding the song's links…"))
-            if (failed.isNotEmpty()) Muted("Couldn't look up links ($failed); search links are used.")
+            Gap(14.dp)
+            Row(Modifier.padding(horizontal = 24.dp).fillMaxWidth().clip(RoundedCornerShape(50)).background(C.Card).padding(3.dp)) {
+                val kinds = listOf("spotify" to "Spotify link", "youtube" to "YouTube link") +
+                            (if (link("songlink").isNotEmpty()) listOf("songlink" to "Any-app link") else emptyList())
+                for ((k, label) in kinds) {
+                    Text(label, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
+                         style = MaterialTheme.typography.labelMedium.copy(color = if (kind == k) C.Black else C.Text,
+                                                                           fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (kind == k) C.Text else Color.Transparent)
+                             .clickable { kind = k }.padding(vertical = 8.dp))
+                }
+            }
+            Text(if (links == null && failed.isEmpty()) tr("Finding the song's links…")
+                 else if (failed.isNotEmpty()) "Couldn't look up links; a search link is used."
+                 else if (kind != "songlink" && !exact(kind)) "This song's own page wasn't found; a search link is used."
+                 else if (kind == "songlink") "Opens in whichever music app your friend has." else "",
+                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp, start = 24.dp, end = 24.dp))
+            androidx.compose.material3.HorizontalDivider(color = C.Card, modifier = Modifier.padding(vertical = 12.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                ShareTarget(Icons.Filled.MusicNote, Color(0xFF1ED760), if (exact("spotify")) "Spotify" else "Spotify\n(search)") {
-                    send(link("spotify").ifEmpty { searchUrl("spotify", t) })
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ShareTarget(Icons.Filled.Link, null, "Copy link") {
+                    copy(chosen(), when (kind) { "youtube" -> "YouTube"; "songlink" -> "Song"; else -> "Spotify" })
                 }
-                ShareTarget(Icons.Filled.PlayArrow, Color(0xFFFF0033), if (exact("youtube")) "YouTube" else "YouTube\n(search)") {
-                    send(link("youtube").ifEmpty { searchUrl("youtube", t) })
+                for (app in apps) {
+                    ShareTarget(null, app.icon, app.label) {
+                        val url = chosen()
+                        if (url.isNotEmpty()) {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain")
+                                    .putExtra(Intent.EXTRA_TEXT, shareText(t, url)).setClassName(app.pkg, app.activity))
+                            } catch (e: Exception) { send(url) }      // that app changed: Android's own menu instead
+                            Nav.shareFor = null
+                        }
+                    }
                 }
-                if (link("songlink").isNotEmpty()) {
-                    ShareTarget(Icons.Filled.Link, Color(0xFF3D7BFF), "Any app\n(song.link)") { send(link("songlink")) }
-                }
-                ShareTarget(Icons.Filled.ContentCopy, Color(0xFF3E3E3E), "Copy\nSpotify link") {
-                    copy(link("spotify").ifEmpty { searchUrl("spotify", t) }, "Spotify")
-                }
-                ShareTarget(Icons.Filled.ContentCopy, Color(0xFF3E3E3E), "Copy\nYouTube link") {
-                    copy(link("youtube").ifEmpty { searchUrl("youtube", t) }, "YouTube")
-                }
+                ShareTarget(Icons.Filled.MoreHoriz, null, "More") { send(chosen()) }
             }
-            Gap(8.dp)
-            Muted(tr("Spotify or YouTube opens your phone's share menu with the link. Your recent contacts there come from ") +
-                  "Android itself; Sevbify never sees them.")
+            Gap(10.dp)
+            Muted(tr("The apps shown are the ones on your phone that can take a link; Android supplies their icons. ") +
+                  "Sevbify never sees your contacts or what you send.")
         }
     }
 }
+
+/** An app on this phone that accepts a shared link (Android's own answer to "who can take text?"). */
+class ShareApp(val label: String, val pkg: String, val activity: String, val icon: androidx.compose.ui.graphics.ImageBitmap?)
+
+/** The first few apps Android offers for sharing text, with their own names and icons. Nothing leaves the phone:
+ *  this is the same list Android's share menu shows. */
+fun shareApps(context: android.content.Context, most: Int = 8): List<ShareApp> = try {
+    val pm = context.packageManager
+    val probe = Intent(Intent.ACTION_SEND).setType("text/plain")
+    pm.queryIntentActivities(probe, 0).asSequence()
+        .filter { it.activityInfo != null && it.activityInfo.exported && it.activityInfo.packageName != context.packageName }
+        .distinctBy { it.activityInfo.packageName + "/" + it.loadLabel(pm) }
+        .take(most)
+        .map { r ->
+            val icon = try {
+                val d = r.loadIcon(pm)
+                val bmp = android.graphics.Bitmap.createBitmap(112, 112, android.graphics.Bitmap.Config.ARGB_8888)
+                val canvas = android.graphics.Canvas(bmp)
+                d.setBounds(0, 0, 112, 112); d.draw(canvas)
+                bmp.asImageBitmap()
+            } catch (e: Exception) { null }
+            ShareApp(r.loadLabel(pm).toString().take(24), r.activityInfo.packageName, r.activityInfo.name, icon)
+        }.toList()
+} catch (e: Exception) { emptyList() }
 
 private fun searchUrl(kind: String, t: Track): String {
     val q = android.net.Uri.encode("${t.artist} ${t.title}")
@@ -147,13 +202,15 @@ private fun searchUrl(kind: String, t: Track): String {
 private fun shareText(t: Track, url: String) = "${t.title}" + (if (t.artist.isNotEmpty()) " by ${t.artist}" else "") + "\n$url"
 
 @Composable
-private fun ShareTarget(icon: ImageVector, colour: Color, label: String, onClick: () -> Unit) {
-    Column(Modifier.width(76.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(56.dp).clip(CircleShape).background(colour), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(26.dp))
+private fun ShareTarget(icon: ImageVector?, picture: androidx.compose.ui.graphics.ImageBitmap?, label: String, onClick: () -> Unit) {
+    Column(Modifier.width(70.dp).clickable(onClick = onClick).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(54.dp).clip(CircleShape).background(C.Highlight), contentAlignment = Alignment.Center) {
+            if (picture != null) androidx.compose.foundation.Image(picture, null, Modifier.size(54.dp))
+            else if (icon != null) Icon(icon, null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
         Gap(6.dp)
-        Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(color = C.Text), maxLines = 2,
+             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
