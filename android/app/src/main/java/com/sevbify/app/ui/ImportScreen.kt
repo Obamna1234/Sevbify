@@ -316,7 +316,8 @@ private fun ChoosePlaylists(f: JSONObject, onBack: () -> Unit) {
     val items = remember(f) {
         val a = f.optJSONArray("items") ?: org.json.JSONArray()
         (0 until a.length()).map { a.getJSONObject(it) }.map {
-            ImportJob.Row(it.optString("link"), it.optString("name"), it.optInt("songs"), it.optString("kind", "playlist")) }
+            ImportJob.Row(it.optString("link"), it.optString("name"), it.optInt("songs"), it.optString("kind", "playlist"),
+                          cover = it.optString("cover_url").takeIf { c -> c.startsWith("https://") } ?: "") }
     }
     var chosen by remember(f) { mutableStateOf(items.indices.toSet()) }
     val albums = f.optString("kind") == "artist"
@@ -346,7 +347,7 @@ private fun ChoosePlaylists(f: JSONObject, onBack: () -> Unit) {
                 androidx.compose.material3.HorizontalDivider(color = C.Card, modifier = Modifier.padding(horizontal = 16.dp))
             }
             itemsIndexed(items) { i, r ->
-                TickRow(r.name, if (r.songs > 0) songs(r.songs) else what.replaceFirstChar { it.uppercase() }, "", i in chosen) {
+                TickRow(r.name, if (r.songs > 0) songs(r.songs) else what.replaceFirstChar { it.uppercase() }, r.cover, i in chosen) {
                     chosen = if (i in chosen) chosen - i else chosen + i
                 }
             }

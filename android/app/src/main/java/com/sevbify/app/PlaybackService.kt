@@ -211,7 +211,14 @@ class PlaybackService : MediaLibraryService() {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ refreshForeground() }, PAUSED_KEEP_MS + 1000)
         }
         val recentlyPaused = pausedAt > 0L && now - pausedAt < PAUSED_KEEP_MS
-        super.onUpdateNotification(session, startInForegroundRequired || Player.loading || recentlyPaused)
+        try {
+            super.onUpdateNotification(session, startInForegroundRequired || Player.loading || recentlyPaused)
+        } catch (e: IllegalStateException) {
+            // Android 12+ refuses to bring a service to the foreground while the app is in the background (a song's
+            // link was refused and a new one took a while). That closed the app; now the song just carries on and
+            // the notification comes back at the next change.
+            Player.diagLog("notification not updated: Android didn't allow it in the background")
+        }
     }
 
     private var pausedAt = 0L

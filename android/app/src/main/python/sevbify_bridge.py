@@ -20,6 +20,11 @@ _FRIENDLY = (
     ("confirm you're not a bot", "YouTube is blocking this connection for now (try again later or on another network)"),
     ("Video unavailable", "that video isn't available"),
     ("HTTP Error 429", "too many requests right now; try again in a few minutes"),
+    # the phone couldn't look a site's address up at all: that is the connection, not the song
+    ("No address associated with hostname", "no internet connection right now (check Wi-Fi or mobile data and try again)"),
+    ("Temporary failure in name resolution", "no internet connection right now (check Wi-Fi or mobile data and try again)"),
+    ("getaddrinfo failed", "no internet connection right now (check Wi-Fi or mobile data and try again)"),
+    ("DRM protected", "SoundCloud protects this song, so it can only be played in SoundCloud's own app"),
 )
 
 

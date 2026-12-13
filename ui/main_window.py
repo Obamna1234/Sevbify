@@ -4166,6 +4166,7 @@ class MainWindow(ShowsMixin, QMainWindow):
     def choose_imports_dialog(self, name, what, items):
         """Which of a profile's playlists (or an artist's albums) to import: all ticked to start."""
         from PyQt6.QtWidgets import QCheckBox, QListWidgetItem
+        from PyQt6 import sip
         d = QDialog(self)
         d.setWindowTitle("Choose what to import")
         d.setMinimumSize(480, 520)
@@ -4194,6 +4195,15 @@ class MainWindow(ShowsMixin, QMainWindow):
             row.setFlags(row.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             row.setCheckState(Qt.CheckState.Checked)
             box.addItem(row)
+            cover = str(it.get("cover_url") or "")
+            if cover.startswith("https://"):               # the playlist's own picture, when the service gives one
+
+                def show(pixmap, row=row):
+                    if not sip.isdeleted(box) and not pixmap.isNull():
+                        row.setIcon(QIcon(pixmap.scaled(40, 40, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                                        Qt.TransformationMode.SmoothTransformation)))
+                self._with_image(cover, show)
+        box.setIconSize(QSize(40, 40))
         v.addWidget(box, 1)
         buttons = QHBoxLayout()
         buttons.addStretch()

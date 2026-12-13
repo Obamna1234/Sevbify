@@ -21,7 +21,8 @@ import org.json.JSONObject
 object ImportJob {
     /** state: "waiting" / "reading" / "done" / "skipped" / "cancelled" */
     data class Row(val link: String, val name: String, val songs: Int, val kind: String = "playlist",
-                   val state: String = "waiting", val note: String = "", val got: Int = 0, val playlistId: String = "")
+                   val state: String = "waiting", val note: String = "", val got: Int = 0, val playlistId: String = "",
+                   val cover: String = "")
 
     val rows = mutableStateListOf<Row>()
     var title by mutableStateOf("")              // whose profile ("" when unknown)

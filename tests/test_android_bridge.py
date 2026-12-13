@@ -241,3 +241,10 @@ def test_unknown_link_never_counts_as_a_service_failing(bridge):
         bad = json.loads(bridge.import_look("not a link"))
         assert bad["ok"] is False and "doesn't know that link" in bad["error"]
         assert "doesn't seem to be working" not in bad["error"] and bad["engine_check"] is False
+
+
+def test_no_connection_and_protected_songs_are_said_plainly(bridge):
+    said = bridge._readable(Exception("not found on Bandcamp, YouTube or SoundCloud (SoundCloud search failed: A - B: Unable to "
+                                      "download API page: [Errno 7] No address associated with hostname)"))
+    assert said.startswith("no internet connection right now")
+    assert "SoundCloud protects this song" in bridge._readable(Exception("[soundcloud] 1: This video is DRM protected"))

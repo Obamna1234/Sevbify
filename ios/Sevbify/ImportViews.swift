@@ -38,6 +38,7 @@ final class ImportJob: ObservableObject {
         var note = ""
         var got = 0
         var playlistId = ""
+        var cover = ""
     }
 
     @Published var rows: [Row] = []
@@ -388,7 +389,7 @@ struct ImportView: View {
                         Divider().background(C.card)
                     }
                     ForEach(items) { r in
-                        tickRow(r.name, r.songs > 0 ? songCountText(r.songs) : what.capitalized, chosen.contains(r.id)) {
+                        tickRow(r.name, r.songs > 0 ? songCountText(r.songs) : what.capitalized, chosen.contains(r.id), cover: r.cover) {
                             if chosen.contains(r.id) { chosen.remove(r.id) } else { chosen.insert(r.id) }
                         }
                     }
@@ -398,9 +399,11 @@ struct ImportView: View {
         .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Back to the link") { found = nil; items = [] } } }
     }
 
-    private func tickRow(_ title: String, _ line: String, _ on: Bool, bold: Bool = false, _ tap: @escaping () -> Void) -> some View {
+    private func tickRow(_ title: String, _ line: String, _ on: Bool, bold: Bool = false, cover: String? = nil,
+                         _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
-            HStack {
+            HStack(spacing: 12) {
+                if let cover { Cover(url: cover, size: 48) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(bold ? .body.weight(.bold) : .body).lineLimit(1)
                     Text(line).font(.footnote).foregroundColor(C.dim)
@@ -422,7 +425,8 @@ struct ImportView: View {
                 let f = try await Bridge.object("import_look", [link.trimmingCharacters(in: .whitespacesAndNewlines), lib.settings.jamendoId])
                 if let list = f["items"] as? [[String: Any]] {
                     items = list.map { ImportJob.Row(link: $0["link"] as? String ?? "", name: $0["name"] as? String ?? "",
-                                                     songs: $0["songs"] as? Int ?? 0, kind: $0["kind"] as? String ?? "playlist") }
+                                                     songs: $0["songs"] as? Int ?? 0, kind: $0["kind"] as? String ?? "playlist",
+                                                     cover: ($0["cover_url"] as? String ?? "").hasPrefix("https://") ? ($0["cover_url"] as? String ?? "") : "") }
                     chosen = Set(items.map(\.id))
                 }
                 found = f
