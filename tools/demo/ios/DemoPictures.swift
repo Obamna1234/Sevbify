@@ -153,7 +153,10 @@ final class DemoPictures: XCTestCase {
         toRoot()
         guard tap("Create") else { return false }
         Thread.sleep(forTimeInterval: 1)
-        let q = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + ","))
+        // Some rows are only known by their icon's name (Profile and Files had no matching label on the simulator)
+        let icon = ["Profile": "person.crop.circle", "Playlist": "music.note.list", "Album": "square.stack",
+                    "Song link": "link", "Files": "folder"][title] ?? title
+        let q = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR identifier == %@", title, title + ",", icon))
         for i in stride(from: min(q.count, 12) - 1, through: 0, by: -1) {
             let el = q.element(boundBy: i)
             guard el.exists && !el.frame.isEmpty else { continue }
