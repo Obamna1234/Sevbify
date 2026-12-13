@@ -806,6 +806,11 @@ class LibraryPanel(QFrame):
             origin = getattr(e["obj"], "origin", "")
             subtitle = origin_label(origin) + " • " + subtitle.split(" • ", 1)[-1]
             sub_colour = origin_colour(origin) if origin else None
+        if e["kind"] == "playlist" and getattr(e["obj"], "kind", "") == "album":
+            # An album saved from its link: "Album • artist", like Spotify (not "Playlist • 12 songs")
+            songs = getattr(e["obj"], "songs", None) or []
+            artist = getattr(songs[0], "artist", "") if songs else ""
+            subtitle = "Album" + (f" • {artist}" if artist else "")
         row = LibraryRow(self._pixmap(e, size), e["title"], subtitle, active=self._is_active(e),
                          playing=self._is_playing(e), mode=mode, indent=e.get("indent", 0), tile=tile,
                          trailing=trailing, sub_colour=sub_colour)

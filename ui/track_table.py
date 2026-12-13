@@ -413,14 +413,20 @@ class TrackTable(QTableWidget):
 
     def set_current(self, song):
         self._current_key = song.key if song else None
+        self._current_song = song
         self._apply_highlight()
 
     def _apply_highlight(self):
+        # The row that is playing is this very entry. When the song that plays is in this list, a second copy of it
+        # (the same title from another album, or the song added twice) is not lit; in another list the matching
+        # song is lit, as before.
+        playing = getattr(self, "_current_song", None)
+        exact = playing is not None and any(self.song_at(r) is playing for r in range(self.rowCount()))
         for row in range(self.rowCount()):
             song = self.song_at(row)
             if song is None:
                 continue
-            current = song.key == self._current_key
+            current = (song is playing) if exact else song.key == self._current_key
             pending = getattr(song, "is_remote", False) or not song.exists
             hidden = getattr(getattr(self.window(), "hidden", None), "is_hidden", None)
             if (pending and not self.online() and not current) or (hidden and not current and hidden(song)):

@@ -66,3 +66,23 @@ def test_storage_remembers_the_link_and_album(window):
     stored = next(p for p in window.user_data.playlists if p.name == "An Album")
     assert stored.source_link == "https://www.deezer.com/album/9" and stored.kind == "album"
     assert pl.kind == "album"
+
+
+def test_two_copies_of_a_song_in_one_playlist_only_the_one_playing_is_lit(window, qapp):
+    """The owner's phone showed both rows green: the same title by the same artist from two albums. Same rule on the PC."""
+    from PyQt6.QtGui import QBrush
+    from ui import track_table
+    head = {"name": "Twice", "cover_url": "", "owner": "", "truncated": False, "kind": "playlist", "origin": "spotify",
+            "source_link": "", "tracks": [OnlineTrack(title="Same Song", artist="Someone", album="First"),
+                                          OnlineTrack(title="Other", artist="Someone"),
+                                          OnlineTrack(title="Same Song", artist="Someone", album="Second")]}
+    pl = window._add_imported(head)
+    table = window.pl_table
+    assert [table.song_at(r).title for r in range(table.rowCount())] == ["Same Song", "Other", "Same Song"]
+    table.set_current(pl.songs[2])
+    green = QBrush(track_table.GREEN).color()
+    lit = [table.item(r, 1).foreground().color() == green for r in range(table.rowCount())]
+    assert lit == [False, False, True]
+    table.set_current(OnlineTrack(title="Same Song", artist="Someone") and type(pl.songs[0])(OnlineTrack(title="Same Song", artist="Someone")))
+    lit = [table.item(r, 1).foreground().color() == green for r in range(table.rowCount())]
+    assert lit == [True, False, True]                    # playing from somewhere else: the matching songs are lit
