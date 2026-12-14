@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// One row of a dark sheet: an icon, a title, an optional grey line under it.
-struct SheetRow: Identifiable {
-    let id = UUID()
+/// (No id of its own on purpose: the rows are made again every time the screen behind the sheet redraws, which
+/// is several times a second while music plays. With a new id each time, every row was thrown away and rebuilt,
+/// and a tap that was in progress was lost: the row did nothing. A row is known by its place in the list.)
+struct SheetRow {
     var section = ""            // a small heading drawn above this row
     let icon: String
     let title: String
@@ -44,7 +46,8 @@ struct DarkSheet: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(rows) { r in
+                    ForEach(rows.indices, id: \.self) { i in
+                        let r = rows[i]
                         if !r.section.isEmpty {
                             Text(r.section).font(.footnote.weight(.bold)).foregroundColor(C.dim)
                                 .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
