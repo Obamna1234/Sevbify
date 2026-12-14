@@ -4406,7 +4406,7 @@ class MainWindow(ShowsMixin, QMainWindow):
                         r["note"] = "Sevbify couldn't make the playlist"
                     else:
                         r["name"] = pl.name
-                        alog("import", f"playlist “{pl.name}” · {len(pl.songs)} songs")
+                        alog("import", f"{'album' if pl.kind == 'album' else 'playlist'} “{pl.name}” · {len(pl.songs)} songs")
             done = sum(1 for r in run["rows"] if r["state"] in ("done", "skipped"))
             reading = next((r for r in run["rows"] if r["state"] == "reading"), None)
             text = f"Importing {min(done + 1, n)} of {things(n)}"

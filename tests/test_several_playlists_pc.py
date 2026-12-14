@@ -27,10 +27,9 @@ def test_ctrl_and_shift_click_choose_playlists_and_a_plain_click_ends_it(window)
     assert len(panel.picked_playlists()) == len(shown)
     panel._open_or_unpick(b)
     assert panel.picked_playlists() == []
-    liked = next((p for p in window.playlists if getattr(p, "origin", "") == "liked"), None)
-    if liked is not None:
-        panel._pick(liked, "ctrl")
-        assert panel.picked_playlists() == []                          # Liked Songs can't be chosen
+    liked = window.liked_playlist(create=True)
+    panel._pick(liked, "ctrl")
+    assert panel.picked_playlists() == []                              # Liked Songs can't be chosen
 
 
 def test_merge_keeps_every_song_once_and_leaves_the_playlists(window):
@@ -105,11 +104,11 @@ def test_ctrl_or_shift_on_a_row_that_cannot_be_chosen_is_a_plain_click(window, q
     panel = window.library_panel
     opened, clicks = [], []
     panel.open_playlist.connect(opened.append)
-    liked = next((p for p in window.playlists if getattr(p, "origin", "") == "liked"), None)
-    if liked is not None:
-        panel._pick(a, "ctrl")
-        panel._pick(liked, "ctrl")
-        assert opened == [liked] and panel.picked_playlists() == []
+    liked = window.liked_playlist(create=True)
+    assert liked is not None
+    panel._pick(a, "ctrl")
+    panel._pick(liked, "ctrl")
+    assert opened == [liked] and panel.picked_playlists() == []
     window.create_folder("Pick Folder")                                # a folder's row: nothing to choose there
     qapp.processEvents()
     rows = [r for r in panel.findChildren(LibraryRow) if r.receivers(r.modifier_clicked) == 0]
