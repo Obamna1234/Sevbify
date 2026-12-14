@@ -4083,7 +4083,7 @@ class MainWindow(ShowsMixin, QMainWindow):
     def _add_imported(self, head, show=True):
         """A playlist or album that was read from a link. Importing the same link again refreshes the playlist you
         have (the link's songs in the link's order, then any you added yourself) instead of making a numbered copy."""
-        from core.online.models import match_key
+        from core.online.models import local_key, match_key
         link = head.get("source_link") or ""
         tracks = list(head.get("tracks") or [])
         streamer.allow_pages([t.page_url for t in tracks])      # imported from SoundCloud: each may play from its own page
@@ -4098,28 +4098,39 @@ class MainWindow(ShowsMixin, QMainWindow):
                 self._playlists_changed(pl)
             return pl
 
-        def key_of(song):
-            if getattr(song, "is_remote", False):
-                return song.track.key
-            return match_key(getattr(song, "artist", "") or "", getattr(song, "title", "") or "")
         # The same rules as the phones (PlaylistLogic there, with the same tests): the link's songs in the link's
         # order; a song you have stays as it is, handed out one for one, so two songs that count as the same (a
         # song listed twice, or "Song" and "Song - Remastered") stay two rows; and nothing you had is ever dropped:
         # songs the link no longer has, and extra copies, follow at the end.
-        have = {}
-        for song in same.songs:
-            have.setdefault(key_of(song), []).append(song)
-        added, merged, used = 0, [], set()
+        # A file of yours can stand for a link's song under more than one name: by its tags, by its file name when
+        # it has no tags ("Artist - Title.mp3"), and as the file Sevbify itself saved for that song (its tags may be
+        # spelled differently). Without all three, the file wasn't recognised and the song was added again at
+        # every check.
+        saved_as = {}
+        for track_key, path in self._downloaded_paths.items():
+            saved_as.setdefault(path, set()).add(track_key)
+
+        def keys_of(song):
+            if getattr(song, "is_remote", False):
+                return {song.track.key}
+            artist, title = getattr(song, "artist", "") or "", getattr(song, "title", "") or ""
+            return {match_key(artist, title), local_key(artist, title)} | saved_as.get(getattr(song, "key", None), set())
+        entries = list(same.songs)
+        waiting = {}                                        # a key -> the places of your entries, in order
+        for i, song in enumerate(entries):
+            for k in keys_of(song):
+                waiting.setdefault(k, []).append(i)
+        taken = [False] * len(entries)                      # by place, not by object: the same file can be in twice
+        added, merged = 0, []
         for t in tracks:
-            kept = have.get(t.key)
-            if kept:
-                song = kept.pop(0)
-                used.add(id(song))
-                merged.append(song)
-            else:
+            i = next((i for i in waiting.get(t.key, ()) if not taken[i]), None)
+            if i is None:
                 merged.append(RemoteSong(t))
                 added += 1
-        same.songs = merged + [x for x in same.songs if id(x) not in used]
+            else:
+                taken[i] = True
+                merged.append(entries[i])
+        same.songs = merged + [song for i, song in enumerate(entries) if not taken[i]]
         self._fill_pending_slots()
         same.generate_cover()
         self._playlists_changed(same)
@@ -4316,6 +4327,12 @@ class MainWindow(ShowsMixin, QMainWindow):
             return None
         run = {"rows": [dict(it, state="waiting", note="", got=0, head=None) for it in items], "stop": False,
                "note": "", "running": True, "whose": whose}
+        # An artist's page gives albums, a profile gives playlists: say which, and "1 album" not "1 albums".
+        what = "album" if items and all(it.get("kind") == "album" for it in items) else "playlist"
+        run["what"] = what
+
+        def things(count):
+            return f"{count} {what}" + ("" if count == 1 else "s")
         self._import_run = run
         n = len(items)
         d = QDialog(self)
@@ -4357,7 +4374,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         close.clicked.connect(d.close)
 
         def ask_stop():
-            if QMessageBox.question(d, "Cancel import?", "The playlists already imported stay. The rest are left out; "
+            if QMessageBox.question(d, "Cancel import?", f"The {what}s already imported stay. The rest are left out; "
                                     "you can try them again from the summary.") == QMessageBox.StandardButton.Yes:
                 run["stop"] = True
         stop.clicked.connect(ask_stop)
@@ -4392,7 +4409,7 @@ class MainWindow(ShowsMixin, QMainWindow):
                         alog("import", f"playlist “{pl.name}” · {len(pl.songs)} songs")
             done = sum(1 for r in run["rows"] if r["state"] in ("done", "skipped"))
             reading = next((r for r in run["rows"] if r["state"] == "reading"), None)
-            text = f"Importing {min(done + 1, n)} of {n} playlists"
+            text = f"Importing {min(done + 1, n)} of {things(n)}"
             if d.isVisible():
                 head.setText(text)
                 bar.setValue(done)
@@ -4418,7 +4435,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             d.deleteLater()
             made = sum(1 for r in run["rows"] if r["state"] == "done")
             missed = [r for r in run["rows"] if r["state"] == "skipped"]
-            alog("import", f"finished: {made} of {n} playlists" + (f" · {len(missed)} skipped" if missed else ""))
+            alog("import", f"finished: {made} of {things(n)}" + (f" · {len(missed)} skipped" if missed else ""))
             for r in missed:
                 alog("import", f"  skipped “{r['name'][:120]}”: {r['note'][:200]}")
             self.import_summary_dialog(run)
@@ -4434,7 +4451,9 @@ class MainWindow(ShowsMixin, QMainWindow):
         made = sum(1 for r in rows if r["state"] == "done")
         left = [r for r in rows if r["state"] in ("skipped", "cancelled")]
         if not left:
-            self.show_status(f"Imported all {made} playlists.", kind="info", timeout_ms=10000)
+            what = run.get("what", "playlist")
+            self.show_status(f"Imported the {what}." if made == 1 else f"Imported all {made} {what}s.", kind="info",
+                             timeout_ms=10000)
             return None
         d = QDialog(self)
         d.setWindowTitle("Import finished")

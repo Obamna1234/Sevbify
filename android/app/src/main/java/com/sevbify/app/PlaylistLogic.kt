@@ -3,7 +3,7 @@ package com.sevbify.app
 /**
  * The rules behind importing a link again and choosing several playlists, kept free of Android and of the screen
  * code so they can be tested on any computer (android/app/src/test, run by every build). The screens call these;
- * they don't keep their own copy. The iPhone has the same rules with the same tests (ios/Sevbify/PlaylistLogic.swift).
+ * they don't keep their own copy. The iPhone has the same rules with the same tests (ios/Logic/PlaylistLogic.swift).
  */
 object PlaylistLogic {
     /** Your Library's filter chips, in the order they are shown. */

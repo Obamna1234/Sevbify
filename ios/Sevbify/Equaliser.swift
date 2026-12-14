@@ -321,10 +321,13 @@ struct EqCurve: View {
         let n = gains.count
         guard enabled, n > 0 else { return }
         let step = size.width / CGFloat(n)
-        if grabbed < 0 { grabbed = min(max(Int(v.startLocation.x / step), 0), n - 1) }
+        // The band is the one under where the finger went down, worked out every time: a drag that iOS cancels
+        // (a call, a swipe from the edge) never reports its end, and the next drag must not move the old band.
+        let band = min(max(Int(v.startLocation.x / step), 0), n - 1)
+        if grabbed != band { grabbed = band }
         let f = 1 - min(max((v.location.y - pad) / (size.height - 2 * pad), 0), 1)
         var g = gains
-        g[grabbed] = Float((f * 24 - 12).rounded())
+        g[band] = Float((f * 24 - 12).rounded())
         if g != gains { gains = g }
     }
 

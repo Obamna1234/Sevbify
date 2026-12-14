@@ -127,3 +127,70 @@ def test_checking_for_new_songs_never_drops_what_you_had(window):
     before = list(pl.songs)
     window._add_imported(again, show=False)
     assert len(pl.songs) == 5 and all(a is b for a, b in zip(before, pl.songs))
+
+
+def _file_song(window, folder, name):
+    """A song file of yours with no tags, the way the app holds it."""
+    from conftest import make_wav
+    from core.models import Song
+    path = folder / name
+    make_wav(path, 0.3, 440)
+    song = Song(str(path))
+    window.songs.append(song)
+    return song
+
+
+def test_checking_for_new_songs_knows_your_own_files(window, audio_dir):
+    """Found by review before beta.54: a playlist whose song had been swapped for your own file got that song
+    added again at every check when the file is only known by its name ("Artist - Title", no tags) or as the file
+    Sevbify saved for it. The playlist grew by one each time."""
+    link = "https://www.deezer.com/playlist/79"
+    song, other, third = (OnlineTrack(title="Song", artist="Someone"), OnlineTrack(title="Other", artist="Someone"),
+                          OnlineTrack(title="Third", artist="Someone"))
+    head = {"name": "Mine too", "origin": "deezer", "kind": "playlist", "cover_url": "", "source_link": link,
+            "tracks": [song, other, third]}
+    pl = window._add_imported(head, show=False)
+    by_name = _file_song(window, audio_dir, "Someone - Song.wav")          # no tags: known by its file name
+    saved = _file_song(window, audio_dir, "zz download 0042.wav")          # known as the file saved for "Other"
+    window._downloaded_paths[other.key] = saved.key
+    pl.songs[0], pl.songs[1] = by_name, saved
+    for _ in range(3):
+        window._add_imported(dict(head, tracks=[OnlineTrack(title="Song", artist="Someone"),
+                                                OnlineTrack(title="Other", artist="Someone"),
+                                                OnlineTrack(title="Third", artist="Someone")]), show=False)
+        assert len(pl.songs) == 3
+        assert pl.songs[0] is by_name and pl.songs[1] is saved
+
+
+def test_checking_for_new_songs_keeps_both_copies_of_one_file(window, audio_dir):
+    """Found by review before beta.54: the same file in a playlist twice came back once."""
+    link = "https://www.deezer.com/playlist/80"
+    head = {"name": "Twice", "origin": "deezer", "kind": "playlist", "cover_url": "", "source_link": link,
+            "tracks": [OnlineTrack(title="Song", artist="Someone"), OnlineTrack(title="Other", artist="Someone")]}
+    pl = window._add_imported(head, show=False)
+    mine = _file_song(window, audio_dir, "Someone - Song.wav")
+    other = pl.songs[1]
+    pl.songs = [mine, other, mine]
+    window._add_imported(dict(head, tracks=list(head["tracks"])), show=False)
+    assert pl.songs[0] is mine and pl.songs[1] is other and pl.songs[2] is mine and len(pl.songs) == 3
+    twice = dict(head, tracks=[OnlineTrack(title="Song", artist="Someone"), OnlineTrack(title="Song", artist="Someone"),
+                               OnlineTrack(title="Other", artist="Someone")])
+    window._add_imported(twice, show=False)                              # the link lists it twice: both are yours
+    assert [s is mine for s in pl.songs] == [True, True, False] and len(pl.songs) == 3
+
+
+def test_an_artists_albums_are_called_albums(window, qapp, monkeypatch, tmp_path):
+    from core import activity_log
+    activity_log.start(str(tmp_path / "log"))
+    window.user_data.online_enabled = True
+    monkeypatch.setattr(S, "import_one", lambda net, link, *a, **k: {"ok": True, "tries": 1,
+                                                                 "playlist": _head("Record", link, kind="album")})
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    said = []
+    monkeypatch.setattr(window, "show_status", lambda text, *a, **k: said.append(text))
+    run = window.run_import("A band", [{"link": "https://www.deezer.com/album/5", "name": "Record", "songs": 2,
+                                        "kind": "album"}])
+    assert wait_until(qapp, lambda: not run["running"] and any("Imported" in t for t in said))
+    assert "Imported the album." in said
+    assert "finished: 1 of 1 album" in activity_log.recent_text() and "albums" not in activity_log.recent_text()
+

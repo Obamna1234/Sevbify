@@ -93,3 +93,40 @@ def test_remove_repeated_songs_asks_first_and_hidden_playlists_lose_their_tick(w
     liked = [p.name for p in window.playlists if getattr(p, "origin", "") == "liked"]
     assert not set(liked) & {x.text() for x in other.actions()}                    # Liked Songs is never a target here
     menu.deleteLater()
+
+
+def test_ctrl_or_shift_on_a_row_that_cannot_be_chosen_is_a_plain_click(window, qapp):
+    """Found by review before beta.54: with Ctrl or Shift held, a click on Liked Songs or on a row that isn't a
+    playlist did nothing at all."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtTest import QTest
+    from ui.library_panel import LibraryRow
+    _songs, a, _b, _c = _three(window)
+    panel = window.library_panel
+    opened, clicks = [], []
+    panel.open_playlist.connect(opened.append)
+    liked = next((p for p in window.playlists if getattr(p, "origin", "") == "liked"), None)
+    if liked is not None:
+        panel._pick(a, "ctrl")
+        panel._pick(liked, "ctrl")
+        assert opened == [liked] and panel.picked_playlists() == []
+    window.create_folder("Pick Folder")                                # a folder's row: nothing to choose there
+    qapp.processEvents()
+    rows = [r for r in panel.findChildren(LibraryRow) if r.receivers(r.modifier_clicked) == 0]
+    assert rows
+    for key in (Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.ShiftModifier):
+        row = next(r for r in panel.findChildren(LibraryRow) if _alive(r)
+                   and r.receivers(r.modifier_clicked) == 0)
+        row.clicked.connect(lambda: clicks.append("row"))
+        QTest.mouseClick(row, Qt.MouseButton.LeftButton, key)
+        qapp.processEvents()
+    assert clicks == ["row", "row"]
+
+
+def _alive(widget):
+    try:
+        widget.isVisible()
+        return True
+    except RuntimeError:
+        return False
+

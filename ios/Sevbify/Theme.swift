@@ -259,7 +259,13 @@ struct TrackMenu: View {
                         item("dot.radiowaves.left.and.right", "Go to song radio") { player.startRadio(track); dismiss() }
                         item("play.circle", "Preview (30 s)") { previewing = true }
                         item("person", "Go to artist") { dismiss(); nav.go(.artist(track.artist)) }
-                        item("square.and.arrow.up", "Share") { share(); dismiss() }
+                        item("square.and.arrow.up", "Share") {
+                            // this menu has to be gone first: a sheet opened on top of one that is closing
+                            // closes with it, and nothing was shown
+                            let song = track
+                            dismiss()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { Share.song(song) }
+                        }
                         if player.current?.matchKey == track.matchKey {
                             item("moon.zzz", player.sleepAt != nil || player.sleepAtEnd ? "Sleep timer (on)" : "Sleep timer") { sleeping = true }
                             if track.isItem {
@@ -351,8 +357,6 @@ struct TrackMenu: View {
         }.buttonStyle(.plain)
     }
 
-    /// Sevbify has no accounts: a song is shared as a Spotify/YouTube link (exact when song.link finds it).
-    private func share() { Share.song(track) }
 }
 
 extension Share {
@@ -384,7 +388,8 @@ struct SongShareSheet: View {
 
     private func link(_ k: String) -> String { (links?[k] as? String) ?? "" }
     private func searchLink(_ k: String) -> String {
-        let q = "\(track.artist) \(track.title)".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        // letters and digits only: "&", "/", "#", "+" or "?" in a name would cut the link short or change it
+        let q = "\(track.artist) \(track.title)".addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
         return k == "spotify" ? "https://open.spotify.com/search/" + q : "https://www.youtube.com/results?search_query=" + q
     }
     private var chosen: String {

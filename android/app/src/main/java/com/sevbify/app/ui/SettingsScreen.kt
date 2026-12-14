@@ -71,8 +71,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen() {
     val s = Library.settings
-    key(Library.changes) {                 // rebuild the list on any settings change so controls redraw live
+    // kept outside the rebuild below: inside it, every switch you flipped sent the page back to the top
     val settingsList1 = androidx.compose.foundation.lazy.rememberLazyListState()
+    key(Library.changes) {                 // rebuild the list on any settings change so controls redraw live
     LazyColumn(state = settingsList1, modifier = Modifier.coverStatusBar(settingsList1)) {
         item {
             Row(Modifier.statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
@@ -201,8 +202,8 @@ fun SettingsPageScreen(key: String) {
     val title = mapOf("content" to "Content and display", "privacy" to "Privacy and profile", "playback" to "Playback",
                       "offline" to "Data-saving and offline", "quality" to "Media quality", "car" to "Car", "computer" to "Your computer",
                       "about" to "About and updates")[key] ?: "Settings"
+    val settingsList2 = androidx.compose.foundation.lazy.rememberLazyListState()   // outside the rebuild: see above
     key(Library.changes) {                 // rebuild on any settings change so pills/toggles redraw live
-    val settingsList2 = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(state = settingsList2, modifier = Modifier.coverStatusBar(settingsList2)) {
         item {
             Row(Modifier.statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {

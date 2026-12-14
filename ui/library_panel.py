@@ -235,9 +235,12 @@ class LibraryRow(QFrame):
         left = e.button() == Qt.MouseButton.LeftButton
         mods = e.modifiers()
         super().mouseReleaseEvent(e)
-        if left and mods & Qt.KeyboardModifier.ControlModifier:
+        # Ctrl/Shift choose several playlists. A row that can't be chosen that way (a folder, Liked Songs, a saved
+        # album, an artist) is simply clicked: holding a key down must not make it ignore the click.
+        picks = self.receivers(self.modifier_clicked) > 0
+        if left and picks and mods & Qt.KeyboardModifier.ControlModifier:
             self.modifier_clicked.emit("ctrl")
-        elif left and mods & Qt.KeyboardModifier.ShiftModifier:
+        elif left and picks and mods & Qt.KeyboardModifier.ShiftModifier:
             self.modifier_clicked.emit("shift")
         elif left:
             self.clicked.emit()
@@ -661,6 +664,7 @@ class LibraryPanel(QFrame):
     def _pick(self, pl, how):
         """Ctrl-click adds or removes one playlist; Shift-click takes every playlist from the last one clicked to this."""
         if not self.can_pick(pl):
+            self._open_or_unpick(pl)                  # Liked Songs can't be chosen with the others: open it
             return
         is_in = any(pl is p for p in self._picked)
         shown = [e["obj"] for e in self.entries() if e["kind"] == "playlist" and self.can_pick(e["obj"])]

@@ -271,11 +271,13 @@ private fun PlaylistMenuSheet(pl: com.sevbify.app.Playlist) {
                     Nav.say("Checking “${pl.name}” for new songs…")
                     com.sevbify.app.SevbifyApp.instance.scope.launch {
                         try {
-                            val before = pl.tracks.map { it.matchKey }.toSet()
+                            val before = pl.tracks.size
                             val r = com.sevbify.app.Bridge.obj("import_one", pl.sourceLink, Library.settings.jamendoId)
                             if (!r.optBoolean("ok")) { Nav.say("Couldn't check “${pl.name}”: ${r.optString("reason")}"); return@launch }
                             val now = Library.addImported(r.getJSONObject("playlist"))
-                            val added = now.tracks.count { it.matchKey !in before }
+                            // nothing is ever dropped by a re-import, so what the playlist grew by is what is new
+                            // (counting by name missed a second copy of a song you already had)
+                            val added = maxOf(0, now.tracks.size - before)
                             Nav.say(if (added == 0) "“${pl.name}” is up to date" else "“${pl.name}”: $added new song${if (added == 1) "" else "s"} added")
                         } catch (e: Exception) {
                             if (e is kotlinx.coroutines.CancellationException) throw e

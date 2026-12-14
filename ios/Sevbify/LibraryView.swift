@@ -599,7 +599,7 @@ func rowLine(_ pl: Playlist, _ showOrigin: Bool) -> String {
 @MainActor func checkForNewSongs(_ pl: Playlist) {
     Player.shared.status = "Checking “\(pl.name)” for new songs…"
     Task {
-        let before = Set(pl.tracks.map(\.matchKey))
+        let before = pl.tracks.count
         guard let r = try? await Bridge.object("import_one", [pl.sourceLink, Library.shared.settings.jamendoId]) else {
             Player.shared.status = "Couldn't check “\(pl.name)”"; return
         }
@@ -607,7 +607,9 @@ func rowLine(_ pl: Playlist, _ showOrigin: Bool) -> String {
             Player.shared.status = "Couldn't check “\(pl.name)”: " + (r["reason"] as? String ?? ""); return
         }
         let now = Library.shared.addImported(p)
-        let added = now.tracks.filter { !before.contains($0.matchKey) }.count
+        // nothing is ever dropped by a re-import, so what the playlist grew by is what is new
+        // (counting by name missed a second copy of a song you already had)
+        let added = max(0, now.tracks.count - before)
         Player.shared.status = added == 0 ? "“\(pl.name)” is up to date" : "“\(pl.name)”: \(added) new song\(added == 1 ? "" : "s") added"
     }
 }
