@@ -98,7 +98,7 @@ fun LibraryScreen() {
                     // "Select all" means everything this list is showing now (the filter and the search count)
                     // and playlists inside a closed folder don't: they aren't on screen)
                     // The same rule the list below is drawn with (PlaylistLogic, tested): never a second copy of it here.
-                    val every = com.sevbify.app.PlaylistLogic.selectable(Library.playlists.map { PlaylistRow(it) }, chip, q,
+                    val every = com.sevbify.app.PlaylistLogic.selectable(Library.playlists.map { PlaylistFacts(it) }, chip, q,
                         foldersDrawn = q.isEmpty() && chip != "downloaded") { f -> f !in Library.folders || f in open }
                     val all = every.isNotEmpty() && picked.containsAll(every)
                     // A tick that the list stopped showing (another filter, a search, a folder closed) is dropped
@@ -169,7 +169,7 @@ fun LibraryScreen() {
         val showToDownload = (chip == "") && (q.isEmpty() || "to download".contains(q))
         val showPlaylists = chip == "" || chip == "playlists" || chip == "albums" || chip == "downloaded"
         // Albums saved from a link are kept like playlists but listed as albums (Spotify's Albums filter).
-        val all = if (showPlaylists) Library.playlists.filter { com.sevbify.app.PlaylistLogic.matches(PlaylistRow(it), chip, q) }
+        val all = if (showPlaylists) Library.playlists.filter { com.sevbify.app.PlaylistLogic.matches(PlaylistFacts(it), chip, q) }
             else emptyList()
         val inFolders = if (showPlaylists && q.isEmpty() && chip != "downloaded") Library.folders.toList() else emptyList()
         val loose = sorted(all.filter { inFolders.isEmpty() || it.folder.isEmpty() || it.folder !in inFolders })

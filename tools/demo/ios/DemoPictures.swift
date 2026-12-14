@@ -186,13 +186,21 @@ final class DemoPictures: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
             // the "songs were checked" note of the import before can arrive now and close the menu
             let ok = app.alerts.firstMatch.exists ? app.alerts.firstMatch.buttons.firstMatch : app.buttons["OK"]
-            if ok.exists { note("closing a note: \(app.alerts.firstMatch.label)"); ok.tap(); open = false; Thread.sleep(forTimeInterval: 1) }
+            if ok.exists {
+                note("closing a note: \(app.alerts.firstMatch.label)"); ok.tap(); open = false; Thread.sleep(forTimeInterval: 1)
+                if find("Import Playlist", timeout: 1) != nil { closeSheet() }     // the menu stayed open under the note
+            }
             if !open { Thread.sleep(forTimeInterval: 2) }
         }
         guard open else { return false }
         // Create is a dark sheet of ordinary buttons now: the import rows are called "Import Profile", "Import Playlist"…
         if find("Import " + title, timeout: 3) == nil { app.swipeUp(); Thread.sleep(forTimeInterval: 1) }   // a short screen
-        if tap("Import " + title, timeout: 5), onImportPage(5) { note("import '\(title)'"); return true }
+        if tap("Import " + title, timeout: 5) {
+            if app.alerts.firstMatch.waitForExistence(timeout: 1.5) {            // a note arriving as the page opens
+                note("closing a note: \(app.alerts.firstMatch.label)"); app.alerts.firstMatch.buttons.firstMatch.tap()
+            }
+            if onImportPage(10) { note("import '\(title)'"); return true }
+        }
         closeSheet()
         note("!! no Import choice '\(title)'")
         return false

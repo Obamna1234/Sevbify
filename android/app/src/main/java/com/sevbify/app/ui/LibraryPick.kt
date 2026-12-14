@@ -209,8 +209,10 @@ object LibraryPick {
     private fun plural(n: Int) = PlaylistLogic.count(n, "playlist")
 }
 
-/** A playlist as the Your Library rules (PlaylistLogic) see it. */
-class PlaylistRow(val pl: Playlist) : PlaylistLogic.Row {
+/** A playlist as the Your Library rules (PlaylistLogic) see it. Not called PlaylistRow: that is the row drawn in
+ *  Your Library, and with the same name here `PlaylistRow(pl)` in the list made one of these and drew nothing
+ *  (every playlist outside a folder vanished from Your Library; caught by the pictures before beta.54). */
+class PlaylistFacts(val pl: Playlist) : PlaylistLogic.Row {
     override val rowId get() = pl.id
     override val rowName get() = pl.name
     override val isAlbum get() = pl.kind == "album"

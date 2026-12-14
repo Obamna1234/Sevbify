@@ -109,11 +109,12 @@ struct LibraryView: View {
                         Image(systemName: grid ? "list.bullet" : "square.grid.2x2").foregroundColor(.white)
                     }.buttonStyle(.plain).accessibilityLabel(grid ? "Show as list" : "Show as grid")
                 }
-                if chip.isEmpty || chip == "playlists" || chip == "downloaded" {
+                // while you search, these two rows only stay if their name matches (as on Android)
+                if (chip.isEmpty || chip == "playlists" || chip == "downloaded") && (query.isEmpty || "your songs".contains(query)) {
                     row(icon: AnyView(LinearGradient(colors: [Color(red: 0.27, green: 0.04, blue: 0.96), Color(red: 0.77, green: 0.94, blue: 0.85)], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Image(systemName: "heart.fill").foregroundColor(.white))),
                         title: "Your Songs", subtitle: "\(lib.localSongs.count) songs on this iPhone") { nav.go(.yourSongs) }
                 }
-                if chip.isEmpty || chip == "podcasts" {
+                if (chip.isEmpty || chip == "podcasts") && (query.isEmpty || "podcasts".contains(query)) {
                     row(icon: AnyView(LinearGradient(colors: [Color(red: 0.0, green: 0.39, blue: 0.31), C.green], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Image(systemName: "mic.fill").foregroundColor(.white))),
                         title: "Podcasts", subtitle: shows.followed.isEmpty ? "Browse and search podcasts" : "\(shows.followed.count) followed") { nav.go(.podcasts) }
                 }
