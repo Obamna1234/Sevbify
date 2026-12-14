@@ -177,6 +177,21 @@ final class DemoPictures: XCTestCase {
 
     @discardableResult
     func openImport(_ title: String) -> Bool {
+        // A note can pop up over the Create menu at any moment (the demo's YouTube never answers, so the app says a fix
+        // may be available). Then the rows can't be reached: close the note and open the menu once more.
+        for attempt in 0..<2 {
+            if openImportOnce(title) { return true }
+            let alert = app.alerts.firstMatch
+            guard attempt == 0, alert.exists else { break }
+            note("closing a note: \(alert.label)"); alert.buttons.firstMatch.tap(); Thread.sleep(forTimeInterval: 1)
+            if find("Import Playlist", timeout: 1) != nil { closeSheet() }
+        }
+        closeSheet()
+        note("!! no Import choice '\(title)'")
+        return false
+    }
+
+    func openImportOnce(_ title: String) -> Bool {
         var open = false
         for _ in 0..<3 where !open {                       // a page that is still sliding in can swallow the first try
             tab("Your Library")
@@ -201,8 +216,6 @@ final class DemoPictures: XCTestCase {
             }
             if onImportPage(10) { note("import '\(title)'"); return true }
         }
-        closeSheet()
-        note("!! no Import choice '\(title)'")
         return false
     }
 
