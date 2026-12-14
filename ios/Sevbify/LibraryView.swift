@@ -118,9 +118,9 @@ struct LibraryView: View {
                     row(icon: AnyView(LinearGradient(colors: [Color(red: 0.0, green: 0.39, blue: 0.31), C.green], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Image(systemName: "mic.fill").foregroundColor(.white))),
                         title: "Podcasts", subtitle: shows.followed.isEmpty ? "Browse and search podcasts" : "\(shows.followed.count) followed") { nav.go(.podcasts) }
                 }
-                if chip == "podcasts" {
-                    // the shows you follow, like Spotify's Podcasts filter
-                    ForEach(shows.followed.filter { filter.isEmpty || $0.title.lowercased().contains(filter.lowercased()) }, id: \.self) { show in
+                if chip == "podcasts" || (chip.isEmpty && !query.isEmpty) {
+                    // the shows you follow, like Spotify's Podcasts filter; a search finds them from "everything" too
+                    ForEach(shows.followed.filter { query.isEmpty || $0.title.lowercased().contains(query) }, id: \.self) { show in
                         Button { nav.go(.show(show)) } label: {
                             HStack(spacing: 12) {
                                 Cover(url: show.image, size: 64)
