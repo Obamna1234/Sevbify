@@ -112,9 +112,10 @@ def has_words(query, *texts):
 
 
 def share_of_words(query, *texts):
-    """How many of the search's words are in the texts (0..1), counted generously: a word also counts when it is
-    inside a longer one (Japanese and Chinese names are written without spaces: 夜に駆ける in 夜に駆ける弾いてみた),
-    or when it and its neighbour are written as one ("ac dc" and "ACDC")."""
+    """How many of the search's words are in the texts (0..1), counted generously: a word that isn't in Latin
+    letters also counts inside a longer one (Japanese and Chinese names are written without spaces: 夜に駆ける in
+    夜に駆ける弾いてみた), and two neighbours count when they are written as one ("ac dc" and "ACDC"). A Latin word
+    must be a whole word ("rain" is not in "Brain training")."""
     want = words(query)
     if not want:
         return 0.0
@@ -125,7 +126,7 @@ def share_of_words(query, *texts):
     def there(i, w):
         if w in got:
             return True
-        if (len(w) >= 4 or not w.isascii()) and any(w in g for g in got):
+        if not w.isascii() and any(w in g for g in got):
             return True
         return (i + 1 < len(want) and w + want[i + 1] in got) or (i > 0 and want[i - 1] + w in got)
     return sum(1 for i, w in enumerate(want) if there(i, w)) / len(want)

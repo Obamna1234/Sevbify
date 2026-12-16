@@ -70,7 +70,7 @@ def _spellings():
         try:
             tracks = om.search(typed, 30)
         except Exception as e:                       # the site refusing this machine is not a spelling problem
-            missing.append(f"{typed!r}: {type(e).__name__}: {str(e)[:80]}")
+            missing.append(f"could not ask for {typed!r}: {type(e).__name__}: {str(e)[:80]}")   # never a "known gap"
             continue
         at, track = _found(tracks, wanted)
         if track is None:

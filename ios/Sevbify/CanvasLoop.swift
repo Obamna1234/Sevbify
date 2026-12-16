@@ -146,6 +146,8 @@ final class CanvasLoop: ObservableObject {
         let maker = AVAssetImageGenerator(asset: asset)
         maker.appliesPreferredTrackTransform = true
         maker.maximumSize = CGSize(width: 96, height: 96)
+        maker.requestedTimeToleranceBefore = .zero            // the frame at that moment, not the nearest key picture
+        maker.requestedTimeToleranceAfter = .zero
         var shots: [[UInt8]] = []
         for part in [0.1, 0.5, 0.9] {
             let at = CMTime(seconds: length.seconds * part, preferredTimescale: 600)

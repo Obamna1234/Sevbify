@@ -305,6 +305,14 @@ def test_soundcloud_filter_is_generous_enough(monkeypatch):
                 "duration": 3000}]
     monkeypatch.setattr(streamer, "_sc_search", lambda e, q, n: {"entries": entries})
     assert [t.title for t in streamer.search_soundcloud("burial archangel", 10)] == ["Archangel"]
+    # half the words is enough for a song, not for an hour-long episode that shares one of them
+    entries[:] = [{"webpage_url": "https://soundcloud.com/a/leningrad-city", "title": "Ленинград: город и люди",
+                   "uploader": "A Podcast", "duration": 3300},
+                  {"webpage_url": "https://soundcloud.com/b/lastochka", "title": "Lastochka", "uploader": "Someone", "duration": 200},
+                  {"webpage_url": "https://soundcloud.com/c/mix", "title": "Lastochka Leningrad live set", "uploader": "C",
+                   "duration": 4000}]
+    assert [t.title for t in streamer.search_soundcloud("Lastochka Leningrad", 10)] == ["Lastochka", "Lastochka Leningrad live set"]
+    assert T.share_of_words("rain", "Brain training", "x") == 0.0         # a Latin word must be a whole word
 
 
 def test_words_are_whole_in_every_alphabet():

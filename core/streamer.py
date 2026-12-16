@@ -643,11 +643,13 @@ def search_soundcloud(query, limit=10):
         title = entry["title"]
         # SoundCloud also answers with things that only share a tag or a description with the search: for
         # "Lastochka Leningrad" it gave two podcast episodes, shown under Songs (beta.53). A result counts when its
-        # name, artist or uploader has at least half of the words you typed, in any spelling (half, not all: the
-        # uploader is often a label, and one word may be misspelled).
+        # name, artist or uploader has the words you typed, in any spelling. Half of them is enough for something
+        # as long as a song (the uploader is often a label, and one word may be misspelled), but not for something
+        # longer than 12 minutes: a podcast or a mix that happens to share one word.
         from core.online import translit
-        if translit.share_of_words(query, title, " ".join(str(a) for a in entry.get("artists") or [] if a),
-                                   entry.get("uploader") or "") < 0.5:
+        share = translit.share_of_words(query, title, " ".join(str(a) for a in entry.get("artists") or [] if a),
+                                        entry.get("uploader") or "")
+        if share < 0.5 or (share < 1.0 and secs > 720):
             continue
         artist = ((entry.get("artists") or [None])[0]) or entry.get("uploader") or ""   # the label's artist name
         # Uploads are often named "Artist - Title" (or "Artist : Title") by someone else: the uploader isn't the
