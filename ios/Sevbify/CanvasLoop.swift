@@ -94,13 +94,14 @@ final class CanvasLoop: ObservableObject {
             let headers = src["headers"] as? [String: String] ?? [:]
             let start = src["start"] as? Double ?? 30
             let out = cacheDir.appendingPathComponent("\(k).mp4")
-            if await Self.cut(url: url, headers: headers, start: start, to: out) {
+            let made = await Self.cut(url: url, headers: headers, start: start, to: out)
+            if made == .made {
                 trim()
                 if lib(isDownloaded: t) { keep(t) }
                 if let now = Player.shared.current, Self.key(now.artist, now.title) == k { show(out) }
-            } else {
-                noLoop.insert(k)                      // not fetched again and again for nothing
-            }
+            } else if made == .still {
+                noLoop.insert(k)                      // a still picture: not fetched again and again for nothing
+            }                                         // (a failed download is tried again next time, as before)
         }
     }
 
@@ -132,7 +133,39 @@ final class CanvasLoop: ObservableObject {
         }
         reader.cancelReading()
         guard between > 0, first.isFinite else { return false }       // every frame a whole picture: can't tell this way
-        return PlaylistLogic.stillPicture(movingBytes: moving, seconds: last - first)
+        guard PlaylistLogic.stillPicture(movingBytes: moving, seconds: last - first) else { return false }
+        // Little between the pictures can also be a dark or very calm video. Three frames from across the clip
+        // settle it: a still only when they look the same. (Frames can't be read: the rule above decides.)
+        return await framesSame(file) ?? true
+    }
+
+    /// Do three frames from across the clip show the same picture? nil when they can't be read.
+    nonisolated static func framesSame(_ file: URL) async -> Bool? {
+        let asset = AVURLAsset(url: file)
+        guard let length = try? await asset.load(.duration), length.seconds.isFinite, length.seconds >= 2 else { return nil }
+        let maker = AVAssetImageGenerator(asset: asset)
+        maker.appliesPreferredTrackTransform = true
+        maker.maximumSize = CGSize(width: 96, height: 96)
+        var shots: [[UInt8]] = []
+        for part in [0.1, 0.5, 0.9] {
+            let at = CMTime(seconds: length.seconds * part, preferredTimescale: 600)
+            guard let frame = try? maker.copyCGImage(at: at, actualTime: nil), let px = small(frame) else { return nil }
+            shots.append(px)
+        }
+        return PlaylistLogic.samePictures(shots)
+    }
+
+    /// A frame as 32 x 18 pixels of four bytes (red, green, blue, unused).
+    nonisolated static func small(_ image: CGImage) -> [UInt8]? {
+        let w = 32, h = 18
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let data = ctx.data else { return nil }
+        let bytes = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+        return Array(UnsafeBufferPointer(start: bytes, count: w * h * 4))
     }
 
     /// Once after updating: clips kept from before the check above that are really still pictures are removed.
@@ -144,7 +177,7 @@ final class CanvasLoop: ObservableObject {
             var gone: [String] = []
             for dir in dirs {
                 let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-                for f in files where f.pathExtension == "mp4" {
+                for f in files where f.pathExtension == "mp4" && !f.lastPathComponent.hasSuffix(".part.mp4") {
                     if await Self.isStill(f) {
                         try? FileManager.default.removeItem(at: f)
                         gone.append(f.lastPathComponent)
@@ -158,9 +191,11 @@ final class CanvasLoop: ObservableObject {
 
     private func lib(isDownloaded t: Track) -> Bool { Library.shared.isDownloaded(t) }
 
-    nonisolated static func cut(url: URL, headers: [String: String], start: Double, to out: URL) async -> Bool {
+    enum Cut { case made, still, failed }
+
+    nonisolated static func cut(url: URL, headers: [String: String], start: Double, to out: URL) async -> Cut {
         let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
-        guard let export = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else { return false }
+        guard let export = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else { return .failed }
         let part = out.deletingLastPathComponent().appendingPathComponent(out.lastPathComponent + ".part.mp4")
         try? FileManager.default.removeItem(at: part)
         export.outputURL = part
@@ -169,17 +204,20 @@ final class CanvasLoop: ObservableObject {
                                        duration: CMTime(seconds: 8, preferredTimescale: 600))
         await export.export()
         guard export.status == .completed,
-              let size = (try? FileManager.default.attributesOfItem(atPath: part.path)[.size]) as? Int,
-              size > 200_000, size < 8_000_000 else {        // under ~200 KB for 8 s: a still picture, not a Canvas
+              let size = (try? FileManager.default.attributesOfItem(atPath: part.path)[.size]) as? Int else {
             try? FileManager.default.removeItem(at: part)
-            return false
+            return .failed                                    // the download didn't work: tried again next time
+        }
+        guard size > 200_000, size < 8_000_000 else {         // under ~200 KB for 8 s: a still picture, not a Canvas
+            try? FileManager.default.removeItem(at: part)
+            return size <= 200_000 ? .still : .failed
         }
         if await isStill(part) {                              // a detailed still can be bigger than that
             try? FileManager.default.removeItem(at: part)
-            return false
+            return .still
         }
         try? FileManager.default.removeItem(at: out)
-        return (try? FileManager.default.moveItem(at: part, to: out)) != nil
+        return (try? FileManager.default.moveItem(at: part, to: out)) != nil ? .made : .failed
     }
 
     func keep(_ t: Track) {

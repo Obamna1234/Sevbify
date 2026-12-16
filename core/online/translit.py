@@ -33,6 +33,9 @@ _GREEK = {
 # The many ways the same sound is written in Latin letters, brought to one (applied to both sides, in this order).
 _SAME = (("shch", "sh"), ("sch", "sh"), ("tch", "ch"), ("kh", "h"), ("tz", "ts"), ("ph", "f"), ("w", "v"),
          ("y", "i"), ("j", "i"), ("io", "e"), ("ie", "e"), ("x", "ks"), ("q", "k"))
+# Vowel marks that Arabic and Hebrew are usually written without (and the Arabic stretching line): the same word
+# with and without them must compare equal. (Hindi and Thai vowel signs are letters of the word: never removed.)
+_OPTIONAL_MARKS = re.compile("[\u0591-\u05c7\u0640\u064b-\u065f\u0670]")
 _C_NOT_CH = re.compile(r"c(?!h)")                            # "Victor" and "Viktor"; "ch" stays
 _C_SOFT = re.compile(r"c(?=[eiy])")                          # "Centr" and "Tsentr" (Центр)
 
@@ -58,6 +61,7 @@ def fold_word(word):
     """One word in its plain comparing form: "Ласточка", "Lastochka" and "lastotchka" all give "lastochka"."""
     w = "".join(_CYR.get(ch, _GREEK.get(ch, ch)) for ch in _plain(word))
     w = w.replace("'", "").replace("’", "").replace("ʹ", "").replace("`", "")
+    w = _OPTIONAL_MARKS.sub("", w)
     w = _C_SOFT.sub("ts", w)
     for a, b in _SAME:
         w = w.replace(a, b)
@@ -65,9 +69,24 @@ def fold_word(word):
     return re.sub(r"([a-z])\1+", r"\1", w)                  # "gruppa" and "grupa", "tamally" and "tamaly"
 
 
+def _pieces(text):
+    """Runs of letters, digits and the marks that belong to letters (Hindi and Thai vowel signs, Arabic vowel
+    marks: a word must not fall apart at them), with apostrophes inside a word."""
+    out, word = [], []
+    for ch in text:
+        if ch in "'’" or unicodedata.category(ch)[0] in "LMN":
+            word.append(ch)
+        elif word:
+            out.append("".join(word))
+            word = []
+    if word:
+        out.append("".join(word))
+    return out
+
+
 def words(text):
     """The words of a text in comparing form. Scripts without spaces stay as they are, one piece per run."""
-    return [f for f in (fold_word(w) for w in re.findall(r"[\w'’]+", _plain(text))) if f]
+    return [f for f in (fold_word(w) for w in _pieces(_plain(text))) if f]
 
 
 def fold(text):
@@ -93,14 +112,23 @@ def has_words(query, *texts):
 
 
 def share_of_words(query, *texts):
-    """How many of the search's words are in the texts (0..1)."""
-    want = set(words(query))
+    """How many of the search's words are in the texts (0..1), counted generously: a word also counts when it is
+    inside a longer one (Japanese and Chinese names are written without spaces: 夜に駆ける in 夜に駆ける弾いてみた),
+    or when it and its neighbour are written as one ("ac dc" and "ACDC")."""
+    want = words(query)
     if not want:
         return 0.0
     got = set()
     for t in texts:
         got.update(words(t))
-    return len(want & got) / len(want)
+
+    def there(i, w):
+        if w in got:
+            return True
+        if (len(w) >= 4 or not w.isascii()) and any(w in g for g in got):
+            return True
+        return (i + 1 < len(want) and w + want[i + 1] in got) or (i > 0 and want[i - 1] + w in got)
+    return sum(1 for i, w in enumerate(want) if there(i, w)) / len(want)
 
 
 # --- the same search in Cyrillic --------------------------------------------------------------------------------

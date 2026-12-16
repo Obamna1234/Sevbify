@@ -275,3 +275,42 @@ def test_a_video_is_matched_to_its_song_in_any_spelling():
     # a different song is still not this song
     assert pick(Eng("Ласточка", ["Ленинград — Рыба"]), "Ленинград - Ласточка", 200) is None
     assert pick(Eng("Hello", ["Adele - Someone Like You"]), "Adele - Hello", 200) is None
+
+
+# --- found by review before beta.54 ---------------------------------------------------------------------------------
+
+def test_a_search_with_results_never_costs_more_than_two_requests(tmp_path):
+    """An album name or a typo has results but none with every word: that must not start six more searches."""
+    ANSWERS["beatles abbey road"] = [ranked(60, "Come Together", "The Beatles", 900000),
+                                     ranked(61, "Something", "The Beatles", 800000)]
+    try:
+        web = Deezer()
+        m = OnlineMusic(NetClient(str(tmp_path / "cache"), opener=web))
+        assert names(m.search("beatles abbey road", 30)) == ["The Beatles - Come Together", "The Beatles - Something"]
+        assert len(web.asked) == 2
+    finally:
+        ANSWERS.pop("beatles abbey road")
+
+
+def test_soundcloud_filter_is_generous_enough(monkeypatch):
+    # an uploader that is a label, names written as one word, and names without spaces between words
+    assert T.share_of_words("burial archangel", "Archangel", "Hyperdub") == 0.5
+    assert T.share_of_words("ac/dc thunderstruck", "Thunderstruck", "ACDC") == 1.0
+    assert T.share_of_words("夜に駆ける", "【ピアノ】夜に駆ける弾いてみた", "someone") == 1.0
+    assert T.share_of_words("one", "Someone", "x") == 0.0                 # short words must be whole words
+    from core import streamer
+    entries = [{"webpage_url": "https://soundcloud.com/hyperdub/archangel", "title": "Archangel", "uploader": "Hyperdub",
+                "duration": 240},
+               {"webpage_url": "https://soundcloud.com/a/podcast-9", "title": "Episode 9 - Something else", "uploader": "A",
+                "duration": 3000}]
+    monkeypatch.setattr(streamer, "_sc_search", lambda e, q, n: {"entries": entries})
+    assert [t.title for t in streamer.search_soundcloud("burial archangel", 10)] == ["Archangel"]
+
+
+def test_words_are_whole_in_every_alphabet():
+    assert T.words("तुम ही हो") == ["तुम", "ही", "हो"]                         # Hindi vowel signs stay in their word
+    assert T.words("สวัสดี ครับ") == ["สวัสดี", "ครับ"]
+    assert T.fold("تَمَلِّي مَعَاك") == T.fold("تملي معاك")                      # Arabic with and without vowel marks
+    assert T.fold("שָׁלוֹם") == T.fold("שלום")
+    assert T.has_words("तुम ही हो", "तुम ही हो (From \"Aashiqui 2\")", "Arijit Singh")
+    assert not T.has_words("तुम ही हो", "तुम से ही", "Mohit Chauhan")

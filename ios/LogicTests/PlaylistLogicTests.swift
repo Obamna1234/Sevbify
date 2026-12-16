@@ -145,4 +145,21 @@ final class PlaylistLogicTests: XCTestCase {
         XCTAssertFalse(PlaylistLogic.stillPicture(movingBytes: 1_500_000, seconds: 8.0))   // an ordinary music video
         XCTAssertTrue(PlaylistLogic.stillPicture(movingBytes: 1_500_000, seconds: 0.5))    // too short to be a loop
     }
+
+    func testFramesThatLookTheSameAreOnePicture() {
+        func picture(_ value: (Int) -> Int) -> [UInt8] {
+            var out: [UInt8] = []
+            for i in 0..<(32 * 18) { let v = UInt8(value(i)); out += [v, v, v, 0] }
+            return out
+        }
+        let cover = picture { $0 % 200 }
+        let again = picture { $0 % 200 + 1 }                           // the same picture after compression
+        let other = picture { ($0 * 7) % 255 }
+        XCTAssertEqual(PlaylistLogic.pictureDifference(cover, cover), 0.0, accuracy: 0.0001)
+        XCTAssertEqual(PlaylistLogic.pictureDifference(cover, again), 1.0, accuracy: 0.0001)
+        XCTAssertTrue(PlaylistLogic.samePictures([cover, again, cover]))
+        XCTAssertFalse(PlaylistLogic.samePictures([cover, again, other]))       // one frame differs: it moves
+        XCTAssertFalse(PlaylistLogic.samePictures([cover]))                     // one frame says nothing
+        XCTAssertFalse(PlaylistLogic.samePictures([cover, [UInt8](repeating: 0, count: 40)]))   // not the same size
+    }
 }

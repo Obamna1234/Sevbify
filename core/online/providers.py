@@ -356,8 +356,10 @@ class OnlineMusic:
 
             def fits(found):
                 return any(translit.has_words(query, t.title, t.artist) for t, _r in found)
-            if not fits(base) and not fits(others):
-                for spelling in translit.variants(query, mixed=True):       # only some of the words in Cyrillic
+            # Only when the search as typed found nothing at all (not for every album name or typo, which would
+            # cost up to six more requests each): some of the words in Cyrillic, the others as typed.
+            if not base and not fits(others):
+                for spelling in translit.variants(query, mixed=True):
                     got = self.deezer.search_ranked(spelling, limit)
                     if fits(got):
                         others += got

@@ -7224,16 +7224,53 @@ class MainWindow(ShowsMixin, QMainWindow):
         canvas = (find_canvas(song, self.storage.data_dir)
                   if song is not None and self.user_data.canvas_enabled
                   else None)
-        if canvas is None and song is not None and self.user_data.canvas_enabled:
+        if song is not None and self.user_data.canvas_enabled:
             from core import canvas_loops
-            canvas = canvas_loops.cached(self.storage.data_dir, song.artist, song.title) or None
-            if canvas is None:
-                self._fetch_canvas(song)
+            clip = canvas_loops.cached(self.storage.data_dir, song.artist, song.title) or None
+            if clip and not canvas_loops.looked_at(self.storage.data_dir, song.artist, song.title):
+                # A loop made before still pictures were recognised (beta.53 showed a cover standing still as the
+                # Canvas): it is looked at once, in the background, before it is shown again. The copy next to a
+                # downloaded song is the same clip, so it waits too; a Canvas video of your own always shows.
+                if canvas is None or canvas_loops.same_clip(canvas, clip):
+                    canvas = None
+                self._look_at_canvas(song)
+            elif canvas is None:
+                canvas = clip
+                if canvas is None:
+                    self._fetch_canvas(song)
         self._canvas_now = canvas
         self.now_playing_panel.set_song(song, self.pq.source_name, canvas_path=canvas, playing=True)
         self._refresh_artist_card()
         if self.expanded_view.isVisible():
             self._fill_expanded_view()
+
+    def _look_at_canvas(self, song):
+        """A kept loop that hasn't been checked for being a still picture: checked now (needs no internet), then
+        shown, or removed so the cover stays."""
+        from core import canvas_loops
+        looking = getattr(self, "_canvas_looking", None)
+        if looking is None:
+            looking = self._canvas_looking = set()
+        k = canvas_loops.key(song.artist, song.title)
+        if k in looking:
+            return
+        looking.add(k)
+        path = "" if getattr(song, "is_remote", False) else (getattr(song, "file_path", "") or "")
+
+        def work():
+            return canvas_loops.checked(self.storage.data_dir, song.artist, song.title, path)
+
+        def done(clip):
+            looking.discard(k)
+            if self.current_song is not song or not self.user_data.canvas_enabled:
+                return
+            show = find_canvas(song, self.storage.data_dir) or clip or None
+            if show and getattr(self, "_canvas_now", None) is None:
+                self._canvas_now = show
+                self.now_playing_panel.set_canvas(show, playing=self.is_playing)
+                if self.expanded_view.isVisible():
+                    self._fill_expanded_view()
+        run_async(self, work, on_done=done, on_error=lambda _e: looking.discard(k))
 
     def _fetch_canvas(self, song):
         """Canvas from the song's official music video (core/canvas_loops.py), cut in the background."""

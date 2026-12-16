@@ -52,6 +52,9 @@ SPELLINGS = [
     ("Chris Zabriskie Divider", ["Chris Zabriskie Divider"]),
 ]
 TOP = 8                                 # "found" means within the first eight results, what fits on a phone screen
+# Not a spelling problem: on 16 Dec 2026 the catalogue itself did not list the original under its native name
+# (other versions come first). Reported, but not as a warning, so a warning always means something changed.
+KNOWN_GAPS = {"강남스타일", "告白氣球"}
 
 
 def _found(tracks, wanted):
@@ -80,12 +83,16 @@ def _spellings():
     print(f"Spellings: {len(found)} of {len(SPELLINGS)} found; places {places}")
     for line in missing:
         print(f"Spellings NOT FOUND: {line}")
-    if missing:
-        print(f"::warning title=Other spellings: {len(missing)} of {len(SPELLINGS)} searches did not find their song::"
-              + " | ".join(missing)[:900])
+    known = [m for m in missing if any(m.startswith(repr(g)) for g in KNOWN_GAPS)]
+    new = [m for m in missing if m not in known]
+    summary = (f"{len(found)} of {len(SPELLINGS)} searches in 12 languages found their song in the first {TOP} "
+               f"results ({sum(1 for p in places if p == 1)} in first place)"
+               + (f"; {len(known)} known gaps in the catalogue: " + " | ".join(known) if known else ""))
+    if new:
+        print(f"::warning title=Other spellings: {len(new)} searches no longer find their song::"
+              + (" | ".join(new) + " || " + summary)[:900])
     else:
-        print(f"::notice title=Other spellings OK::{len(found)} searches in 12 languages each found their song "
-              f"in the first {TOP} results (first place: {sum(1 for p in places if p == 1)})")
+        print(f"::notice title=Other spellings OK::{summary[:900]}")
     return found
 
 

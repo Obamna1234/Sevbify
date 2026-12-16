@@ -93,5 +93,27 @@ object PlaylistLogic {
     fun stillPicture(movingBytes: Long, seconds: Double): Boolean =
         seconds < 1.0 || movingBytes / seconds < 15_000.0
 
+    /** How different two small pictures are: the average difference of their red, green and blue (0..255).
+     *  Pixels are ARGB numbers, as Android gives them. Different sizes: as different as can be. */
+    fun pictureDifference(a: IntArray, b: IntArray): Double {
+        if (a.isEmpty() || a.size != b.size) return 255.0
+        var sum = 0L
+        for (i in a.indices) {
+            val x = a[i]
+            val y = b[i]
+            sum += kotlin.math.abs(((x shr 16) and 255) - ((y shr 16) and 255)) +
+                kotlin.math.abs(((x shr 8) and 255) - ((y shr 8) and 255)) + kotlin.math.abs((x and 255) - (y and 255))
+        }
+        return sum / (a.size * 3.0)
+    }
+
+    /** Frames taken across a clip all show the same picture (within what video compression changes: 3 of 255).
+     *  Fewer than two frames: can't say they are the same. */
+    fun samePictures(shots: List<IntArray>): Boolean {
+        if (shots.size < 2) return false
+        for (i in shots.indices) for (j in i + 1 until shots.size) if (pictureDifference(shots[i], shots[j]) >= 3.0) return false
+        return true
+    }
+
     fun count(n: Int, one: String): String = "$n $one${if (n == 1) "" else "s"}"
 }

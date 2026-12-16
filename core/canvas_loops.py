@@ -210,26 +210,61 @@ def _mark_looked_at(data_dir, k):
         pass
 
 
+def looked_at(data_dir, artist, title):
+    """Has this song's kept clip been checked for being a still picture? (Clips made from beta.54 on always have.)"""
+    return _looked_at(data_dir, key(artist, title))
+
+
+def same_clip(a, b):
+    """True when two files are the same clip (a downloaded song's copy next to it, and the one in the cache)."""
+    try:
+        if os.path.getsize(a) != os.path.getsize(b):
+            return False
+        with open(a, "rb") as fa, open(b, "rb") as fb:
+            return fa.read(65536) == fb.read(65536)
+    except OSError:
+        return False
+
+
+def checked(data_dir, artist, title, song_path="", still=is_still):
+    """The kept clip for a song once it has been looked at (call from a background thread: the first look runs
+    ffmpeg). A clip made before stills were recognised that is one is removed, with the copy Sevbify put next to
+    the downloaded song (`song_path`) when that is the very same clip, and "" is returned: the cover shows instead.
+    A Canvas video of your own (core/canvas.py) is never looked at or touched here."""
+    have = cached(data_dir, artist, title)
+    if not have:
+        return ""
+    k = key(artist, title)
+    if _looked_at(data_dir, k):
+        return have
+    if still(have):
+        if song_path:
+            copy = os.path.join(os.path.dirname(song_path), "canvas",
+                                os.path.splitext(os.path.basename(song_path))[0] + ".mp4")
+            if os.path.isfile(copy) and same_clip(copy, have):
+                try:
+                    os.remove(copy)
+                except OSError:
+                    pass
+        try:
+            os.remove(have)
+        except OSError:
+            pass
+        with _lock:
+            _misses[k] = time.time()
+        _note(f'Canvas: removed the loop for "{title}" (its music video is a still picture)')
+        return ""
+    _mark_looked_at(data_dir, k)
+    return have
+
+
 def get(data_dir, artist, title, search, duration_s=0, limit_mb=DEFAULT_LIMIT_MB, cut=cut_clip, still=is_still):
     """The Canvas clip for this song: cached, or found and cut now (call from a background thread). "" if none."""
     if not artist or not title or artist == "Unknown Artist":
         return ""
-    have = cached(data_dir, artist, title)
     k = key(artist, title)
-    if have and not _looked_at(data_dir, k):
-        # A clip made before stills were recognised: looked at once. A still goes, and the cover shows instead.
-        if still(have):
-            try:
-                os.remove(have)
-            except OSError:
-                pass
-            with _lock:
-                _misses[k] = time.time()
-            _note(f'Canvas: removed the loop for "{title}" (its music video is a still picture)')
-            return ""
-        _mark_looked_at(data_dir, k)
-    if have:
-        return have
+    if cached(data_dir, artist, title):
+        return checked(data_dir, artist, title, still=still)     # "" when it turned out to be a still picture
     with _lock:
         if time.time() - _misses.get(k, 0) < 86400:
             return ""

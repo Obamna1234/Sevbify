@@ -144,4 +144,17 @@ class PlaylistLogicTest {
         assertFalse(PlaylistLogic.stillPicture(1_500_000, 8.0))        // an ordinary music video
         assertTrue(PlaylistLogic.stillPicture(1_500_000, 0.5))         // too short to be a loop
     }
+
+    @Test fun frames_that_look_the_same_are_one_picture() {
+        fun grey(v: Int) = (255 shl 24) or (v shl 16) or (v shl 8) or v
+        val cover = IntArray(32 * 18) { grey(it % 200) }
+        val again = IntArray(32 * 18) { grey(it % 200 + 1) }           // the same picture after compression
+        val other = IntArray(32 * 18) { grey((it * 7) % 255) }
+        assertEquals(0.0, PlaylistLogic.pictureDifference(cover, cover), 0.0001)
+        assertEquals(1.0, PlaylistLogic.pictureDifference(cover, again), 0.0001)
+        assertTrue(PlaylistLogic.samePictures(listOf(cover, again, cover)))
+        assertFalse(PlaylistLogic.samePictures(listOf(cover, again, other)))   // one frame differs: it moves
+        assertFalse(PlaylistLogic.samePictures(listOf(cover)))                 // one frame says nothing
+        assertFalse(PlaylistLogic.samePictures(listOf(cover, IntArray(10))))   // not the same size
+    }
 }

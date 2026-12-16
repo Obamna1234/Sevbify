@@ -99,5 +99,28 @@ enum PlaylistLogic {
         seconds < 1.0 || Double(movingBytes) / seconds < 15_000.0
     }
 
+    /// How different two small pictures are: the average difference of their red, green and blue (0...255).
+    /// Pixels are four bytes each (red, green, blue, unused). Different sizes: as different as can be.
+    static func pictureDifference(_ a: [UInt8], _ b: [UInt8]) -> Double {
+        guard !a.isEmpty, a.count == b.count, a.count % 4 == 0 else { return 255 }
+        var sum = 0
+        var i = 0
+        while i < a.count {
+            sum += abs(Int(a[i]) - Int(b[i])) + abs(Int(a[i + 1]) - Int(b[i + 1])) + abs(Int(a[i + 2]) - Int(b[i + 2]))
+            i += 4
+        }
+        return Double(sum) / Double(a.count / 4 * 3)
+    }
+
+    /// Frames taken across a clip all show the same picture (within what video compression changes: 3 of 255).
+    /// Fewer than two frames: can't say they are the same.
+    static func samePictures(_ shots: [[UInt8]]) -> Bool {
+        guard shots.count >= 2 else { return false }
+        for i in 0..<shots.count {
+            for j in (i + 1)..<shots.count where pictureDifference(shots[i], shots[j]) >= 3.0 { return false }
+        }
+        return true
+    }
+
     static func count(_ n: Int, _ one: String) -> String { "\(n) \(one)\(n == 1 ? "" : "s")" }
 }

@@ -180,10 +180,39 @@ object CanvasLoop {
                 if (!ex.advance()) break
             }
             if (between == 0 || first < 0) return false          // every frame a whole picture: can't tell this way
-            return PlaylistLogic.stillPicture(moving, (last - first) / 1_000_000.0)
+            if (!PlaylistLogic.stillPicture(moving, (last - first) / 1_000_000.0)) return false
+            // Little between the pictures can also be a dark or very calm video. Three frames from across the clip
+            // settle it: a still only when they look the same. (Frames can't be read: the rule above decides.)
+            return framesSame(f) ?: true
         } catch (e: Exception) {
             return false
         } finally { ex.release() }
+    }
+
+    /** Do three frames from across the clip show the same picture? null when they can't be read. */
+    private fun framesSame(f: File): Boolean? {
+        val r = android.media.MediaMetadataRetriever()
+        try {
+            r.setDataSource(f.path)
+            val ms = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: return null
+            if (ms < 2000) return null
+            val shots = ArrayList<IntArray>()
+            for (part in listOf(0.1, 0.5, 0.9)) {
+                val frame = r.getFrameAtTime((ms * part * 1000).toLong(), android.media.MediaMetadataRetriever.OPTION_CLOSEST)
+                    ?: return null
+                val small = android.graphics.Bitmap.createScaledBitmap(frame, 32, 18, true)
+                val px = IntArray(32 * 18)
+                small.getPixels(px, 0, 32, 0, 0, 32, 18)
+                if (small !== frame) small.recycle()
+                frame.recycle()
+                shots.add(px)
+            }
+            return PlaylistLogic.samePictures(shots)
+        } catch (e: Exception) {
+            return null
+        } finally {
+            try { r.release() } catch (_: Exception) {}
+        }
     }
 
     /** Once after updating: clips kept from before the check above that are really still pictures are removed. */

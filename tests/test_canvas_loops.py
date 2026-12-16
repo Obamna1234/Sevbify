@@ -223,3 +223,78 @@ def test_a_new_clip_is_not_looked_at_twice(tmp_path, monkeypatch):
         clip = C.get(str(tmp_path), "Kevin MacLeod", "Monkeys Spinning Monkeys", lambda q, n: RESULTS, cut=cut, still=still)
         assert clip and os.path.isfile(clip)
 
+
+def test_the_copy_next_to_a_downloaded_song_goes_with_a_still_but_your_own_video_never_does(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "_misses", {})
+    data, music = tmp_path / "data", tmp_path / "music"
+    os.makedirs(C.cache_dir(str(data)))
+    (music / "canvas").mkdir(parents=True)
+    clip = os.path.join(C.cache_dir(str(data)), C.key("Quakers", "The Turk") + ".mp4")
+    with open(clip, "wb") as fh:
+        fh.write(b"still" * 60_000)
+    song = music / "Quakers - The Turk.mp3"
+    song.write_bytes(b"x")
+    kept = C.keep_with_download(clip, str(song))                      # the same clip, kept for offline
+    assert C.same_clip(kept, clip) and not C.looked_at(str(data), "Quakers", "The Turk")
+    assert C.checked(str(data), "Quakers", "The Turk", str(song), still=lambda p: True) == ""
+    assert not os.path.exists(clip) and not os.path.exists(kept)
+
+    # a Canvas video you put there yourself is a different file: it stays, whatever it shows
+    with open(clip, "wb") as fh:
+        fh.write(b"still" * 60_000)
+    own = music / "canvas" / "Quakers - The Turk.mp4"
+    own.write_bytes(b"my own video" * 1000)
+    assert not C.same_clip(str(own), clip)
+    assert C.checked(str(data), "Quakers", "The Turk", str(song), still=lambda p: True) == ""
+    assert own.exists() and not os.path.exists(clip)
+
+
+def test_a_moving_clip_is_looked_at_once_and_kept(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "_misses", {})
+    data = str(tmp_path)
+    os.makedirs(C.cache_dir(data))
+    clip = os.path.join(C.cache_dir(data), C.key("A", "B") + ".mp4")
+    with open(clip, "wb") as fh:
+        fh.write(b"x" * 300_000)
+    looks = []
+    assert C.checked(data, "A", "B", still=lambda p: looks.append(p) or False) == clip
+    assert C.looked_at(data, "A", "B")
+    assert C.checked(data, "A", "B", still=lambda p: looks.append(p) or False) == clip and len(looks) == 1
+    assert C.checked(data, "No", "Clip", still=lambda p: True) == ""
+
+
+def test_the_computer_looks_at_an_old_loop_before_showing_it(window, qapp, tmp_path, monkeypatch):
+    """Found by review before beta.54: the app showed a cached loop straight away and only asked canvas_loops.get()
+    when there was none, so a still cut by beta.53 would have kept showing."""
+    from conftest import wait_until
+    monkeypatch.setattr(C, "_misses", {})
+    song = window.songs[0]
+    song.artist, song.title = "Quakers", "The Turk"
+    window.user_data.canvas_enabled = True
+    folder = C.cache_dir(window.storage.data_dir)
+    os.makedirs(folder, exist_ok=True)
+    clip = os.path.join(folder, C.key(song.artist, song.title) + ".mp4")
+    with open(clip, "wb") as fh:
+        fh.write(b"x" * 300_000)
+    monkeypatch.setattr(C, "is_still", lambda path, *a, **k: True)
+    monkeypatch.setattr(C.checked, "__defaults__", ("", C.is_still))
+    shown = []
+    monkeypatch.setattr(window.now_playing_panel, "set_canvas", lambda path, **k: shown.append(path))
+    window.current_song = song
+    window._update_now_playing(song)
+    assert window._canvas_now is None                                  # not shown before it has been looked at
+    assert wait_until(qapp, lambda: not os.path.exists(clip))          # a still: removed, the cover stays
+    assert wait_until(qapp, lambda: not window._canvas_looking)        # the look has reported back
+    assert shown == [] and window._canvas_now is None
+
+    # a loop that moves is shown once it has been looked at, and straight away the next time
+    with open(clip, "wb") as fh:
+        fh.write(b"y" * 300_000)
+    monkeypatch.setattr(C, "_misses", {})
+    monkeypatch.setattr(C.checked, "__defaults__", ("", lambda path: False))
+    window._update_now_playing(song)
+    assert window._canvas_now is None
+    assert wait_until(qapp, lambda: shown == [clip]) and window._canvas_now == clip
+    window._update_now_playing(song)
+    assert window._canvas_now == clip
+
