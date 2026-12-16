@@ -52,6 +52,9 @@ def test_typing_fast_only_searches_once(window, qapp, tmp_path):
         window.search_input.setText(text)
     assert wait_until(qapp, lambda: window.web_table.rowCount() > 0)
     searches = [u for u in web.calls if "deezer.com/search?" in u]
-    assert len(searches) == 1 and "q=narc" in searches[0]
+    # one search, for what was typed last: as typed, and once more spelled in Cyrillic (core/online/translit.py)
+    import urllib.parse
+    asked = [urllib.parse.parse_qs(urllib.parse.urlsplit(u).query)["q"][0] for u in searches]
+    assert asked == ["narc", "нарк"]
     # Artists and podcasts are looked up once too, for the final text only
-    assert all("narc" in u for u in web.calls if "search" in u)
+    assert all("narc" in u or urllib.parse.quote("нарк") in u for u in web.calls if "search" in u)

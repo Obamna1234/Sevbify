@@ -350,8 +350,17 @@ jobs:
       - name: Phone logic tests (Android)
         run: |
           set +e
-          gradle -p android testReleaseUnitTest --stacktrace --no-daemon > unit.log 2>&1
-          code=$?
+          # Only a download that was refused or cut off is tried again (Maven Central answered "429 Too Many
+          # Requests" to a runner on 14 Dec and the job failed before any test ran). A failing test is never re-run.
+          for try in 1 2 3; do
+            gradle -p android testReleaseUnitTest --stacktrace --no-daemon > unit.log 2>&1
+            code=$?
+            if [ $code -eq 0 ] || ! grep -qE "Could not (resolve|GET|HEAD|download)|Too Many Requests|Read timed out|Connection reset" unit.log; then
+              break
+            fi
+            echo "::warning title=Android logic tests::A download was refused or cut off (try $try of 3)."
+            [ $try -lt 3 ] && sleep $((try * 45))
+          done
           python3 - <<'PY'
           import glob, re
           ran = failed = 0

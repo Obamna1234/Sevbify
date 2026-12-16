@@ -98,6 +98,45 @@ def _ffmpeg():
         return shutil.which("ffmpeg") or ""
 
 
+def is_still(path, ffmpeg=None, run=subprocess.run):
+    """True when a clip's picture doesn't move for (nearly) all of it: a music video that is only the cover standing
+    on screen. Such a clip can be far bigger than STILL_BYTES when the picture is detailed (beta.53 showed the cover
+    of "The Turk" by Quakers as its Canvas), so the frames themselves are compared, with ffmpeg's own
+    frozen-picture detector. Can't tell (no ffmpeg, an old one without the detector): False, the clip is kept."""
+    ffmpeg = ffmpeg or _ffmpeg()
+    if not ffmpeg or not os.path.isfile(path):
+        return False
+    try:
+        done = run([ffmpeg, "-hide_banner", "-nostats", "-i", path, "-vf", "freezedetect=n=0.003:d=1", "-an",
+                    "-f", "null", "-"], capture_output=True, timeout=60,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except Exception:
+        return False
+    text = (done.stderr or b"").decode("utf-8", "replace").replace("\r", "\n")
+    if getattr(done, "returncode", 1) != 0:
+        return False
+    return frozen_share(text) >= 0.8
+
+
+def frozen_share(text):
+    """How much of a clip stood still (0..1), from ffmpeg's freezedetect lines. A picture still frozen when the clip
+    ends has a start and no end: it counts to the end of the clip."""
+    m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", text)
+    length = (int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))) if m else float(CLIP_SECONDS)
+    if length <= 0:
+        return 0.0
+    frozen, open_at = 0.0, None
+    for kind, value in re.findall(r"freeze_(start|end):\s*(-?\d+(?:\.\d+)?)", text):
+        if kind == "start":
+            open_at = float(value)
+        elif open_at is not None:
+            frozen += max(0.0, float(value) - open_at)
+            open_at = None
+    if open_at is not None:
+        frozen += max(0.0, length - open_at)
+    return min(1.0, frozen / length)
+
+
 def cut_clip(url, out_path, duration_s=0, ytdlp=None, ffmpeg=None):
     """Fetch about CLIP_SECONDS from a third of the way in (past intros and logos), silent, at most 720p, and
     re-encode it small. Raises on failure."""
@@ -128,6 +167,8 @@ def cut_clip(url, out_path, duration_s=0, ytdlp=None, ffmpeg=None):
         # A still picture (a visualiser, the cover art on screen) re-encodes to almost nothing: that isn't a Canvas.
         if os.path.getsize(part) < STILL_BYTES:
             raise RuntimeError("the clip came out empty")
+        if is_still(part, ffmpeg):
+            raise RuntimeError("the music video is a still picture")
         os.replace(part, out_path)
         return out_path
     finally:
@@ -147,14 +188,48 @@ def _note(text):
         pass
 
 
-def get(data_dir, artist, title, search, duration_s=0, limit_mb=DEFAULT_LIMIT_MB, cut=cut_clip):
+def _looked_file(data_dir):
+    return os.path.join(cache_dir(data_dir), "looked-at.txt")
+
+
+def _looked_at(data_dir, k):
+    """Clips already checked for being a still picture (one key per line)."""
+    try:
+        with open(_looked_file(data_dir), "r", encoding="utf-8") as f:
+            return k in f.read().split()
+    except OSError:
+        return False
+
+
+def _mark_looked_at(data_dir, k):
+    try:
+        os.makedirs(cache_dir(data_dir), exist_ok=True)
+        with _lock, open(_looked_file(data_dir), "a", encoding="utf-8") as f:
+            f.write(k + "\n")
+    except OSError:
+        pass
+
+
+def get(data_dir, artist, title, search, duration_s=0, limit_mb=DEFAULT_LIMIT_MB, cut=cut_clip, still=is_still):
     """The Canvas clip for this song: cached, or found and cut now (call from a background thread). "" if none."""
     if not artist or not title or artist == "Unknown Artist":
         return ""
     have = cached(data_dir, artist, title)
+    k = key(artist, title)
+    if have and not _looked_at(data_dir, k):
+        # A clip made before stills were recognised: looked at once. A still goes, and the cover shows instead.
+        if still(have):
+            try:
+                os.remove(have)
+            except OSError:
+                pass
+            with _lock:
+                _misses[k] = time.time()
+            _note(f'Canvas: removed the loop for "{title}" (its music video is a still picture)')
+            return ""
+        _mark_looked_at(data_dir, k)
     if have:
         return have
-    k = key(artist, title)
     with _lock:
         if time.time() - _misses.get(k, 0) < 86400:
             return ""
@@ -180,6 +255,7 @@ def get(data_dir, artist, title, search, duration_s=0, limit_mb=DEFAULT_LIMIT_MB
             _misses[k] = time.time()
         _note(f'Canvas: couldn\'t cut the loop for "{title}" ({str(exc)[:160]})')
         return ""
+    _mark_looked_at(data_dir, k)                # cut_clip has just looked at it
     _note(f'Canvas: made a loop for "{title}" from its music video')
     trim(data_dir, limit_mb)
     return out if os.path.isfile(out) else ""

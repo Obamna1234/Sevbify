@@ -134,4 +134,15 @@ final class PlaylistLogicTests: XCTestCase {
         XCTAssertEqual(PlaylistLogic.count(0, "song"), "0 songs")
         XCTAssertEqual(PlaylistLogic.count(1, "album"), "1 album")
     }
+
+    func testAStillPictureIsNotACanvas() {
+        // beta.53 showed a cover standing still as the Canvas of "The Turk" by Quakers.
+        XCTAssertTrue(PlaylistLogic.stillPicture(movingBytes: 0, seconds: 8.0))
+        XCTAssertTrue(PlaylistLogic.stillPicture(movingBytes: 40_000, seconds: 8.0))       // a still: a few KB a second between pictures
+        XCTAssertTrue(PlaylistLogic.stillPicture(movingBytes: 119_000, seconds: 8.0))
+        XCTAssertFalse(PlaylistLogic.stillPicture(movingBytes: 121_000, seconds: 8.0))
+        XCTAssertFalse(PlaylistLogic.stillPicture(movingBytes: 400_000, seconds: 8.0))     // a calm video at low quality
+        XCTAssertFalse(PlaylistLogic.stillPicture(movingBytes: 1_500_000, seconds: 8.0))   // an ordinary music video
+        XCTAssertTrue(PlaylistLogic.stillPicture(movingBytes: 1_500_000, seconds: 0.5))    // too short to be a loop
+    }
 }

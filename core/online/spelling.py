@@ -19,7 +19,10 @@ def _norm(text):
 
 
 def _words(text):
-    return set(_norm(text).split())
+    """Words in one plain spelling, so «Ласточка» counts as the "Lastochka" you typed (core/online/translit.py):
+    a song found in its own alphabet is not a typo to correct."""
+    from core.online import translit
+    return set(translit.words(text))
 
 
 def _chars(text):

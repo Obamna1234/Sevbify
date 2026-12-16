@@ -148,8 +148,12 @@ class Deezer:
                 for a in data.get("data", []) if a.get("name")]
 
     def search(self, query, limit=25):
+        return [t for t, _rank in self.search_ranked(query, limit)]
+
+    def search_ranked(self, query, limit=25):
+        """Songs for a search with how well known each is (Deezer's "rank"): [(track, rank)]."""
         data = self._get("/search", {"q": query, "limit": limit}, ttl=6 * 3600)
-        return [self.track_from(d) for d in data.get("data", []) if d.get("readable", True)]
+        return [(self.track_from(d), int(d.get("rank") or 0)) for d in data.get("data", []) if d.get("readable", True)]
 
     def fresh_preview(self, artist, title, deezer_id=""):
         """A preview link that still works. Deezer's preview links stop working after a while (they carry an
@@ -339,7 +343,28 @@ class OnlineMusic:
         self.lastfm = LastFm(self.net, key)
 
     def search(self, query, limit=25):
-        return self.deezer.search(query, limit)
+        """Songs for a search. A song typed in Latin letters whose real name is Cyrillic is found too
+        (core/online/translit.py): the same catalogue is asked again with the search spelled in Cyrillic, and the
+        results that really have the words you typed come first, the best known first."""
+        from core.online import translit
+        base = self.deezer.search_ranked(query, limit)
+        try:
+            whole = translit.variants(query)
+            if not whole:
+                return [t for t, _r in base]
+            others = list(self.deezer.search_ranked(whole[0], limit))
+
+            def fits(found):
+                return any(translit.has_words(query, t.title, t.artist) for t, _r in found)
+            if not fits(base) and not fits(others):
+                for spelling in translit.variants(query, mixed=True):       # only some of the words in Cyrillic
+                    got = self.deezer.search_ranked(spelling, limit)
+                    if fits(got):
+                        others += got
+                        break
+            return translit.merge(query, base, others, limit)
+        except Exception:                # the extra searches are a bonus: the search as typed still answers
+            return [t for t, _r in base]
 
     def artist_card(self, name):
         """Everything for the 'About the artist' card. Missing parts are just left out."""

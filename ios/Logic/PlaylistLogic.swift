@@ -92,5 +92,12 @@ enum PlaylistLogic {
     }
 
     /// "1 playlist", "2 playlists", "1 song", "0 songs".
+    /// Canvas: a clip is a still picture, not a video, when what changes between its whole pictures is next to
+    /// nothing: under 15 KB a second (120 kbit/s). A real music video has many times that, even a calm one at low
+    /// quality; a still (the cover standing on screen) has a few KB a second at most. Too short to tell: still.
+    static func stillPicture(movingBytes: Int, seconds: Double) -> Bool {
+        seconds < 1.0 || Double(movingBytes) / seconds < 15_000.0
+    }
+
     static func count(_ n: Int, _ one: String) -> String { "\(n) \(one)\(n == 1 ? "" : "s")" }
 }

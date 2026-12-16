@@ -1,95 +1,130 @@
-"""Temporary: what the music sites answer for a song typed in another spelling (printed in the build log)."""
-import json
-import sys
-import urllib.parse
-import urllib.request
+# Run by tools/online_check.py (the build's live check; reports only, never fails the build).
+# Songs in many alphabets, typed the way people type them: is each one found, and is there something to play?
+#
+# Only names are looked up: the real catalogue is searched the way the app searches it, and YouTube's search
+# results are matched the way the app matches them. Nothing is played, streamed or downloaded.
+import time as _time
 
-UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Sevbify-check"}
+from core.online import translit as _T
+
+om = globals().get("om")            # set by online_check.py, which runs this file
+
+# (what is typed, words a result near the top must have in its artist + title, in any spelling; several = any of)
+SPELLINGS = [
+    # Russian, typed in Latin letters: the catalogue only has the Cyrillic names (the search does the rest)
+    ("Lastochka", ["Ленинград Ласточка"]),
+    ("Lastochka Leningrad", ["Ленинград Ласточка"]),
+    ("Ласточка Ленинград", ["Ленинград Ласточка"]),
+    ("ласточка", ["Ленинград Ласточка"]),
+    ("Soldatik NITI DILA", ["NITI DILA Солдатик"]),
+    ("Солдатик", ["NITI DILA Солдатик"]),
+    ("Gruppa krovi Kino", ["Кино Группа крови"]),
+    ("Gruppa krovi", ["Кино Группа крови"]),
+    ("Zvezda po imeni Solntse", ["Кино Звезда по имени Солнце"]),
+    ("Kukushka Gagarina", ["Гагарина Кукушка"]),
+    ("Ya soshla s uma", ["t.A.T.u. Я сошла с ума", "tatu ya soshla s uma"]),
+    ("Kino Peremen", ["Кино Перемен", "Кино Хочу перемен"]),
+    ("Molchat Doma Sudno", ["Molchat Doma Судно"]),
+    # Ukrainian
+    ("Stefania Kalush", ["KALUSH Stefania"]),
+    ("Okean Elzy Obijmy", ["Океан Ельзи Обійми", "Okean Elzy Obijmy"]),
+    # Japanese, Korean, Chinese: native and the usual Latin spelling
+    ("夜に駆ける", ["YOASOBI 夜に駆ける"]),
+    ("Yoru ni Kakeru YOASOBI", ["YOASOBI 夜に駆ける", "YOASOBI Yoru ni Kakeru"]),
+    ("Lemon Kenshi Yonezu", ["Kenshi Yonezu Lemon", "米津玄師 Lemon"]),
+    ("강남스타일", ["PSY 강남스타일", "PSY Gangnam Style"]),
+    ("Gangnam Style", ["PSY Gangnam Style", "PSY 강남스타일"]),
+    ("告白氣球", ["周杰倫 告白氣球", "Jay Chou 告白氣球"]),
+    # Arabic, Hebrew, Hindi, Thai, Greek, Turkish
+    ("تملي معاك", ["Amr Diab Tamally Maak", "عمرو دياب تملي معاك"]),
+    ("Tamally Maak Amr Diab", ["Amr Diab Tamally Maak"]),
+    ("Tum Hi Ho", ["Arijit Singh Tum Hi Ho"]),
+    ("तुम ही हो", ["Arijit Singh Tum Hi Ho", "तुम ही हो"]),
+    ("S'agapo Sakis Rouvas", ["Sakis Rouvas S' Agapo"]),
+    ("Şımarık Tarkan", ["Tarkan Şımarık"]),
+    ("Simarik Tarkan", ["Tarkan Şımarık"]),
+    # accents and other Latin alphabets
+    ("Derniere danse Indila", ["Indila Dernière danse"]),
+    ("Dernière danse", ["Indila Dernière danse"]),
+    ("Despacito", ["Luis Fonsi Despacito"]),
+    ("99 Luftballons", ["Nena 99 Luftballons"]),
+    ("Bella ciao", ["Bella ciao"]),
+    ("Chris Zabriskie Divider", ["Chris Zabriskie Divider"]),
+]
+TOP = 8                                 # "found" means within the first eight results, what fits on a phone screen
 
 
-def get(url, params):
-    full = url + "?" + urllib.parse.urlencode(params)
-    with urllib.request.urlopen(urllib.request.Request(full, headers=UA), timeout=20) as r:
-        return json.loads(r.read().decode("utf-8"))
+def _found(tracks, wanted):
+    for i, t in enumerate(tracks[:TOP]):
+        if any(_T.has_words(w, t.title, t.artist) for w in wanted):
+            return i, t
+    return -1, None
 
 
-def deezer(q, path="/search", **more):
+def _spellings():
+    missing, found, places = [], [], []
+    for typed, wanted in SPELLINGS:
+        try:
+            tracks = om.search(typed, 30)
+        except Exception as e:                       # the site refusing this machine is not a spelling problem
+            missing.append(f"{typed!r}: {type(e).__name__}: {str(e)[:80]}")
+            continue
+        at, track = _found(tracks, wanted)
+        if track is None:
+            first = f"{tracks[0].artist} - {tracks[0].title}" if tracks else "nothing"
+            missing.append(f"{typed!r} (first result: {first})")
+        else:
+            found.append((typed, track))
+            places.append(at + 1)
+        _time.sleep(0.25)                            # well under Deezer's limit
+    print(f"Spellings: {len(found)} of {len(SPELLINGS)} found; places {places}")
+    for line in missing:
+        print(f"Spellings NOT FOUND: {line}")
+    if missing:
+        print(f"::warning title=Other spellings: {len(missing)} of {len(SPELLINGS)} searches did not find their song::"
+              + " | ".join(missing)[:900])
+    else:
+        print(f"::notice title=Other spellings OK::{len(found)} searches in 12 languages each found their song "
+              f"in the first {TOP} results (first place: {sum(1 for p in places if p == 1)})")
+    return found
+
+
+def _playable(found):
+    """For the songs found: does the app's own matching find something to play on YouTube? (Search results only.)"""
+    from core import downloader, streamer
     try:
-        d = get("https://api.deezer.com" + path, dict({"q": q, "limit": 8}, **more))
-        rows = [f"{(x.get('artist') or {}).get('name', x.get('name', ''))} - {x.get('title', '')} [{x.get('rank', x.get('nb_fan', ''))}]"
-                for x in d.get("data", [])]
-        print(f"PROBE deezer{path} {more or ''} {q!r}: total={d.get('total')} err={d.get('error')} :: " + " | ".join(rows))
-    except Exception as e:
-        print(f"PROBE deezer{path} {q!r}: FAILED {type(e).__name__}: {e}")
+        e = downloader.engine()
+        if e.yt_dlp is None:
+            print("::warning title=Other spellings: playable check skipped::yt-dlp isn't installed here")
+            return
+    except Exception as exc:
+        print(f"::warning title=Other spellings: playable check skipped::{type(exc).__name__}: {str(exc)[:200]}")
+        return
+    seen, ok, bad = set(), 0, []
+    for typed, t in found:
+        key = (t.artist, t.title)
+        if key in seen:
+            continue
+        seen.add(key)
+        if len(seen) > 16:                           # enough to cover every alphabet above without a long build
+            break
+        try:
+            page = streamer._pick_youtube(e, downloader.song_line(t.artist, t.title), int(t.duration_ms / 1000))
+        except Exception as exc:
+            bad.append(f"{t.artist} - {t.title}: {type(exc).__name__}: {str(exc)[:80]}")
+            continue
+        if page:
+            ok += 1
+        else:
+            bad.append(f"{t.artist} - {t.title}: no video matched")
+    for line in bad:
+        print(f"Playable NOT FOUND: {line}")
+    total = ok + len(bad)
+    if bad:
+        print(f"::warning title=Other spellings: {len(bad)} of {total} songs had nothing to play (cloud servers are "
+              f"often refused by YouTube)::" + " | ".join(bad)[:900])
+    else:
+        print(f"::notice title=Other spellings: playable OK::a video was matched for all {total} songs")
 
 
-def itunes(q, country):
-    try:
-        d = get("https://itunes.apple.com/search", {"term": q, "entity": "song", "limit": 6, "country": country})
-        rows = [f"{x.get('artistName')} - {x.get('trackName')}" for x in d.get("results", [])]
-        print(f"PROBE itunes {country} {q!r}: {d.get('resultCount')} :: " + " | ".join(rows))
-    except Exception as e:
-        print(f"PROBE itunes {country} {q!r}: FAILED {type(e).__name__}: {e}")
-
-
-def mb(q):
-    try:
-        d = get("https://musicbrainz.org/ws/2/recording", {"query": q, "fmt": "json", "limit": 6})
-        rows = [f"{' & '.join(c.get('name', '') for c in x.get('artist-credit', []))} - {x.get('title')} ({x.get('score')})"
-                for x in d.get("recordings", [])]
-        print(f"PROBE musicbrainz {q!r}: {d.get('count')} :: " + " | ".join(rows))
-    except Exception as e:
-        print(f"PROBE musicbrainz {q!r}: FAILED {type(e).__name__}: {e}")
-
-
-def ddg(q):
-    try:
-        d = get("https://duckduckgo.com/ac/", {"q": q, "type": "list"})
-        print(f"PROBE ddg {q!r}: {json.dumps(d, ensure_ascii=False)[:400]}")
-    except Exception as e:
-        print(f"PROBE ddg {q!r}: FAILED {type(e).__name__}: {e}")
-
-
-def yt(q, music=False):
-    try:
-        import yt_dlp
-        opts = {"quiet": True, "no_warnings": True, "extract_flat": True, "skip_download": True, "socket_timeout": 20}
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            target = ("https://music.youtube.com/search?q=" + urllib.parse.quote(q) + "#songs") if music else f"ytsearch6:{q}"
-            info = ydl.extract_info(target, download=False) or {}
-        rows = []
-        for i, x in enumerate(info.get("entries") or []):
-            if i >= 6:
-                break
-            rows.append(f"{x.get('channel') or x.get('uploader')} :: {x.get('title')} ({x.get('duration')}) keys={sorted(k for k in x if x.get(k))[:14] if i == 0 else ''}")
-        print(f"PROBE {'ytmusic' if music else 'youtube'} {q!r}: " + " | ".join(rows))
-    except Exception as e:
-        print(f"PROBE {'ytmusic' if music else 'youtube'} {q!r}: FAILED {type(e).__name__}: {str(e)[:200]}")
-
-
-def main():
-    for q in ("Lastochka", "Ласточка", "Lastochka Leningrad", "Ласточка Ленинград", "Ласточка Leningrad", "Lastochka Ленинград",
-              "ласточка ленинград", 'artist:"Leningrad" track:"Ласточка"', 'artist:"Ленинград" track:"Ласточка"',
-              "Soldatik NITI DILA", "Солдатик", "Gruppa krovi Kino", "Группа крови", "Yoru ni Kakeru YOASOBI", "夜に駆ける",
-              "Tamally Maak Amr Diab", "تملي معاك", "Bom Yeoreum Gaeul Gyeoul", "봄여름가을겨울", "Tum Hi Ho", "Stefania Kalush",
-              "Ya Soshla S Uma", "Kukushka Gagarina", "S'agapo Sakis Rouvas", "Derniere danse", "Despacito"):
-        deezer(q)
-    for q in ("Leningrad", "Ленинград", "Kino", "YOASOBI", "Amr Diab"):
-        deezer(q, "/search/artist")
-    deezer("Lastochka Leningrad", strict="on")
-    for q in ("Lastochka Leningrad", "Lastochka", "Yoru ni Kakeru", "Tamally Maak", "Gruppa krovi Kino", "Kukushka Gagarina"):
-        itunes(q, "us")
-    for q in ("Lastochka Leningrad", "Gruppa krovi Kino"):
-        itunes(q, "ru")
-    for q in ('recording:lastochka AND artist:leningrad', "lastochka leningrad", "yoru ni kakeru yoasobi", "gruppa krovi kino"):
-        mb(q)
-    for q in ("lastochka leningrad", "lastochka", "yoru ni kakeru", "gruppa krovi kino"):
-        ddg(q)
-    for q in ("Lastochka Leningrad", "Yoru ni Kakeru YOASOBI", "Tamally Maak Amr Diab"):
-        yt(q)
-        yt(q, music=True)
-
-
-if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    main()
+_playable(_spellings())

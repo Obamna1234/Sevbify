@@ -30,6 +30,7 @@ object CanvasLoop {
     var showCover by mutableStateOf(false)               // you chose "Cover" in Now Playing (until you choose Canvas again)
     private var player: ExoPlayer? = null
     private val busy = mutableSetOf<String>()
+    private var swept = false
     private const val CLIP_US = 8_000_000L
 
     private fun norm(s: String) = Regex("[\\p{L}\\p{N}_]+").findAll(s.lowercase()).joinToString(" ") { it.value }
@@ -65,6 +66,7 @@ object CanvasLoop {
         val c = SevbifyApp.instance
         current = null
         val s = Library.settings
+        if (!swept) { swept = true; sweepStills(c) }
         if (t == null || t.isItem || !s.canvasOn) { stop(); return }
         clipFile(c, t)?.let { show(it); return }
         stop()
@@ -137,7 +139,8 @@ object CanvasLoop {
             muxer.stop()
             // A "video" that's really a still picture (a visualiser, the cover art on screen) compresses to almost
             // nothing: under ~200 KB for 8 s. That isn't a Canvas, it's just the artwork again, so the cover stays.
-            if (part.length() < 200_000 || part.length() > 8_000_000) { part.delete(); return false }
+            // A detailed still (a grainy cover) can be bigger than that, so the clip is also looked at: isStill.
+            if (part.length() < 200_000 || part.length() > 8_000_000 || isStill(part)) { part.delete(); return false }
             return part.renameTo(out)
         } catch (e: Exception) {
             Log.w("Sevbify", "canvas cut: ${e.message}")
@@ -146,6 +149,58 @@ object CanvasLoop {
         } finally {
             try { muxer?.release() } catch (_: Exception) {}
             ex.release()
+        }
+    }
+
+    /** True when a clip's picture doesn't move. A video is a few whole pictures (key frames) with the changes
+     *  between them; in a video of a still picture the changes are almost empty, however big the pictures are.
+     *  (beta.53 showed the cover of "The Turk" by Quakers as its Canvas: its music video is the cover, standing
+     *  still, and it was too detailed for the size rule alone.) Can't tell: false, the clip is kept. */
+    fun isStill(f: File): Boolean {
+        val ex = MediaExtractor()
+        try {
+            ex.setDataSource(f.path)
+            val track = (0 until ex.trackCount).firstOrNull {
+                ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true } ?: return false
+            ex.selectTrack(track)
+            val buf = ByteBuffer.allocate(4 * 1024 * 1024)
+            var moving = 0L
+            var between = 0
+            var first = -1L
+            var last = 0L
+            var frames = 0
+            while (frames < 4000) {
+                val size = ex.readSampleData(buf, 0)
+                if (size < 0) break
+                val time = ex.sampleTime
+                if (first < 0 || time < first) first = time
+                if (time > last) last = time
+                if ((ex.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) == 0) { moving += size; between++ }
+                frames++
+                if (!ex.advance()) break
+            }
+            if (between == 0 || first < 0) return false          // every frame a whole picture: can't tell this way
+            return PlaylistLogic.stillPicture(moving, (last - first) / 1_000_000.0)
+        } catch (e: Exception) {
+            return false
+        } finally { ex.release() }
+    }
+
+    /** Once after updating: clips kept from before the check above that are really still pictures are removed. */
+    private fun sweepStills(c: Context) {
+        val done = File(c.filesDir, "canvas-stills-checked-1")
+        if (done.exists()) return
+        SevbifyApp.instance.scope.launch {
+            val gone = withContext(Dispatchers.IO) {
+                val files = listOf(cacheDir(c), keptDir(c)).flatMap { it.listFiles()?.toList() ?: emptyList() }
+                    .filter { it.name.endsWith(".mp4") }
+                val stills = files.filter { isStill(it) }
+                stills.forEach { it.delete() }
+                runCatching { done.writeText("1") }
+                stills.map { it.path }
+            }
+            val showing = current?.path
+            if (showing != null && showing in gone) { current = null; stop() }
         }
     }
 

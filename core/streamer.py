@@ -88,9 +88,14 @@ def _pick_youtube(e, line, duration_s):
     if duration_s:
         meta["duration"] = duration_s
     ranked = e.rank_youtube_results(e.search_youtube_candidates(line, 8), line, meta)
-    words = set(e._words(meta.get("title") or e._split_query(line)[1]))
-    if words:   # same rule as the downloader: the video title must contain most of the song title's words
-        ranked = [(sc, en) for sc, en in ranked if len(words & set(e._words(en.get("title") or ""))) / len(words) >= 0.5]
+    # Same rule as the downloader: the video title must contain most of the song title's words. Words are compared
+    # in one plain spelling (core/online/translit.py), so a song the catalogue lists as "Kукушка" (a Latin K) or
+    # "Gruppa krovi" still matches the video named «Кукушка» / «Группа крови».
+    from core.online import translit
+    words = set(translit.words(meta.get("title") or e._split_query(line)[1]))
+    if words:
+        ranked = [(sc, en) for sc, en in ranked
+                  if len(words & set(translit.words(en.get("title") or ""))) / len(words) >= 0.5]
     if duration_s:      # a whole album, a mix or a clip is not this song: its length must be in the same region
         ranked = [(sc, en) for sc, en in ranked if not wrong_length(en.get("duration"), duration_s)]
     if not ranked:
@@ -636,6 +641,13 @@ def search_soundcloud(query, limit=10):
         if 0 < secs <= 35:
             continue                                   # a preview or a jingle
         title = entry["title"]
+        # SoundCloud also answers with things that only share a tag or a description with the search: for
+        # "Lastochka Leningrad" it gave two podcast episodes, shown under Songs (beta.53). A result counts when its
+        # name, artist or uploader has most of the words you typed, in any spelling.
+        from core.online import translit
+        if translit.share_of_words(query, title, " ".join(str(a) for a in entry.get("artists") or [] if a),
+                                   entry.get("uploader") or "") < 0.6:
+            continue
         artist = ((entry.get("artists") or [None])[0]) or entry.get("uploader") or ""   # the label's artist name
         # Uploads are often named "Artist - Title" (or "Artist : Title") by someone else: the uploader isn't the
         # artist then (beta.47: "Abyssic Hate : Bloodletting" by "Rob_rob_" went to Rob_rob_'s page).

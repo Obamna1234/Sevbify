@@ -125,3 +125,101 @@ def test_no_canvas_lookup_while_nobody_can_see_it(window, qapp, monkeypatch):
     for _ in range(20):
         qapp.processEvents()
     assert len(calls) == 2                                    # back on screen: fetched now
+
+
+# --- a still picture is not a Canvas (beta.53: the cover of "The Turk" by Quakers showed as its Canvas) ---------------
+
+def test_how_much_of_a_clip_stood_still_is_read_from_ffmpeg():
+    head = "  Duration: 00:00:08.00, start: 0.000000, bitrate: 30 kb/s\n"
+    whole = head + "[freezedetect @ 0x1] lavfi.freezedetect.freeze_start: 0\n"          # still frozen at the end
+    assert C.frozen_share(whole) == 1.0
+    assert C.frozen_share(head) == 0.0
+    part = head + ("[freezedetect @ 0x1] lavfi.freezedetect.freeze_start: 2\n"
+                   "[freezedetect @ 0x1] lavfi.freezedetect.freeze_duration: 2\n"
+                   "[freezedetect @ 0x1] lavfi.freezedetect.freeze_end: 4\n")
+    assert C.frozen_share(part) == 0.25
+    twice = part + "[freezedetect @ 0x1] lavfi.freezedetect.freeze_start: 5.5\n"
+    assert abs(C.frozen_share(twice) - (2 + 2.5) / 8) < 1e-9
+    assert C.frozen_share("freeze_start: 0") == 1.0                                       # no length given: 8 seconds
+
+
+def test_a_clip_that_stands_still_is_a_still(tmp_path):
+    clip = tmp_path / "c.mp4"
+    clip.write_bytes(b"x" * 400_000)                                                      # big, like a detailed cover
+
+    class Done:
+        def __init__(self, text, code=0):
+            self.stderr, self.returncode = text.encode(), code
+    frozen = "Duration: 00:00:08.00\nlavfi.freezedetect.freeze_start: 0\n"
+    assert C.is_still(str(clip), "ffmpeg", run=lambda *a, **k: Done(frozen)) is True
+    assert C.is_still(str(clip), "ffmpeg", run=lambda *a, **k: Done("Duration: 00:00:08.00\n")) is False
+    # can't tell: the clip is kept
+    assert C.is_still(str(clip), "ffmpeg", run=lambda *a, **k: Done("No such filter: 'freezedetect'", 1)) is False
+    assert C.is_still(str(clip), "", run=lambda *a, **k: Done(frozen)) in (True, False)   # whatever ffmpeg is here
+
+    def broken(*a, **k):
+        raise OSError("no ffmpeg")
+    assert C.is_still(str(clip), "ffmpeg", run=broken) is False
+    assert C.is_still(str(tmp_path / "missing.mp4"), "ffmpeg", run=lambda *a, **k: Done(frozen)) is False
+
+
+def test_real_ffmpeg_tells_a_still_from_a_video(tmp_path):
+    import shutil
+    import subprocess
+
+    import pytest
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        pytest.skip("no ffmpeg on this machine")
+
+    def make(name, source):
+        out = str(tmp_path / name)
+        subprocess.run([ffmpeg, "-v", "error", "-y", *source, "-t", "8", "-r", "30", "-c:v", "libx264", "-crf", "28",
+                        "-pix_fmt", "yuv420p", out], check=True, timeout=120)
+        return out
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=30:d=1", "-frames:v", "1",
+                    str(tmp_path / "pic.png")], check=True, timeout=60)
+    still = make("still.mp4", ["-loop", "1", "-i", str(tmp_path / "pic.png")])
+    moving = make("moving.mp4", ["-f", "lavfi", "-i", "testsrc2=s=640x360:r=30:d=9"])
+    assert C.is_still(still, ffmpeg) is True
+    assert C.is_still(moving, ffmpeg) is False
+
+
+def test_a_still_cut_before_this_check_is_removed_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "_misses", {})
+    folder = C.cache_dir(str(tmp_path))
+    os.makedirs(folder)
+    old_still = os.path.join(folder, C.key("Quakers", "The Turk") + ".mp4")
+    old_good = os.path.join(folder, C.key("Kevin MacLeod", "Monkeys Spinning Monkeys") + ".mp4")
+    for f in (old_still, old_good):
+        with open(f, "wb") as fh:
+            fh.write(b"x" * 300_000)
+    looked = []
+
+    def still(path):
+        looked.append(os.path.basename(path))
+        return path == old_still
+
+    def nothing(*a):
+        raise AssertionError("a kept clip is not looked up again")
+    assert C.get(str(tmp_path), "Quakers", "The Turk", nothing, still=still) == ""        # the cover shows instead
+    assert not os.path.exists(old_still)
+    assert C.get(str(tmp_path), "Quakers", "The Turk", nothing, still=still) == ""        # and it isn't fetched again today
+    assert C.get(str(tmp_path), "Kevin MacLeod", "Monkeys Spinning Monkeys", nothing, still=still) == old_good
+    assert C.get(str(tmp_path), "Kevin MacLeod", "Monkeys Spinning Monkeys", nothing, still=still) == old_good
+    assert looked == [os.path.basename(old_still), os.path.basename(old_good)]            # each looked at once
+
+
+def test_a_new_clip_is_not_looked_at_twice(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "_misses", {})
+
+    def cut(url, out, dur):
+        with open(out, "wb") as fh:
+            fh.write(b"x" * 300_000)
+
+    def still(path):
+        raise AssertionError("cut_clip already looked at a clip it has just made")
+    for _ in range(2):
+        clip = C.get(str(tmp_path), "Kevin MacLeod", "Monkeys Spinning Monkeys", lambda q, n: RESULTS, cut=cut, still=still)
+        assert clip and os.path.isfile(clip)
+

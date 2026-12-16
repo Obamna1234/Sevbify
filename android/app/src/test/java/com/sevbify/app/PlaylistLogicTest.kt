@@ -133,4 +133,15 @@ class PlaylistLogicTest {
         assertEquals("0 songs", PlaylistLogic.count(0, "song"))
         assertEquals("1 album", PlaylistLogic.count(1, "album"))
     }
+
+    @Test fun a_still_picture_is_not_a_canvas() {
+        // beta.53 showed a cover standing still as the Canvas of "The Turk" by Quakers.
+        assertTrue(PlaylistLogic.stillPicture(0, 8.0))
+        assertTrue(PlaylistLogic.stillPicture(40_000, 8.0))            // a still: a few KB a second between pictures
+        assertTrue(PlaylistLogic.stillPicture(119_000, 8.0))
+        assertFalse(PlaylistLogic.stillPicture(121_000, 8.0))
+        assertFalse(PlaylistLogic.stillPicture(400_000, 8.0))          // a calm video at low quality
+        assertFalse(PlaylistLogic.stillPicture(1_500_000, 8.0))        // an ordinary music video
+        assertTrue(PlaylistLogic.stillPicture(1_500_000, 0.5))         // too short to be a loop
+    }
 }

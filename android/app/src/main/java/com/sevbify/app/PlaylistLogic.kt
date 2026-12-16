@@ -87,5 +87,11 @@ object PlaylistLogic {
     }.take(80)
 
     /** "1 playlist", "2 playlists", "1 song", "0 songs". */
+    /** Canvas: a clip is a still picture, not a video, when what changes between its whole pictures is next to
+     *  nothing: under 15 KB a second (120 kbit/s). A real music video has many times that, even a calm one at low
+     *  quality; a still (the cover standing on screen) has a few KB a second at most. Too short to tell: still. */
+    fun stillPicture(movingBytes: Long, seconds: Double): Boolean =
+        seconds < 1.0 || movingBytes / seconds < 15_000.0
+
     fun count(n: Int, one: String): String = "$n $one${if (n == 1) "" else "s"}"
 }

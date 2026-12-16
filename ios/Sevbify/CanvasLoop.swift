@@ -18,6 +18,8 @@ final class CanvasLoop: ObservableObject {
     let player = AVQueuePlayer()
     private var looper: AVPlayerLooper?
     private var busy = Set<String>()
+    private var noLoop = Set<String>()        // looked at this session: its music video is only a still picture
+    private var swept = false
 
     /// Now Playing (where the loop shows) is on screen. On mobile data or a hotspot a new clip is only fetched while
     /// it is: in a pocket or a car nobody sees the loop, so it costs data for nothing. On Wi-Fi it's fetched ahead,
@@ -71,6 +73,7 @@ final class CanvasLoop: ObservableObject {
 
     func songChanged(_ t: Track?) {
         current = nil
+        if !swept { swept = true; sweepStills() }
         guard let t, !t.isItem, on else { stop(); return }
         if let f = clip(for: t) { show(f); return }
         stop()
@@ -81,7 +84,7 @@ final class CanvasLoop: ObservableObject {
         guard free > 500 * 1_048_576 else { return }
         let k = Self.key(t.artist, t.title)
         guard watching || !metered else { return }           // on mobile data: fetched when Now Playing is opened
-        guard !busy.contains(k) else { return }
+        guard !busy.contains(k), !noLoop.contains(k) else { return }
         busy.insert(k)
         Task {
             defer { busy.remove(k) }
@@ -95,7 +98,61 @@ final class CanvasLoop: ObservableObject {
                 trim()
                 if lib(isDownloaded: t) { keep(t) }
                 if let now = Player.shared.current, Self.key(now.artist, now.title) == k { show(out) }
+            } else {
+                noLoop.insert(k)                      // not fetched again and again for nothing
             }
+        }
+    }
+
+    /// True when a clip's picture doesn't move. A video is a few whole pictures (key frames) with the changes between
+    /// them; in a video of a still picture the changes are almost empty, however big the pictures are. (beta.53
+    /// showed the cover of "The Turk" by Quakers as its Canvas: its music video is the cover, standing still, and it
+    /// was too detailed for the size rule alone.) Can't tell: false, the clip is kept.
+    nonisolated static func isStill(_ file: URL) async -> Bool {
+        let asset = AVURLAsset(url: file)
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let reader = try? AVAssetReader(asset: asset) else { return false }
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)      // frames as stored, not decoded
+        output.alwaysCopiesSampleData = false
+        guard reader.canAdd(output) else { return false }
+        reader.add(output)
+        guard reader.startReading() else { return false }
+        var moving = 0, between = 0, frames = 0
+        var first = Double.infinity, last = 0.0
+        while frames < 4000, let sample = output.copyNextSampleBuffer() {
+            frames += 1
+            guard CMSampleBufferGetNumSamples(sample) > 0 else { continue }
+            let t = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+            if t.isFinite { first = min(first, t); last = max(last, t) }
+            let notes = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false) as? [[CFString: Any]]
+            if (notes?.first?[kCMSampleAttachmentKey_NotSync] as? Bool) == true {
+                moving += CMSampleBufferGetTotalSampleSize(sample)
+                between += 1
+            }
+        }
+        reader.cancelReading()
+        guard between > 0, first.isFinite else { return false }       // every frame a whole picture: can't tell this way
+        return PlaylistLogic.stillPicture(movingBytes: moving, seconds: last - first)
+    }
+
+    /// Once after updating: clips kept from before the check above that are really still pictures are removed.
+    private func sweepStills() {
+        let flag = "sevbify.canvas.stillsChecked1"
+        guard !UserDefaults.standard.bool(forKey: flag) else { return }
+        let dirs = [cacheDir, keptDir]
+        Task {
+            var gone: [String] = []
+            for dir in dirs {
+                let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+                for f in files where f.pathExtension == "mp4" {
+                    if await Self.isStill(f) {
+                        try? FileManager.default.removeItem(at: f)
+                        gone.append(f.lastPathComponent)
+                    }
+                }
+            }
+            UserDefaults.standard.set(true, forKey: flag)
+            if let showing = current, gone.contains(showing.lastPathComponent) { current = nil; stop() }
         }
     }
 
@@ -114,6 +171,10 @@ final class CanvasLoop: ObservableObject {
         guard export.status == .completed,
               let size = (try? FileManager.default.attributesOfItem(atPath: part.path)[.size]) as? Int,
               size > 200_000, size < 8_000_000 else {        // under ~200 KB for 8 s: a still picture, not a Canvas
+            try? FileManager.default.removeItem(at: part)
+            return false
+        }
+        if await isStill(part) {                              // a detailed still can be bigger than that
             try? FileManager.default.removeItem(at: part)
             return false
         }
