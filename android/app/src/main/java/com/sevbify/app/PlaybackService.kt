@@ -217,7 +217,15 @@ class PlaybackService : MediaLibraryService() {
             // Android 12+ refuses to bring a service to the foreground while the app is in the background (a song's
             // link was refused and a new one took a while). That closed the app; now the song just carries on and
             // the notification comes back at the next change.
-            Player.diagLog("notification not updated: Android didn't allow it in the background")
+            // Not allowed to *start* the foreground: still show what is playing now. Without the foreground request
+            // Media3 only posts the notification again, which Android allows, so the title no longer stays on the
+            // previous song (seen on beta.54: Solar Fire in the shade while another song played).
+            try {
+                super.onUpdateNotification(session, false)
+                Player.diagLog("notification updated without the foreground: Android didn't allow it in the background")
+            } catch (e2: Exception) {
+                Player.diagLog("notification not updated: Android didn't allow it in the background")
+            }
         }
     }
 

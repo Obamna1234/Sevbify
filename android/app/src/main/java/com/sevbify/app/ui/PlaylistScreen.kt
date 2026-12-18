@@ -280,13 +280,20 @@ fun PlaylistScreen(id: String) {
     val subtitle = if (check.checking == pl.name) "Checking the songs… ${check.done} of ${check.total}" else pl.description.ifEmpty { "Playlist" }
     // Recommended songs, like Spotify's: song radio from a few of this playlist's songs, none already in it.
     var recs by remember(pl.id) { mutableStateOf<List<Track>>(emptyList()) }
-    var recsFor by remember(pl.id) { mutableStateOf(-1) }
-    LaunchedEffect(pl.id, pl.tracks.size, Library.settings.online) {
-        if (!Library.settings.online || pl.tracks.isEmpty() || recsFor == pl.tracks.size) return@LaunchedEffect
-        recsFor = pl.tracks.size
+    // "Refresh" asks again. refreshTick is part of the effect's keys: before, Refresh only emptied the list, nothing the
+    // effect watched had changed so it never asked again, and the empty list hid the Refresh button too.
+    var refreshTick by remember(pl.id) { mutableStateOf(0) }
+    var recsFor by remember(pl.id) { mutableStateOf("") }
+    LaunchedEffect(pl.id, pl.tracks.size, Library.settings.online, refreshTick) {
+        val want = "${pl.tracks.size}/$refreshTick"
+        if (!Library.settings.online || pl.tracks.isEmpty() || recsFor == want) return@LaunchedEffect
+        recsFor = want
         val json = org.json.JSONArray().also { a -> pl.tracks.forEach { a.put(it.toJson()) } }
-        recs = try { Bridge.tracks("recommend", json.toString(), 10).filter { Library.settings.explicitOk || !it.explicit } }
-               catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
+        val fresh = try { Bridge.tracks("recommend", json.toString(), 10).filter { Library.settings.explicitOk || !it.explicit } }
+                    catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
+        // the songs on screen stay until new ones arrive; if none come (offline, nothing new), keep them and say so
+        if (fresh.isNotEmpty()) recs = fresh
+        else if (refreshTick > 0) Nav.say("No new recommendations right now")
     }
     // "Find more" (like Spotify's): a search under the songs, each result with an Add button.
     var findOpen by remember(pl.id) { mutableStateOf(false) }
@@ -361,7 +368,7 @@ fun PlaylistScreen(id: String) {
                           }
                       }
                       item {
-                          TextButton(onClick = { recsFor = -1; recs = emptyList() }, modifier = Modifier.padding(start = 8.dp)) {
+                          TextButton(onClick = { refreshTick++ }, modifier = Modifier.padding(start = 8.dp)) {
                               Text("Refresh", color = C.Text)
                           }
                       }
