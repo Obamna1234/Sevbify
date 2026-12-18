@@ -1,0 +1,1 @@
+Bandcamp search: {'found': False, 'error': 'HTTP 200: Client Challenge JavaScript is disabled in your browser. Please enable JavaScript to proceed. A required part of this site couldn’t load. Th (Bandcamp is showing a JavaScript bot check)'}
