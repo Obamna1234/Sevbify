@@ -179,6 +179,35 @@ def test_a_real_no_is_not_tried_again(monkeypatch):
     assert len(calls) == 1
 
 
+@pytest.mark.parametrize("link", [
+    "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+    "https://www.deezer.com/en/playlist/908622995",
+    "https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb",
+    "https://soundcloud.com/someone/sets/a-set",
+])
+def test_a_playlist_deleted_at_its_source_says_so_once_and_is_not_retried(monkeypatch, link):
+    """Owner's question (18 Dec 2026): what happens when the playlist an import came from is deleted? 'Check for new
+    songs' must say it isn't there any more, ask only once (retrying a 404 is pointless), and leave the saved copy
+    alone: the app only ever adds from an import (PlaylistLogic.mergeImported never drops an entry)."""
+    calls = []
+
+    def fetch(net, text, jam="", full=False):
+        calls.append(text)
+        raise urllib.error.HTTPError(text, 404, "Not Found", {}, None)
+    monkeypatch.setattr(importers, "fetch_from_link", fetch)
+    got = S.import_one(None, link, sleep=lambda s: 1 / 0)             # a wait would blow up: no second try
+    assert got == {"ok": False, "reason": "It isn't there any more, or it isn't public", "tries": 1}
+    assert len(calls) == 1
+
+
+def test_a_playlist_made_private_or_refused_is_not_retried_either(monkeypatch):
+    def fetch(net, text, jam="", full=False):
+        raise urllib.error.HTTPError(text, 403, "Forbidden", {}, None)
+    monkeypatch.setattr(importers, "fetch_from_link", fetch)
+    got = S.import_one(None, "https://www.deezer.com/playlist/1", sleep=lambda s: 1 / 0)
+    assert not got["ok"] and got["tries"] == 1 and got["reason"] == "The site refused the request"
+
+
 def test_cancel_stops_before_the_next_try(monkeypatch):
     monkeypatch.setattr(importers, "fetch_from_link", lambda *a, **k: 1 / 0)
     got = S.import_one(None, "https://www.deezer.com/playlist/1", should_stop=lambda: True)
