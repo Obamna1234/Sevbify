@@ -152,8 +152,6 @@ def test_a_refresh_that_fails_or_finds_nothing_keeps_recommended_and_its_button(
     """Owner, 17 Dec 2026 (Android; iPhone emptied the list first, PC hid it on failure): pressing Refresh made the
     Recommended section, Refresh button included, disappear. A Refresh that fails or finds nothing new keeps both."""
     pl = window.create_playlist("Mix", list(window.songs)[:3])
-    for s in pl.songs:
-        s.artist = s.artist if s.artist and s.artist != "Unknown Artist" else "Someone"
     window.show()
     window.resize(1400, 1400)
     window.show_playlist(pl)
@@ -161,15 +159,18 @@ def test_a_refresh_that_fails_or_finds_nothing_keeps_recommended_and_its_button(
     _settle(window)
     assert not window.pl_recs.isHidden()
 
+    from types import SimpleNamespace
+    # songs with artists, so Refresh really asks (a playlist with no artists has nothing to ask with)
+    asked = SimpleNamespace(songs=[SimpleNamespace(artist="Someone", title=f"Song {i}") for i in range(3)])
     real = type(window).online_enabled
     try:
         type(window).online_enabled = property(lambda self: True)
         window.online_call = lambda fn, *a, on_done=None, on_error=None, **k: on_error(RuntimeError("offline"))
-        window._load_recommendations(pl, fresh=True)             # the Refresh button, with no connection
+        window._load_recommendations(asked, fresh=True)          # the Refresh button, with no connection
         _settle(window)
         assert not window.pl_recs.isHidden()
         window.online_call = lambda fn, *a, on_done=None, on_error=None, **k: on_done([])
-        window._load_recommendations(pl, fresh=True)             # the Refresh button, nothing new
+        window._load_recommendations(asked, fresh=True)          # the Refresh button, nothing new
         _settle(window)
         assert not window.pl_recs.isHidden()
     finally:
