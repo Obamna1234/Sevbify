@@ -5996,7 +5996,8 @@ class MainWindow(ShowsMixin, QMainWindow):
         seeds = [s for s in pl.songs if s.artist and s.artist != "Unknown Artist"]
         seeds = _r.sample(seeds, min(3, len(seeds)))
         if not seeds:
-            self._hide_recommendations()
+            if not fresh:                   # nothing to ask with: a Refresh leaves what is shown
+                self._hide_recommendations()
             return
         have = {(s.artist.casefold(), s.title.casefold()) for s in pl.songs}
 

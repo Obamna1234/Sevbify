@@ -152,6 +152,8 @@ def test_a_refresh_that_fails_or_finds_nothing_keeps_recommended_and_its_button(
     """Owner, 17 Dec 2026 (Android; iPhone emptied the list first, PC hid it on failure): pressing Refresh made the
     Recommended section, Refresh button included, disappear. A Refresh that fails or finds nothing new keeps both."""
     pl = window.create_playlist("Mix", list(window.songs)[:3])
+    for s in pl.songs:
+        s.artist = s.artist if s.artist and s.artist != "Unknown Artist" else "Someone"
     window.show()
     window.resize(1400, 1400)
     window.show_playlist(pl)
