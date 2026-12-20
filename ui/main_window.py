@@ -6013,10 +6013,16 @@ class MainWindow(ShowsMixin, QMainWindow):
 
         def done(tracks, playlist=pl, k=key):
             tracks = self._allowed(tracks)[:10]
+            if fresh and not tracks:
+                return                      # Refresh found nothing new: keep the songs (and the button) on screen
             cache[k] = tracks
             if self.open_playlist is playlist:
                 self._show_recommendations(playlist, tracks)
-        self.online_call(work, on_done=done, on_error=lambda _e: self._hide_recommendations())
+
+        def failed(_e):
+            if not fresh:                   # a failed Refresh (offline) keeps what is shown, so it can be pressed again
+                self._hide_recommendations()
+        self.online_call(work, on_done=done, on_error=failed)
 
     def _show_recommendations(self, pl, tracks):
         if not tracks:

@@ -449,7 +449,9 @@ struct SongsPage: View {
                             }.buttonStyle(.plain).accessibilityLabel("Add to this playlist")
                         }
                     }
-                    Button("Refresh") { recsFor = -1; recs = []; Task { await loadRecs() } }
+                    // Refresh asks again and keeps the songs on screen until new ones arrive (it used to empty the list first:
+                    // the whole section, button included, disappeared, and stayed gone if nothing came back).
+                    Button("Refresh") { Task { await loadRecs(force: true) } }
                         .foregroundColor(.white).padding(16)
                 }
                 Spacer(minLength: 24)
@@ -635,10 +637,12 @@ struct RadioCover: View {
 }
 
 extension SongsPage {
-    func loadRecs() async {
-        guard playlist != nil, lib.settings.online, !tracks.isEmpty, recsFor != tracks.count else { return }
+    func loadRecs(force: Bool = false) async {
+        guard playlist != nil, lib.settings.online, !tracks.isEmpty, force || recsFor != tracks.count else { return }
         recsFor = tracks.count
         let got = (try? await Bridge.tracks("recommend", [Bridge.json(tracks.prefix(500).map(\.dict)), 10])) ?? []
-        recs = lib.settings.explicitOk ? got : got.filter { !$0.explicit }
+        let shown = lib.settings.explicitOk ? got : got.filter { !$0.explicit }
+        // nothing new (offline, nothing left to suggest): keep what is shown so the Refresh button stays
+        if !shown.isEmpty || !force { recs = shown }
     }
 }

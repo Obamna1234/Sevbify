@@ -146,3 +146,29 @@ def test_search_shows_albums_and_playlists_that_open(window, monkeypatch):
     QTest.mouseClick(card, Qt.MouseButton.LeftButton)
     _settle(window)
     assert ("playlist", 22) in opened
+
+
+def test_a_refresh_that_fails_or_finds_nothing_keeps_recommended_and_its_button(window):
+    """Owner, 17 Dec 2026 (Android; iPhone emptied the list first, PC hid it on failure): pressing Refresh made the
+    Recommended section, Refresh button included, disappear. A Refresh that fails or finds nothing new keeps both."""
+    pl = window.create_playlist("Mix", list(window.songs)[:3])
+    window.show()
+    window.resize(1400, 1400)
+    window.show_playlist(pl)
+    window._show_recommendations(pl, _recs())
+    _settle(window)
+    assert not window.pl_recs.isHidden()
+
+    real = type(window).online_enabled
+    try:
+        type(window).online_enabled = property(lambda self: True)
+        window.online_call = lambda fn, *a, on_done=None, on_error=None, **k: on_error(RuntimeError("offline"))
+        window._load_recommendations(pl, fresh=True)             # the Refresh button, with no connection
+        _settle(window)
+        assert not window.pl_recs.isHidden()
+        window.online_call = lambda fn, *a, on_done=None, on_error=None, **k: on_done([])
+        window._load_recommendations(pl, fresh=True)             # the Refresh button, nothing new
+        _settle(window)
+        assert not window.pl_recs.isHidden()
+    finally:
+        type(window).online_enabled = real
