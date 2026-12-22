@@ -56,6 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sevbify.app.Bridge
+import com.sevbify.app.Connection
+import com.sevbify.app.OfflineLogic
 import com.sevbify.app.Library
 import com.sevbify.app.Player
 import com.sevbify.app.Show
