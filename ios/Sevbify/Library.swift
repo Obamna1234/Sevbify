@@ -205,6 +205,43 @@ final class Library: ObservableObject {
         return playlists.first(where: { $0.id == id }) ?? Playlist(name: name)
     }
 
+    /// The last "Change source link": the playlist and the link it had, so ••• → Undo source link change can put it back
+    /// (kept only while the app runs; the songs that came in are never taken out).
+    @Published var sourceUndo: (id: String, link: String)? = nil
+
+    struct SourceChange { let problem: String; let added: Int }
+
+    /// The playlist takes the link of `head` (already read in full: the bridge's import_one) and is refreshed from it the
+    /// way "Check for new songs" does, so nothing you had is ever dropped. Anything wrong changes nothing.
+    func changeSource(_ id: String, head: [String: Any]) -> SourceChange {
+        guard let pl = playlist(id) else { return SourceChange(problem: "That playlist is gone", added: 0) }
+        let link = head["source_link"] as? String ?? ""
+        guard SourceLogic.keepable(link) else { return SourceChange(problem: "That link can't be kept", added: 0) }
+        if ((head["kind"] as? String) == "album") != (pl.kind == "album") {
+            return SourceChange(problem: "That link is a different kind of thing", added: 0)
+        }
+        let why = SourceLogic.problem(current: pl.sourceLink, new: link,
+                                      others: playlists.filter { $0.id != id && !$0.sourceLink.isEmpty }.map(\.sourceLink))
+        if !why.isEmpty { return SourceChange(problem: why, added: 0) }
+        let old = pl.sourceLink, before = pl.tracks.count
+        update(id) { $0.sourceLink = link }                       // addImported now finds this playlist by the new link
+        addImported(head)
+        sourceUndo = (id, old)
+        return SourceChange(problem: "", added: max(0, (playlist(id)?.tracks.count ?? before) - before))
+    }
+
+    /// Puts the old link back; "" when done, else why not.
+    func undoSource() -> String {
+        guard let u = sourceUndo else { return "" }
+        sourceUndo = nil
+        guard playlist(u.id) != nil else { return "" }
+        if playlists.contains(where: { $0.id != u.id && $0.sourceLink == u.link }) {
+            return "Another playlist now comes from the old link, so it was not put back"
+        }
+        update(u.id) { $0.sourceLink = u.link }
+        return ""
+    }
+
     func update(_ id: String, _ change: (inout Playlist) -> Void) {
         guard let i = index(of: id) else { return }
         change(&playlists[i])

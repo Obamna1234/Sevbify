@@ -487,6 +487,7 @@ struct PlaylistPage: View {
     @State private var describing = false
     @State private var newDescription = ""
     @State private var coverSheet = false
+    @State private var changingSource = false
     @State private var foldering = false
     @State private var folderName = ""
     @State private var flowing = false
@@ -507,6 +508,13 @@ struct PlaylistPage: View {
                         var rows: [SheetRow] = []
                         if !pl.sourceLink.isEmpty {
                             rows.append(SheetRow(icon: "arrow.clockwise", title: "Check for new songs") { checkForNewSongs(pl) })
+                            rows.append(SheetRow(icon: "link", title: "Change source link") { changingSource = true })
+                            if lib.sourceUndo?.id == id {
+                                rows.append(SheetRow(icon: "arrow.uturn.backward", title: "Undo source link change") {
+                                    let said = lib.undoSource()
+                                    Player.shared.status = said.isEmpty ? "The old source link is back. The songs that came in stay." : said
+                                })
+                            }
                         }
                         rows.append(SheetRow(icon: "water.waves", title: "Sort by energy…", enabled: pl.tracks.count >= 3) { flowing = true })
                         rows.append(SheetRow(icon: "pencil", title: "Rename") { newName = pl.name; renaming = true })
@@ -537,6 +545,7 @@ struct PlaylistPage: View {
                     .onAppear { lib.update(id) { $0.lastPlayed = Date().timeIntervalSince1970 } }
                     .sheet(isPresented: $flowing) { FlowView(playlist: pl).environmentObject(lib).environmentObject(nav) }
                     .sheet(isPresented: $coverSheet) { CoverSheetView(id: id).environmentObject(lib) }
+                    .sheet(isPresented: $changingSource) { ChangeSourceView(id: id).environmentObject(lib) }
             } else {
                 Text("This playlist was deleted.").foregroundColor(C.dim)
             }
