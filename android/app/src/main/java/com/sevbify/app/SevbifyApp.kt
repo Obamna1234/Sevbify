@@ -16,6 +16,7 @@ class SevbifyApp : Application() {
         instance = this
         recordCrashes()
         I18n.load(this)
+        Connection.start(this)               // knows when the phone loses or regains the internet
         Library.load(this)
         MusicServers.load(this)
         Player.connect(this)                 // your own songs play even if the online core can't start

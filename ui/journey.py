@@ -399,6 +399,32 @@ class Journey:
         ok = self.wait(lambda: w.stack.currentWidget() is getattr(w, "settings_page", None), 5)
         return ("pass" if ok else "fail"), "settings page shown" if ok else "settings page didn't open"
 
+    def step_offline_search(self):
+        """The connection drops with the app open: Search shows your own music (no Podcasts / Audiobooks / genre tiles),
+        then everything comes back. The system's "connection lost" signal is sent to the window (the machine stays online)."""
+        from PyQt6.QtWidgets import QLabel, QPushButton
+        from ui.shows_page import TileGrid
+        w = self.w
+        w.show_search()
+        w.search_input.setText("")
+
+        def look():
+            page = w.browse_scroll.widget()
+            texts = [b.text() for b in page.findChildren(QPushButton)] + [x.text() for x in page.findChildren(QLabel)]
+            return bool(page.findChildren(TileGrid)), texts
+        w.connection.connected = False
+        w._connection_changed(False)
+        tiles, texts = look()
+        dropped = (not tiles) and "Your Songs" in texts and "Try again" in texts \
+            and "You're offline: showing your own music only." in texts and w.search_input.placeholderText() == "Search your own music"
+        w.connection.connected = True
+        w._connection_changed(True)
+        tiles_back, texts_back = look()
+        back = tiles_back and "Try again" not in texts_back
+        ok = dropped and back
+        return ("pass" if ok else "fail"), (f"when the connection dropped: tiles hidden {not tiles}, shortcuts {texts[:4]}; "
+                                           f"when it came back: tiles shown {tiles_back}")
+
     def step_zoom(self):
         """Ctrl + then Ctrl 0: the size changes straight away (no restart), and the window keeps its size."""
         w = self.w
@@ -452,6 +478,7 @@ class Journey:
                       needs=["Find, follow and play a podcast"])
         self.run_step("Your own music plays", self.step_own_music, needs=["App opens"])
         self.run_step("Open Settings", self.step_settings, needs=["App opens"])
+        self.run_step("Search when the connection drops", self.step_offline_search, needs=["App opens"])
         self.run_step("Zoom instantly", self.step_zoom, needs=["App opens"])
         self.run_step("Activity log is written", self.step_activity_log, needs=["App opens"])
         w.save_now()

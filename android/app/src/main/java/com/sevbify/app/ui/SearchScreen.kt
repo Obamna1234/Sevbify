@@ -109,9 +109,11 @@ fun SearchScreen() {
     var better by SearchState::better                           // the corrected spelling being shown
     var correctedFrom by SearchState::correctedFrom             // what was typed (for "Search instead for")
     var asTyped by SearchState::asTyped                         // searched exactly as typed: don't correct again
+    // The web parts need the setting AND a real connection (Wi-Fi can drop while the app is open).
+    val online = OfflineLogic.webOn(Library.settings.online, Connection.connected)
 
-    LaunchedEffect(Library.settings.online) {
-        if (Library.settings.online && genres.isEmpty()) {
+    LaunchedEffect(online) {
+        if (online && genres.isEmpty()) {
             try { val a = Bridge.arr("genres"); genres = (0 until a.length()).map { a.getJSONObject(it) } } catch (_: Exception) {}
         }
     }
@@ -124,7 +126,7 @@ fun SearchScreen() {
         // Only the finished search, and only when its results look unrelated, is checked for a typo (DuckDuckGo).
         // Like Google: the results for the right spelling are shown straight away.
         val q = query.trim()
-        if (Library.settings.online && q.length >= 3 && q != asTyped && correctedFrom.isEmpty()) {
+        if (online && q.length >= 3 && q != asTyped && correctedFrom.isEmpty()) {
             val b = try { (Bridge.call("did_you_mean", q) as? String).orEmpty() } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 ""
@@ -132,14 +134,14 @@ fun SearchScreen() {
             if (b.isNotEmpty() && query.trim() == q) { better = b; correctedFrom = q; query = b }
         }
     }
-    LaunchedEffect(query, chip) {
+    LaunchedEffect(query, chip, online) {
         val key = "$chip|${query.trim()}"
         if (key == SearchState.doneKey) return@LaunchedEffect       // already showing this search's results
         SearchState.doneKey = ""
         web = emptyList(); artists = emptyList(); albums = emptyList(); playlists = emptyList(); shows = emptyList()
         books = emptyList(); note = ""
         val q = query.trim()
-        if (q.length < 2 || !Library.settings.online) return@LaunchedEffect
+        if (q.length < 2 || !online) return@LaunchedEffect
         delay(450)                                    // wait until typing pauses
         note = "Searching…"
         try {
@@ -226,7 +228,7 @@ fun SearchScreen() {
                         verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Search, null, tint = Color(0xFF121212))
                         Spacer(Modifier.width(10.dp))
-                        Text(tr("What do you want to listen to?"), color = Color(0xFF535353),
+                        Text(tr(OfflineLogic.searchHint(online)), color = Color(0xFF535353),
                              style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
                     }
                 }
@@ -238,7 +240,7 @@ fun SearchScreen() {
                     Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(6.dp)).background(C.Card)
                             .padding(horizontal = 12.dp).padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
-                            if (query.isEmpty()) Text(tr("What do you want to listen to?"), color = C.Sub,
+                            if (query.isEmpty()) Text(tr(OfflineLogic.searchHint(online)), color = C.Sub,
                                                       style = MaterialTheme.typography.bodyLarge)
                             BasicTextField(query, { query = it }, singleLine = true, cursorBrush = SolidColor(C.Green),
                                            textStyle = TextStyle(color = C.Text, fontSize = 16.sp, fontFamily = Figtree),
@@ -274,6 +276,25 @@ fun SearchScreen() {
             }
             item { Gap(12.dp) }
         }
+        if (!active && !online) {
+            // Offline (or online features off): Search is still useful, for your own music. No Podcasts/Audiobooks tiles.
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Muted(tr(OfflineLogic.reason(Library.settings.online, Connection.connected)), Modifier.padding(bottom = 8.dp))
+                    OfflineRow("Your Songs") { Nav.go(Screen.YourSongs) }
+                    OfflineRow("Downloads") { Nav.go(Screen.Downloads) }
+                    if (Library.recent.isNotEmpty()) OfflineRow("Recently played") {
+                        val l = Library.recent.toList(); Player.play(l.first(), l, "Recently played")
+                    }
+                    if (OfflineLogic.canTryAgain(Library.settings.online, Connection.connected)) {
+                        Gap(12.dp)
+                        androidx.compose.material3.OutlinedButton(onClick = { Connection.recheck() }) { Text(tr("Try again"), color = C.Text) }
+                    }
+                }
+            }
+            item { Gap(24.dp) }
+            return@LazyColumn
+        }
         if (!active) {
             item { Text(tr("Browse all"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)) }
             val tiles = listOf(Triple("Podcasts", 0xFF006450L, -1), Triple("Audiobooks", 0xFF1E3264L, -2)) +
@@ -293,7 +314,6 @@ fun SearchScreen() {
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            if (!Library.settings.online) item { Muted(tr("You're offline: music genres come back when you're online.")) }
             item { Gap(24.dp) }
             return@LazyColumn
         }
@@ -394,9 +414,17 @@ fun SearchScreen() {
                 }
             }
         }
-        if (!Library.settings.online) item { Muted(tr("You're offline: showing your own songs only.")) }
+        if (!online) item { Muted(tr(OfflineLogic.reason(Library.settings.online, Connection.connected))) }
         if (note.isNotEmpty()) item { Muted(note) }
         item { Gap(24.dp) }
+    }
+}
+
+/** One shortcut row on the offline Search page. */
+@Composable
+private fun OfflineRow(label: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr(label), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

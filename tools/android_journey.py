@@ -568,6 +568,42 @@ def main():
             else "Settings → Playback didn't open"
     run("Open Settings", settings, needs=["App opens"])
 
+    def offline_search():
+        """Airplane mode on with the app open: Search shows your own music (no Podcasts / Audiobooks tiles); off again: they return."""
+        offline_line = "You're offline: showing your own music only."
+
+        def texts():
+            ns = ui.nodes()
+            return {n[0] for n in ns} | {n[1] for n in ns}
+        back_to_home()
+        ui.tap("Search")
+        time.sleep(2)
+        went, came_back, seen = False, False, set()
+        try:
+            ui.sh("cmd connectivity airplane-mode enable")
+            for _ in range(12):
+                time.sleep(2.5)
+                seen = texts()
+                if offline_line in seen:
+                    went = True
+                    break
+        finally:
+            shown = {"Podcasts", "Audiobooks"} & seen
+            has_shortcuts = {"Your Songs", "Try again"} <= seen
+            ui.sh("cmd connectivity airplane-mode disable")
+        for _ in range(20):
+            time.sleep(3)
+            if "Podcasts" in texts():
+                came_back = True
+                break
+        if not went:
+            return "fail", ("airplane mode on, but the Search tab never said it was offline; it showed: "
+                            + " / ".join(sorted(t for t in seen if t))[:300])
+        ok = went and not shown and has_shortcuts and came_back
+        return ("pass" if ok else "fail"), (f"offline note shown: {went}; Podcasts/Audiobooks tiles still there: {sorted(shown)}; "
+                                           f"Your Songs + Try again shown: {has_shortcuts}; tiles back after airplane mode off: {came_back}")
+    run("Search when the connection drops", offline_search, needs=["App opens"])
+
     def pair_with_computer():
         """The real thing both ways: this computer runs Sevbify's pairing listener (core/pairing.py), the phone opens
         its QR link (as the camera app would), taps Pair, then receives a song the computer sends and accepts it."""

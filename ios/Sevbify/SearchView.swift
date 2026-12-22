@@ -4,6 +4,7 @@ struct SearchView: View {
     @EnvironmentObject var lib: Library
     @EnvironmentObject var player: Player
     @EnvironmentObject var nav: Nav
+    @ObservedObject private var net = Connection.shared
     @State private var query = Smoke.initialQuery
     @State private var songs: [Track] = []
     @State private var artists: [[String: Any]] = []
@@ -17,6 +18,9 @@ struct SearchView: View {
     @State private var better = ""                         // the corrected spelling being shown
     @State private var correctedFrom = ""                  // what was typed ("Search instead for")
     @State private var asTyped = ""                        // searched exactly as typed: don't correct again
+
+    /// The web parts need the setting AND a real connection (Wi-Fi can drop while the app is open).
+    private var online: Bool { OfflineLogic.webOn(settingOnline: lib.settings.online, connected: net.connected) }
 
     var body: some View {
         ScrollView {
@@ -38,9 +42,25 @@ struct SearchView: View {
                             }.padding(.horizontal, 16)
                         }
                     }
-                    if lib.settings.online {
+                    if online {
                         SectionTitle("Browse all")
                         GenreGrid(genres: genres)
+                    } else {
+                        // Offline (or online features off): Search is still useful, for your own music. No Podcasts/Audiobooks tiles.
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(OfflineLogic.reason(settingOnline: lib.settings.online, connected: net.connected))
+                                .foregroundColor(C.dim).padding(.vertical, 12)
+                            offlineRow("Your Songs") { nav.go(.yourSongs) }
+                            offlineRow("Downloads") { nav.go(.downloads) }
+                            if !lib.recent.isEmpty {
+                                offlineRow("Recently played") { player.play(lib.recent[0], in: lib.recent, source: "Recently played") }
+                            }
+                            if OfflineLogic.canTryAgain(settingOnline: lib.settings.online, connected: net.connected) {
+                                Button("Try again") { net.recheck() }
+                                    .foregroundColor(C.text).padding(.horizontal, 16).padding(.vertical, 8)
+                                    .overlay(Capsule().stroke(C.dim)).padding(.top, 12)
+                            }
+                        }.padding(.horizontal, 16)
                     }
                 } else {
                     if !correctedFrom.isEmpty && better == query.trimmingCharacters(in: .whitespaces) {
@@ -112,7 +132,7 @@ struct SearchView: View {
                     }
                     if busy { ProgressView().frame(maxWidth: .infinity).padding(24) }
                     if !error.isEmpty { Text(error).foregroundColor(C.dim).padding(16) }
-                    if !lib.settings.online && mine.isEmpty { Text("You're offline: only your own songs are searched.").foregroundColor(C.dim).padding(16) }
+                    if !online { Text(OfflineLogic.reason(settingOnline: lib.settings.online, connected: net.connected)).foregroundColor(C.dim).padding(16) }
                 }
                 Spacer(minLength: 24)
             }
@@ -120,11 +140,19 @@ struct SearchView: View {
         .background(C.bg.ignoresSafeArea())
         .navigationTitle("Search")
         .toolbar { ToolbarItem(placement: .navigationBarLeading) { ProfileLogo() } }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "What do you want to listen to?")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: OfflineLogic.searchHint(web: online))
         .autocorrectionDisabled()
         .onChange(of: query) { _ in schedule() }
         .onAppear { if !query.isEmpty && songs.isEmpty { schedule() } }
-        .task { if genres.isEmpty && lib.settings.online { genres = (try? await Bridge.list("genres")) ?? [] } }
+        .onChange(of: online) { _ in if !query.isEmpty { schedule() } }     // the connection came back or dropped
+        .task(id: online) { if genres.isEmpty && online { genres = (try? await Bridge.list("genres")) ?? [] } }
+    }
+
+    /// One shortcut row on the offline Search page.
+    private func offlineRow(_ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(.body).foregroundColor(C.text).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+        }.buttonStyle(.plain)
     }
 
     private func matches(_ t: Track) -> Bool {
@@ -139,7 +167,7 @@ struct SearchView: View {
         let q = query.trimmingCharacters(in: .whitespaces)
         if q != better { better = ""; correctedFrom = "" }
         allSongs = false
-        guard !q.isEmpty, lib.settings.online else { songs = []; artists = []; albums = []; playlists = []; return }
+        guard !q.isEmpty, online else { songs = []; artists = []; albums = []; playlists = []; return }
         searchTask = Task {
             try? await Task.sleep(nanoseconds: 350_000_000)          // wait until typing pauses
             if Task.isCancelled { return }

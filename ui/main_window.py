@@ -624,6 +624,9 @@ class MainWindow(ShowsMixin, QMainWindow):
             self.show_status("⚠ " + self.user_data.load_warning, 20000)
 
         self.set_right_panel(self.user_data.right_panel, save=False)
+        from .connection import Connection
+        self.connection = Connection(self)                    # knows when the computer loses or regains the internet
+        self.connection.changed.connect(self._connection_changed)
         self._update_online_indicator()
         self.rescan_library()
         QTimer.singleShot(8000, self._auto_update_check)      # once a day, when online
@@ -3247,8 +3250,60 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.schedule_save()
         self.refresh_browse()
 
+    def _is_connected(self):
+        """The computer can reach the internet: the system says so, and our own last request didn't fail."""
+        conn = getattr(self, "connection", None)
+        return (conn.connected if conn is not None else True) and self.net.online is not False
+
+    def _web_on(self):
+        from core.offline_logic import web_on
+        return web_on(self.online_enabled, self._is_connected())
+
+    def _connection_changed(self, connected):
+        """The system says the connection dropped or came back while the app is open."""
+        if connected:
+            self.net.online = None                    # forget an earlier failed request: ask again
+        self._update_online_indicator()
+        self.refresh_browse()
+        if self.search_input.text().strip():
+            self.refresh_search_results()
+
+    def _offline_try_again(self):
+        self.net.online = None
+        if getattr(self, "connection", None) is not None:
+            self.connection.recheck()
+        self._update_online_indicator()
+        self.refresh_browse()
+
+    def _offline_search_block(self, v):
+        """Offline (or Online features off): Search is still useful, for your own music. No Podcasts/Audiobooks tiles."""
+        from core.offline_logic import reason, can_try_again
+        v.addWidget(self._muted_label(reason(self.online_enabled, self._is_connected())))
+        rows = [("Your Songs", self.show_library)]
+        if self.pq.recent:
+            rows.append(("Recently played", lambda: self.play_song(self.pq.recent[0], queue=list(self.pq.recent),
+                                                                   source="Recently played")))
+        for label, action in rows:
+            b = QPushButton(label)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setStyleSheet(f"QPushButton {{ color: {theme.TEXT}; background: transparent; border: none; text-align: left;"
+                            f" font-size: 16px; padding: 10px 8px; }} QPushButton:hover {{ background: {theme.HOVER}; }}")
+            b.clicked.connect(lambda _=False, a=action: a())
+            v.addWidget(b)
+        if can_try_again(self.online_enabled, self._is_connected()):
+            again = QPushButton("Try again")
+            again.setCursor(Qt.CursorShape.PointingHandCursor)
+            again.setStyleSheet(f"QPushButton {{ color: {theme.TEXT}; background: transparent; border: 1px solid {theme.SUBDUED};"
+                                f" border-radius: 16px; padding: 6px 18px; font-weight: 700; }}"
+                                f" QPushButton:hover {{ background: {theme.HOVER}; }}")
+            again.clicked.connect(self._offline_try_again)
+            v.addWidget(again, 0, Qt.AlignmentFlag.AlignLeft)
+
     def refresh_browse(self):
         from .shows_page import TileGrid, section_title
+        from core.offline_logic import search_hint
+        from core.i18n import tr
+        self.search_input.setPlaceholderText(tr(search_hint(self._web_on())))
         content = QWidget()
         content.setObjectName("browseContent")
         content.setStyleSheet("#browseContent { background: transparent; }")
@@ -3276,13 +3331,14 @@ class MainWindow(ShowsMixin, QMainWindow):
                 chips.addWidget(b)
             chips.addStretch()
             v.addLayout(chips)
-        v.addWidget(section_title("Browse all"))
-        v.addSpacing(8)
-        v.addWidget(TileGrid(self.browse_tiles()))
-        if self.online_enabled and not self._genres:
-            v.addWidget(self._muted_label("Loading music genres…" if self._genres == [] else ""))
-        elif not self.online_enabled:
-            v.addWidget(self._muted_label("Turn on Online features (Settings) to browse music genres."))
+        if self._web_on():
+            v.addWidget(section_title("Browse all"))
+            v.addSpacing(8)
+            v.addWidget(TileGrid(self.browse_tiles()))
+            if not self._genres:
+                v.addWidget(self._muted_label("Loading music genres…" if self._genres == [] else ""))
+        else:
+            self._offline_search_block(v)
         v.addStretch()
         theme.replace_scroll_widget(self.browse_scroll, content)
 
