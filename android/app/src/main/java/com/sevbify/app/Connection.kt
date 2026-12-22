@@ -15,6 +15,7 @@ object Connection {
     var connected by mutableStateOf(true)
         private set
     private var manager: ConnectivityManager? = null
+    private var current: Network? = null
 
     fun start(context: Context) {
         if (manager != null) return
@@ -23,8 +24,11 @@ object Connection {
         connected = reachable(m)
         try {
             m.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { connected = ok(caps) }
-                override fun onLost(network: Network) { connected = reachable(m) }
+                override fun onAvailable(network: Network) { current = network }
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { current = network; connected = ok(caps) }
+                // Trust the "lost" signal itself: asking Android again right now can still name the dying network as active.
+                // (Only if it is the one in use: switching from Wi-Fi to mobile data must not read as offline.)
+                override fun onLost(network: Network) { if (network == current) { current = null; connected = false } }
             })
         } catch (_: Exception) { /* no live updates; "Try again" still re-checks */ }
     }

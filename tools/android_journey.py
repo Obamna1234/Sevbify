@@ -583,6 +583,14 @@ def main():
         try:
             for cmd in ("cmd connectivity airplane-mode enable", "svc wifi disable", "svc data disable"):
                 ui.sh(cmd)                              # airplane mode alone isn't there on Android 8; Wi-Fi/data off works everywhere
+            down = False
+            for _ in range(8):                          # did the phone's network really go away?
+                time.sleep(2)
+                if "none" in ui.sh("dumpsys connectivity | grep -m1 'Active default network'").lower():
+                    down = True
+                    break
+            if not down:
+                return "skipped", "this Android didn't let the test turn its network off (Wi-Fi/airplane commands had no effect), so not checked here"
             for _ in range(12):
                 time.sleep(2.5)
                 seen = texts()
