@@ -65,7 +65,8 @@ def test_undo_does_not_hand_the_old_link_to_two_playlists(window):
 
 def test_the_menu_offers_the_change_only_for_imported_playlists_and_undo_only_right_after(window):
     imported = window._add_imported(_head(OLD, ["A"]), show=False)
-    made = window._add_imported(_head(OLD, ["A"], name="Made"), show=False)
+    made = window._add_imported(_head(NEW.replace(NEW[-3:], "zzz"), ["A"], name="Made"), show=False)
+    assert made is not imported
     made.source_link = ""
     texts = _menu_texts(window, imported)
     if texts is None:
