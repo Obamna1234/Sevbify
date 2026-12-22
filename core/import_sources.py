@@ -712,6 +712,18 @@ def pick_link(text, want_kind="playlist", expand=None):
     return {"ok": True, "info": info}
 
 
+def read_new_source(net, text, want_kind="playlist", jamendo_client_id="", should_stop=lambda: False, expand=None):
+    """Check what was pasted and read the new source, all before anything in the library changes:
+    {"ok": True, "info": …, "playlist": head, "tries": n} or {"ok": False, "reason": "…"}."""
+    got = pick_link(text, want_kind, expand)
+    if not got["ok"]:
+        return {"ok": False, "reason": got["reason"]}
+    res = import_one(net, got["info"]["link"], jamendo_client_id, should_stop=should_stop)
+    if res.get("ok"):
+        res["info"] = got["info"]
+    return res
+
+
 def source_change_problem(current_link, new_link, other_links):
     """Why a playlist can't take `new_link` as its source ("" when it can): it is already the link, or another
     playlist already comes from it (a check for new songs would then refresh the wrong one)."""

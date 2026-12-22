@@ -136,3 +136,20 @@ def test_a_hostile_playlist_is_cleaned_when_it_is_read(monkeypatch):
     t = got["tracks"][0]
     assert got["name"].startswith("List ") and len(got["name"]) == S.MAX_NAME and "\u202e" not in got["name"]
     assert (t.title, t.artist, len(t.album)) == ("T [31m", "A", S.MAX_TEXT)
+
+
+def test_nothing_is_requested_for_text_that_is_refused_and_a_failed_read_says_why(monkeypatch):
+    asked = []
+    monkeypatch.setattr(S, "import_one", lambda net, link, *a, **k: (asked.append(link) or
+                        {"ok": False, "reason": "It isn't there any more, or it isn't public", "tries": 1}))
+    bad = S.read_new_source(None, "https://example.com/x", "playlist", expand=NO_NET)
+    assert not bad["ok"] and asked == []                                          # refused before any request
+    gone = S.read_new_source(None, f"https://open.spotify.com/playlist/{PL}?si=1", "playlist", expand=NO_NET)
+    assert gone == {"ok": False, "reason": "It isn't there any more, or it isn't public", "tries": 1}
+    assert asked == [f"https://open.spotify.com/playlist/{PL}"]                   # only the clean link was asked for
+
+
+def test_a_good_read_hands_back_the_link_info_with_the_playlist(monkeypatch):
+    monkeypatch.setattr(S, "import_one", lambda net, link, *a, **k: {"ok": True, "playlist": {"name": "P"}, "tries": 1})
+    got = S.read_new_source(None, "https://www.deezer.com/en/playlist/908622995", "playlist", expand=NO_NET)
+    assert got["ok"] and got["info"]["link"] == "https://www.deezer.com/playlist/908622995" and got["playlist"]["name"] == "P"

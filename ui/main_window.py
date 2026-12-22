@@ -4197,6 +4197,115 @@ class MainWindow(ShowsMixin, QMainWindow):
             self.show_playlist(same)
         return same
 
+    def change_source_link(self, playlist):
+        """Playlist ••• → Change source link…: paste a playlist link, see what it is, then use it. The new link is read
+        completely BEFORE anything changes (a failure leaves the playlist and its old link alone); then the playlist
+        takes the link and is refreshed from it the way "Check for new songs" does, which never drops a song."""
+        from core import import_sources as S
+        kind = "album" if getattr(playlist, "kind", "") == "album" else "playlist"
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Change source link")
+        dlg.setMinimumWidth(460)
+        box = QVBoxLayout(dlg)
+        box.addWidget(QLabel(f"Paste a link to a {kind} (Spotify, Deezer, Apple Music, SoundCloud, YouTube or Jamendo):"))
+        edit = QLineEdit()
+        edit.setPlaceholderText("https://…")
+        edit.setMaxLength(S.MAX_PASTE)
+        box.addWidget(edit)
+        card = QLabel("")
+        card.setWordWrap(True)
+        card.setVisible(False)
+        box.addWidget(card)
+        buttons = QDialogButtonBox()
+        go = buttons.addButton("Check link", QDialogButtonBox.ButtonRole.AcceptRole)
+        cancel = buttons.addButton("Cancel", QDialogButtonBox.ButtonRole.RejectRole)
+        box.addWidget(buttons)
+        state = {"head": None, "busy": False, "closed": False}
+        dlg.finished.connect(lambda _r: state.update(closed=True))          # a read that ends after Cancel is ignored
+        cancel.clicked.connect(dlg.reject)
+        edit.textChanged.connect(lambda _t: (state.update(head=None), go.setText("Check link"), card.setVisible(False)))
+
+        def show_card(text, bad=False):
+            card.setText(text)
+            card.setStyleSheet(f"color: {'#f15e6c' if bad else theme.TEXT}; padding: 6px 0;")
+            card.setVisible(True)
+
+        def pressed():
+            if state["busy"]:
+                return
+            if state["head"] is not None:
+                return dlg.accept()
+            state["busy"] = True
+            go.setEnabled(False)
+            show_card("Reading the link…")
+
+            def done(got):
+                if state["closed"]:
+                    return
+                state["busy"] = False
+                go.setEnabled(True)
+                if not got.get("ok"):
+                    return show_card(got.get("reason") or "Couldn't read that link", bad=True)
+                head = got["playlist"]
+                why = S.source_change_problem(getattr(playlist, "source_link", ""), head.get("source_link") or "",
+                                              [p.source_link for p in self.playlists if p is not playlist
+                                               and getattr(p, "source_link", "")])
+                if why:
+                    return show_card(why, bad=True)
+                state["head"] = head
+                n = len(head.get("tracks") or [])
+                show_card(f"{got['info']['label']}: {head.get('name') or ''}\n{n} song{'s' if n != 1 else ''}. "
+                          f"Nothing is removed from your playlist.")
+                go.setText("Use this link")
+
+            def failed(e):
+                if state["closed"]:
+                    return
+                state["busy"] = False
+                go.setEnabled(True)
+                show_card(f"Couldn't read that link: {e}", bad=True)
+            self.online_call(S.read_new_source, self.net, edit.text(), kind, self.user_data.jamendo_client_id,
+                             on_done=done, on_error=failed)
+        go.clicked.connect(pressed)
+        if dlg.exec() != QDialog.DialogCode.Accepted or state["head"] is None:
+            return
+        self._apply_new_source(playlist, state["head"])
+
+    def _apply_new_source(self, playlist, head):
+        """The playlist takes the new link and is refreshed from it. Only called with a link that was read in full."""
+        from core import import_sources as S
+        if not any(playlist is q for q in self.playlists):                 # deleted while the window was open
+            return
+        new = head.get("source_link") or ""
+        why = S.source_change_problem(getattr(playlist, "source_link", ""), new,
+                                      [p.source_link for p in self.playlists if p is not playlist and getattr(p, "source_link", "")])
+        if why or not new.startswith("https://") or len(new) > 500:
+            return self.show_status(f"⚠ {why or 'Not changed: that link can not be kept'}", 10000)
+        old, before = playlist.source_link, len(playlist.songs)
+        playlist.source_link = new
+        playlist.origin = head.get("origin") or playlist.origin
+        alog("import", f"changed the source link of “{playlist.name}” to {new}")
+        self._add_imported(head, show=False)
+        self._source_undo = {"playlist": playlist, "link": old}
+        added = max(0, len(playlist.songs) - before)
+        self.show_status(f"Source link changed. {added} song{'s' if added != 1 else ''} added. "
+                         f"(Undo: ••• menu of “{playlist.name}”)", kind="info", timeout_ms=12000)
+
+    def undo_source_link(self):
+        """Puts the old link back. The songs that came in stay (nothing is ever removed)."""
+        u = getattr(self, "_source_undo", None)
+        self._source_undo = None
+        if not u or not any(u["playlist"] is q for q in self.playlists):
+            return
+        pl = u["playlist"]
+        if any(p is not pl and getattr(p, "source_link", "") == u["link"] for p in self.playlists):
+            return self.show_status("⚠ Another playlist now comes from the old link, so it was not put back.", 10000)
+        pl.source_link = u["link"]
+        self._playlists_changed(pl)
+        alog("import", f"put back the old source link of “{pl.name}”")
+        self.show_status(f"The old source link of “{pl.name}” is back. The songs that came in stay.", kind="info",
+                         timeout_ms=10000)
+
     def check_for_new_songs(self, playlist):
         """Playlist ••• → Check for new songs: read the link it was imported from again."""
         if getattr(playlist, "source_link", ""):
@@ -5092,6 +5201,10 @@ class MainWindow(ShowsMixin, QMainWindow):
             again = menu.addAction("↻  Check for new songs")
             again.setToolTip("Reads the link this playlist was imported from again and adds what is new.")
             again.triggered.connect(lambda: self.check_for_new_songs(playlist))
+            menu.addAction("🔗  Change source link…").triggered.connect(lambda: self.change_source_link(playlist))
+            undo = getattr(self, "_source_undo", None)
+            if undo and undo["playlist"] is playlist:
+                menu.addAction("↩  Undo source link change").triggered.connect(self.undo_source_link)
         flow = menu.addAction("〰  Sort by energy…")
         flow.setToolTip("Makes a copy of this playlist with the songs arranged by energy (energetic to calm, calm "
                         "to energetic, or mixed). This playlist isn't changed.")
