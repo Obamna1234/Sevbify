@@ -62,6 +62,7 @@ object Nav {
     var wrappedOpen by mutableStateOf(false)
     var sleepOpen by mutableStateOf(false)                      // Sleep timer choices                    // Your Wrapped (listening stats)                   // first Hide song: where to undo it
     var coverFor by mutableStateOf<com.sevbify.app.Playlist?>(null)
+    var changeSourceFor by mutableStateOf<com.sevbify.app.Playlist?>(null)  // Change source link…
     var coverSheetFor by mutableStateOf<com.sevbify.app.Playlist?>(null)    // Cover picture… (previous, photos, song covers)
     var creditsFor by mutableStateOf<Track?>(null)                 // View credits    // Choose cover picture: waiting for the photo picker
     var supportShow by mutableStateOf<Show?>(null)              // a podcast's own support links

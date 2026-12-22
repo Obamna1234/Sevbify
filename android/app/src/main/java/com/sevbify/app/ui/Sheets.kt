@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.runtime.remember
@@ -85,6 +86,7 @@ fun Sheets() {
     Nav.savedIn?.let { SavedInSheet(it) }
     Nav.flowFor?.let { FlowSheet(it) }
     Nav.coverSheetFor?.let { CoverSheet(it) }
+    Nav.changeSourceFor?.let { ChangeSourceSheet(it) }
     Nav.previewFor?.let { PreviewDialog(it) }
 }
 
@@ -284,6 +286,12 @@ private fun PlaylistMenuSheet(pl: com.sevbify.app.Playlist) {
                             Nav.say("Couldn't check “${pl.name}”: ${e.message}")
                         }
                     }
+                }
+            }
+            if (pl.sourceLink.isNotEmpty()) {
+                SheetItem(Icons.Filled.Link, tr("Change source link")) { close(); Nav.changeSourceFor = pl }
+                if (Library.sourceUndo?.first === pl) SheetItem(Icons.Filled.Refresh, tr("Undo source link change")) {
+                    close(); Library.undoSource().let { Nav.say(it.ifEmpty { "The old source link is back. The songs that came in stay." }) }
                 }
             }
             SheetItem(Icons.Filled.Waves, tr("Sort by energy…"), enabled = pl.tracks.size >= 3) { close(); Nav.flowFor = pl }

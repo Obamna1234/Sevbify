@@ -365,6 +365,40 @@ object Library {
         return pl
     }
 
+    /** The last "Change source link": the playlist and the link it had, so ••• → Undo source link change can put it back
+     *  (kept only while the app runs; the songs that came in are never taken out). */
+    var sourceUndo by mutableStateOf<Pair<Playlist, String>?>(null)
+
+    class SourceChange(val problem: String, val added: Int)
+
+    /** The playlist takes the link of [head] (already read in full: the bridge's import_one) and is refreshed from it
+     *  the way "Check for new songs" does, so nothing you had is ever dropped. Anything wrong changes nothing. */
+    fun changeSource(pl: Playlist, head: org.json.JSONObject): SourceChange {
+        if (playlists.none { it === pl }) return SourceChange("That playlist is gone", 0)
+        val link = head.optString("source_link")
+        if (!SourceLogic.keepable(link)) return SourceChange("That link can't be kept", 0)
+        if ((head.optString("kind") == "album") != (pl.kind == "album")) return SourceChange("That link is a different kind of thing", 0)
+        val why = SourceLogic.problem(pl.sourceLink, link, playlists.filter { it !== pl && it.sourceLink.isNotEmpty() }.map { it.sourceLink })
+        if (why.isNotEmpty()) return SourceChange(why, 0)
+        val old = pl.sourceLink
+        val before = pl.tracks.size
+        pl.sourceLink = link                                  // addImported now finds this playlist by the new link
+        addImported(head)
+        sourceUndo = pl to old
+        return SourceChange("", maxOf(0, pl.tracks.size - before))
+    }
+
+    /** Puts the old link back; "" when done, else why not. */
+    fun undoSource(): String {
+        val (pl, old) = sourceUndo ?: return ""
+        sourceUndo = null
+        if (playlists.none { it === pl }) return ""
+        if (playlists.any { it !== pl && it.sourceLink == old }) return "Another playlist now comes from the old link, so it was not put back"
+        pl.sourceLink = old
+        changed()
+        return ""
+    }
+
     /** A search you stayed on for a moment (not in a private session), like Spotify's Recent searches. */
     fun rememberSearch(q: String) {
         val text = q.trim()
