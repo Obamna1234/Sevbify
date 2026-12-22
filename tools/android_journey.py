@@ -581,22 +581,25 @@ def main():
         time.sleep(2)
         went, came_back, seen, browse = False, False, set(), set()
         try:
-            ui.sh("cmd connectivity airplane-mode enable")
+            for cmd in ("cmd connectivity airplane-mode enable", "svc wifi disable", "svc data disable"):
+                ui.sh(cmd)                              # airplane mode alone isn't there on Android 8; Wi-Fi/data off works everywhere
             for _ in range(12):
                 time.sleep(2.5)
                 seen = texts()
                 if offline_line in seen:
                     went = True
                     break
-            facts = (ui.sh("settings get global airplane_mode_on").strip() + " | "
-                     + ui.sh("dumpsys connectivity | grep -m2 -i 'validated\\|Active default'").strip()[:200])
+            facts = ("airplane " + ui.sh("settings get global airplane_mode_on").strip() + ", wifi "
+                     + ui.sh("settings get global wifi_on").strip() + ", "
+                     + " ".join(ui.sh("dumpsys connectivity | grep -m3 -iE 'active default|default network'").split())[:240])
             if went:
                 if "Back" in seen:                       # the search page is open: Back to the Browse page
                     ui.tap("Back", tries=1)
                     time.sleep(2)
                 browse = texts()
         finally:
-            ui.sh("cmd connectivity airplane-mode disable")
+            for cmd in ("cmd connectivity airplane-mode disable", "svc wifi enable", "svc data enable"):
+                ui.sh(cmd)
         for _ in range(20):
             time.sleep(3)
             if "Podcasts" in texts():

@@ -32,8 +32,11 @@ object Connection {
     /** Ask Android again now ("Try again"). */
     fun recheck() { manager?.let { connected = reachable(it) } }
 
-    private fun ok(c: NetworkCapabilities) =
-        c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    /** Conservative on purpose: any network that says it has internet counts as connected. Android's own "validated"
+     *  check can lag a few seconds after a start or a reconnect, and wrongly hiding the web parts is worse than showing
+     *  them (a search that can't reach the web already says so). A Wi-Fi that is connected but has no internet behind
+     *  it is therefore not called offline here. */
+    private fun ok(c: NetworkCapabilities) = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 
     private fun reachable(m: ConnectivityManager): Boolean {
         val n = m.activeNetwork ?: return false
