@@ -569,7 +569,8 @@ def main():
     run("Open Settings", settings, needs=["App opens"])
 
     def offline_search():
-        """Airplane mode on with the app open: Search shows your own music (no Podcasts / Audiobooks tiles); off again: they return."""
+        """Airplane mode on with the app open: the Search tab says it is offline, and its Browse page shows your own music
+        (no Podcasts / Audiobooks tiles); airplane mode off again: they return."""
         offline_line = "You're offline: showing your own music only."
 
         def texts():
@@ -578,7 +579,7 @@ def main():
         back_to_home()
         ui.tap("Search")
         time.sleep(2)
-        went, came_back, seen = False, False, set()
+        went, came_back, seen, browse = False, False, set(), set()
         try:
             ui.sh("cmd connectivity airplane-mode enable")
             for _ in range(12):
@@ -587,9 +588,14 @@ def main():
                 if offline_line in seen:
                     went = True
                     break
+            facts = (ui.sh("settings get global airplane_mode_on").strip() + " | "
+                     + ui.sh("dumpsys connectivity | grep -m2 -i 'validated\\|Active default'").strip()[:200])
+            if went:
+                if "Back" in seen:                       # the search page is open: Back to the Browse page
+                    ui.tap("Back", tries=1)
+                    time.sleep(2)
+                browse = texts()
         finally:
-            shown = {"Podcasts", "Audiobooks"} & seen
-            has_shortcuts = {"Your Songs", "Try again"} <= seen
             ui.sh("cmd connectivity airplane-mode disable")
         for _ in range(20):
             time.sleep(3)
@@ -597,11 +603,13 @@ def main():
                 came_back = True
                 break
         if not went:
-            return "fail", ("airplane mode on, but the Search tab never said it was offline; it showed: "
+            return "fail", (f"airplane mode on ({facts}), but the Search tab never said it was offline; it showed: "
                             + " / ".join(sorted(t for t in seen if t))[:300])
-        ok = went and not shown and has_shortcuts and came_back
-        return ("pass" if ok else "fail"), (f"offline note shown: {went}; Podcasts/Audiobooks tiles still there: {sorted(shown)}; "
-                                           f"Your Songs + Try again shown: {has_shortcuts}; tiles back after airplane mode off: {came_back}")
+        tiles = {"Podcasts", "Audiobooks"} & browse
+        shortcuts = {"Your Songs", "Try again"} <= browse
+        ok = not tiles and shortcuts and came_back
+        return ("pass" if ok else "fail"), (f"offline note shown: {went}; Podcasts/Audiobooks tiles still there: {sorted(tiles)}; "
+                                           f"Your Songs + Try again shown: {shortcuts}; tiles back after airplane mode off: {came_back}")
     run("Search when the connection drops", offline_search, needs=["App opens"])
 
     def pair_with_computer():

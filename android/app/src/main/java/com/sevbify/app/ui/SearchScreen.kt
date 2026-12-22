@@ -255,6 +255,10 @@ fun SearchScreen() {
                 }
             }
         }
+        // Offline on the search page: say so at the top (not below a long list), whatever is shown under it.
+        if (active && !online) item {
+            Muted(tr(OfflineLogic.reason(Library.settings.online, Connection.connected)))
+        }
         if (active && query.isBlank() && Library.searches.isNotEmpty()) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -281,8 +285,8 @@ fun SearchScreen() {
         if (!active && !online) {
             // Offline (or online features off): Search is still useful, for your own music. No Podcasts/Audiobooks tiles.
             item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    Muted(tr(OfflineLogic.reason(Library.settings.online, Connection.connected)), Modifier.padding(bottom = 8.dp))
+                Column {
+                    Muted(tr(OfflineLogic.reason(Library.settings.online, Connection.connected)))
                     OfflineRow("Your Songs") { Nav.go(Screen.YourSongs) }
                     OfflineRow("Downloads") { Nav.go(Screen.Downloads) }
                     if (Library.recent.isNotEmpty()) OfflineRow("Recently played") {
@@ -290,7 +294,7 @@ fun SearchScreen() {
                     }
                     if (OfflineLogic.canTryAgain(Library.settings.online, Connection.connected)) {
                         Gap(12.dp)
-                        androidx.compose.material3.OutlinedButton(onClick = { Connection.recheck() }) { Text(tr("Try again"), color = C.Text) }
+                        androidx.compose.material3.OutlinedButton(onClick = { Connection.recheck() }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(tr("Try again"), color = C.Text) }
                     }
                 }
             }
@@ -416,7 +420,6 @@ fun SearchScreen() {
                 }
             }
         }
-        if (!online) item { Muted(tr(OfflineLogic.reason(Library.settings.online, Connection.connected))) }
         if (note.isNotEmpty()) item { Muted(note) }
         item { Gap(24.dp) }
     }
@@ -425,7 +428,7 @@ fun SearchScreen() {
 /** One shortcut row on the offline Search page. */
 @Composable
 private fun OfflineRow(label: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(tr(label), style = MaterialTheme.typography.bodyLarge)
     }
 }
