@@ -535,6 +535,31 @@ def import_one(link, jamendo_client_id=""):
     return got
 
 
+@_call
+def source_link_pick(text, want_kind="playlist"):
+    """Playlist ••• → Change source link: the one music link in what was pasted, checked (see import_sources.pick_link):
+    {"ok": True, "link", "label", "service", "kind"} or {"ok": False, "reason"}. Nothing is read from the internet except
+    where a short share link has to be opened to see where it leads."""
+    from core import import_sources as S
+    got = S.pick_link(str(text or "")[:S.MAX_PASTE + 1], str(want_kind or "playlist"))
+    if not got.get("ok"):
+        return {"ok": False, "reason": got["reason"]}
+    info = got["info"]
+    return {"ok": True, "link": info["link"], "label": info["label"], "service": info["service"], "kind": info["kind"]}
+
+
+@_call
+def source_link_problem(current_link, new_link, others_json="[]"):
+    """"" when a playlist can take new_link as its source, else why not."""
+    import json
+    from core import import_sources as S
+    try:
+        others = [str(x) for x in json.loads(others_json or "[]")][:5000]
+    except ValueError:
+        others = []
+    return S.source_change_problem(str(current_link or ""), str(new_link or ""), others)
+
+
 def import_note():
     """What the import is waiting for right now ("The site was too busy · trying again"), or ""."""
     return _ok(_import["note"])

@@ -248,3 +248,16 @@ def test_no_connection_and_protected_songs_are_said_plainly(bridge):
                                       "download API page: [Errno 7] No address associated with hostname)"))
     assert said.startswith("no internet connection right now")
     assert "SoundCloud protects this song" in bridge._readable(Exception("[soundcloud] 1: This video is DRM protected"))
+
+
+def test_bridge_change_source_link_checks_the_pasted_text_and_the_new_link(bridge):
+    pl = "37i9dQZF1DXcBWIGoYBM5M"
+    ok = call(bridge, "source_link_pick", f"Listen! https://open.spotify.com/playlist/{pl}?si=abc", "playlist")
+    assert ok["ok"] and ok["link"] == f"https://open.spotify.com/playlist/{pl}" and ok["service"] == "spotify" and ok["kind"] == "playlist"
+    for text, want in (("https://example.com/list.txt", "only"), ("file:///etc/passwd", "no link"),
+                       (f"https://open.spotify.com/album/{pl}", "album"), ("x" * 9000, "too much")):
+        got = call(bridge, "source_link_pick", text, "playlist")
+        assert got["ok"] is False and want in got["reason"].lower(), (text[:30], got)
+    assert call(bridge, "source_link_problem", "https://a/1", "https://a/1", "[]").startswith("That is already")
+    assert call(bridge, "source_link_problem", "https://a/1", "https://a/2", '["https://a/2"]').startswith("Another playlist")
+    assert call(bridge, "source_link_problem", "https://a/1", "https://a/2", "not json") == ""

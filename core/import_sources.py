@@ -14,6 +14,7 @@ Nobody is ever signed in to: every page read here is one its owner made public. 
 """
 import csv
 import io
+import ipaddress
 import re
 import time
 import urllib.error
@@ -333,6 +334,9 @@ def fetch_collection(net, info, jamendo_client_id=""):
         head = importers.fetch_from_link(net, info["link"], jamendo_client_id, True)
     head = dict(head)
     head.update(kind=info["kind"], origin=service, source_link=info["link"])
+    head["name"] = clean_text(head.get("name"), MAX_NAME)
+    for t in head.get("tracks") or []:                  # whatever a site (or a hostile playlist) put in a title is only text
+        t.title, t.artist, t.album = clean_text(t.title), clean_text(t.artist), clean_text(t.album)
     if info["kind"] == "album":
         for t in head.get("tracks") or []:
             if not t.album:
@@ -593,3 +597,126 @@ def read_csv(text):
         out.append(OnlineTrack(title=title, artist=artist or "Unknown Artist", album=cell(al),
                                duration_ms=max(0, min(dur, 24 * 3600 * 1000))))
     return out
+
+
+# --- "Change source link": which pasted text may become a playlist's new link ----------------------------------
+# The same rules, and the same tests, on the PC, Android and iPhone (PlaylistLogic.sourceChangeProblem there).
+MAX_PASTE = 4000                 # characters of pasted text looked at
+MAX_LINK = 2000                  # characters in the one link
+MAX_TEXT = 300                   # a song's title / artist / album once read
+MAX_NAME = 200                   # a playlist's name once read
+_LINK_HOSTS = {
+    "spotify": ("open.spotify.com", "spotify.link", "spotify.app.link"),
+    "deezer": ("www.deezer.com", "deezer.com", "link.deezer.com", "deezer.page.link"),
+    "apple": ("music.apple.com", "geo.music.apple.com"),
+    "soundcloud": ("soundcloud.com", "www.soundcloud.com", "m.soundcloud.com", "on.soundcloud.com", "soundcloud.app.goo.gl"),
+    "jamendo": ("www.jamendo.com", "jamendo.com"),
+    "youtube": _YT_HOSTS,
+}
+_BANDCAMP_HOST = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}\.bandcamp\.com$")
+_ODD_CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+_INVISIBLE = re.compile("[\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff\u00ad]")   # not \u200d: emoji need it
+_WHO = "Spotify, Deezer, Apple Music, SoundCloud, YouTube, Jamendo and Bandcamp"
+
+
+def clean_text(value, limit=MAX_TEXT):
+    """Text from a website as plain text for a title: control characters become spaces, invisible and direction-flipping
+    characters go, and it is cut to `limit`. Letters, accents, emoji and every language are untouched."""
+    text = _INVISIBLE.sub("", _ODD_CONTROL.sub(" ", str(value or "")))
+    return text.strip()[:limit]
+
+
+def service_of_host(host):
+    """"spotify" for open.spotify.com, … or None when the address isn't one of the music sites (exact match: a lookalike
+    such as open.spotify.com.evil.com or a name in Cyrillic letters is not one)."""
+    host = (host or "").lower()
+    for service, hosts in _LINK_HOSTS.items():
+        if host in hosts:
+            return service
+    return "bandcamp" if _BANDCAMP_HOST.match(host) else None
+
+
+def _gate(url):
+    """(host, None) when the address is a plain https link to one of the music sites, else (None, why)."""
+    if len(url) > MAX_LINK:
+        return None, "That link is far too long"
+    try:
+        u = urllib.parse.urlparse(url)
+        port = u.port
+    except ValueError:
+        return None, "That isn't a proper link"
+    if u.scheme.lower() != "https":
+        return None, "Only https links are accepted"
+    if u.username is not None or u.password is not None or "@" in u.netloc:
+        return None, "A link with a name or password inside it isn't accepted"
+    if port is not None:
+        return None, "A link with a port number isn't accepted"
+    host = (u.hostname or "").lower().rstrip(".")
+    try:
+        ipaddress.ip_address(host)
+        return None, "A link made of numbers isn't accepted"
+    except ValueError:
+        pass
+    if not host.isascii() or service_of_host(host) is None:
+        return None, f"Sevbify reads playlists from {_WHO} only"
+    return host, None
+
+
+def _trim(url):
+    return url.rstrip(".,;:!?)]}>'\"")
+
+
+def pick_link(text, want_kind="playlist", expand=None):
+    """The one music link in pasted text, checked, or why not: {"ok": True, "info": classify(...)} or
+    {"ok": False, "reason": "..."}. Pasted share text ("Listen to this: https://open.spotify.com/…?si=…") works; text with
+    two different links, a link to another kind of thing, a file path, a script or a lookalike address does not. Short
+    share links are followed (a few steps, only between the music sites) with `expand`."""
+    text = str(text or "")
+    if len(text) > MAX_PASTE:
+        return {"ok": False, "reason": "That is too much text. Paste just the link"}
+    if _ODD_CONTROL.search(text.replace("\n", " ").replace("\r", " ").replace("\t", " ")):
+        return {"ok": False, "reason": "That text has characters a link never has"}
+    urls = []
+    for raw in _URL_RE.findall(text):
+        u = _trim(raw)
+        if u and u not in urls:
+            urls.append(u)
+    if not urls:
+        bare = text.strip()
+        if bare and not re.search(r"\s", bare) and "." in bare.split("/")[0] and "/" in bare and "://" not in bare:
+            urls = [_trim("https://" + bare)]          # "open.spotify.com/playlist/…" pasted without https://
+    if not urls:
+        return {"ok": False, "reason": "There is no link in that text"}
+    if len(urls) > 1:
+        return {"ok": False, "reason": "That text has more than one link. Paste just the one you want"}
+    url = urls[0]
+    host, why = _gate(url)
+    if why:
+        return {"ok": False, "reason": why}
+    if host in _SHORT_HOSTS:
+        url = (expand or expand_short_link)(url)
+        host2, why = _gate(url)
+        if why or host2 in _SHORT_HOSTS:
+            return {"ok": False, "reason": "Couldn't open that short link. Paste the long link instead"}
+        host = host2
+    info = classify(url)
+    if not info:
+        return {"ok": False, "reason": "That isn't a link Sevbify can read"}
+    if info.get("unsupported"):
+        return {"ok": False, "reason": info["unsupported"]}
+    if info["service"] != service_of_host(host):          # the address says one site, something inside it another
+        return {"ok": False, "reason": "That link isn't what it looks like"}
+    if info["kind"] != want_kind:
+        a = lambda w: ("an " if w[0] in "aeiou" else "a ") + w
+        return {"ok": False, "reason": f"That link is {a(info['kind'])}, not {a(want_kind)}"}
+    return {"ok": True, "info": info}
+
+
+def source_change_problem(current_link, new_link, other_links):
+    """Why a playlist can't take `new_link` as its source ("" when it can): it is already the link, or another
+    playlist already comes from it (a check for new songs would then refresh the wrong one)."""
+    if new_link == current_link:
+        return "That is already this playlist's link"
+    if new_link in (other_links or ()):
+        return "Another playlist already comes from that link"
+    return ""
