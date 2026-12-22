@@ -408,9 +408,9 @@ final class DemoPictures: XCTestCase {
         step("offline") {
             tab("Your Library")
             toRoot()
-            tap("Downloaded")
+            tap("On this phone")
             snap("offline_a")
-            tap("Downloaded")
+            tap("On this phone")
         }
 
         step("energy") {

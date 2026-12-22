@@ -1,7 +1,7 @@
 """Left 'Your Library' panel, laid out like Spotify's.
 
 Header: collapse button + "Your Library", + Create (Playlist / Folder), expand button.
-Chips: Playlists, Albums, Artists, Downloaded, To download. A search button that opens a filter box, and a
+Chips: Playlists, Albums, Artists, On this computer, To download. A search button that opens a filter box, and a
 sort/view button (Recents / Recently added / Alphabetical; Compact / List / Grid).
 Rows: Your Songs and To download (pinned), folders (open/close) with their playlists, playlists; albums and
 artists under their chips. Collapsed, the panel is a thin strip of covers; expanded, it fills the window as a grid.
@@ -23,7 +23,7 @@ MENU_STYLE = (f"QMenu {{ background: #282828; color: white; border: 1px solid #3
 
 SORTS = (("recents", "Recents"), ("added", "Recently added"), ("alpha", "Alphabetical"))
 VIEWS = (("compact", "Compact"), ("list", "List"), ("grid", "Grid"))
-CHIPS = (("playlists", "Playlists"), ("podcasts", "Podcasts"), ("audiobooks", "Audiobooks"), ("albums", "Albums"), ("artists", "Artists"), ("downloaded", "Downloaded"),
+CHIPS = (("playlists", "Playlists"), ("podcasts", "Podcasts"), ("audiobooks", "Audiobooks"), ("albums", "Albums"), ("artists", "Artists"), ("downloaded", "On this computer"),
          ("todownload", "To download"))
 COLLAPSED_WIDTH = 72
 

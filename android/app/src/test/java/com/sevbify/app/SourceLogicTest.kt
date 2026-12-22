@@ -24,4 +24,10 @@ class SourceLogicTest {
         assertTrue(SourceLogic.keepable("https://" + "p".repeat(492)))          // exactly 500 characters
         assertFalse(SourceLogic.keepable("https://" + "p".repeat(493)))
     }
+
+    @Test fun the_downloaded_chip_says_what_it_lists() {
+        assertEquals("On this phone", PlaylistLogic.chipLabel("downloaded"))
+        assertEquals("Playlists", PlaylistLogic.chipLabel("playlists"))
+        assertEquals("Audiobooks", PlaylistLogic.chipLabel("audiobooks"))
+    }
 }

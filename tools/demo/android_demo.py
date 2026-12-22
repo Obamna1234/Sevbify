@@ -245,9 +245,9 @@ def import_deezer():
 def library():
     lib_root()
     shot("origins_a", 3)
-    ui.tap("Downloaded", tries=2)
+    ui.tap("On this phone", tries=2)
     shot("offline_a", 2)
-    ui.tap("Downloaded", tries=1)
+    ui.tap("On this phone", tries=1)
     ui.tap("Road Trip", tries=2)
     shot("offline_b", 3)
     home()

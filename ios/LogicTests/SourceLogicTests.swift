@@ -20,4 +20,10 @@ final class SourceLogicTests: XCTestCase {
         XCTAssertTrue(SourceLogic.keepable("https://" + String(repeating: "p", count: 492)))        // exactly 500 characters
         XCTAssertFalse(SourceLogic.keepable("https://" + String(repeating: "p", count: 493)))
     }
+
+    func testTheDownloadedChipSaysWhatItLists() {
+        XCTAssertEqual(PlaylistLogic.chipLabel("downloaded"), "On this phone")
+        XCTAssertEqual(PlaylistLogic.chipLabel("playlists"), "Playlists")
+        XCTAssertEqual(PlaylistLogic.chipLabel("podcasts"), "Podcasts")
+    }
 }

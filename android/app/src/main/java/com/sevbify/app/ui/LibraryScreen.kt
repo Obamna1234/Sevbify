@@ -142,7 +142,7 @@ fun LibraryScreen() {
                     Box(Modifier.size(32.dp).clip(CircleShape).background(C.Card).clickable { chip = "" },
                         contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, "Show everything", Modifier.size(18.dp)) }
                 }
-                items(com.sevbify.app.PlaylistLogic.LIBRARY_CHIPS.map { it to tr(it.replaceFirstChar { c -> c.uppercase() }) }
+                items(com.sevbify.app.PlaylistLogic.LIBRARY_CHIPS.map { it to tr(com.sevbify.app.PlaylistLogic.chipLabel(it)) }
                           .filter { chip.isEmpty() || chip == it.first }) { (k, l) ->
                     Chip(l, chip == k) { chip = if (chip == k) "" else k }
                 }

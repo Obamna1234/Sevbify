@@ -12,6 +12,10 @@ object PlaylistLogic {
     /** The swipeable pages of Your Library: everything (""), then one page for every chip. */
     val LIBRARY_PAGES = listOf("") + LIBRARY_CHIPS
 
+    /** The words on a chip. "downloaded" says "On this phone": it lists the playlists whose every song is on the phone,
+     *  whether Sevbify saved it or the phone already had the file. */
+    fun chipLabel(key: String): String = if (key == "downloaded") "On this phone" else key.replaceFirstChar { it.uppercase() }
+
     /** What the rules need to know about a playlist in Your Library. */
     interface Row {
         val rowId: String

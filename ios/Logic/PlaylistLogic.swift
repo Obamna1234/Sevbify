@@ -18,6 +18,10 @@ enum PlaylistLogic {
     /// Your Library's filter chips, in the order they are shown.
     static let libraryChips = ["playlists", "albums", "podcasts", "downloaded"]
 
+    /// The words on a chip. "downloaded" says "On this phone": it lists the playlists whose every song is on the iPhone,
+    /// whether Sevbify saved it or the phone already had the file.
+    static func chipLabel(_ key: String) -> String { key == "downloaded" ? "On this phone" : key.capitalized }
+
     /// Does Your Library list this playlist? `query` is what was typed in the search, trimmed, in lower case.
     static func matches(_ row: LibraryRow, chip: String, query: String) -> Bool {
         if !query.isEmpty && !row.rowName.lowercased().contains(query) { return false }

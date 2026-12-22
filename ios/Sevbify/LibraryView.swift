@@ -92,7 +92,7 @@ struct LibraryView: View {
                             }.buttonStyle(.plain).accessibilityLabel("Show everything")
                         }
                         ForEach(PlaylistLogic.libraryChips.filter { chip.isEmpty || chip == $0 }, id: \.self) { key in
-                            chipButton(key, key.capitalized)
+                            chipButton(key, PlaylistLogic.chipLabel(key))
                         }
                     }
                 }
