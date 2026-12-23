@@ -554,6 +554,7 @@ final class DemoPictures: XCTestCase {
         }
 
         step("change source link") {
+            for _ in 0..<2 where !(app.buttons["Create"].exists && app.buttons["Create"].isHittable) { closeSheet() }   // a menu the step before may have left open
             tab("Your Library")
             toRoot()
             for _ in 0..<3 where find("Neon Nights", timeout: 1) == nil { app.swipeUp() }
@@ -564,7 +565,9 @@ final class DemoPictures: XCTestCase {
             tap("Cancel")
         }
         step("wrapped") {
+            for _ in 0..<2 where !(app.buttons["Create"].exists && app.buttons["Create"].isHittable) { closeSheet() }
             tab("Home")
+            toRoot()
             guard tap("Profile and settings"), tap("Your Wrapped") else { return }
             snap("wrapped_a", wait: 3)
             tap("All time")

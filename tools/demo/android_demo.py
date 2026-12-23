@@ -265,7 +265,7 @@ def change_source():
         home()
         return
     shot("change_source_a", 2)
-    ui.sh("input tap 540 600")
+    ui.tap("https://…", tries=2)             # the box (its hint), wherever the sheet put it
     ui.sh("input text 'https://example.com/list.txt'")
     time.sleep(1)
     ui.hide_keyboard()
