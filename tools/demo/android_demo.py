@@ -253,6 +253,48 @@ def library():
     home()
 
 
+def change_source():
+    """Playlist ••• → Change source link: the sheet, and a link that isn't a music site being refused."""
+    lib_root()
+    if not ui.tap("Neon Nights", tries=3):
+        ui.note("!! no imported playlist to change the link of")
+        return
+    time.sleep(2)
+    if not (ui.tap("More", tries=3) and ui.tap("Change source link", tries=3)):
+        ui.note("!! no Change source link")
+        home()
+        return
+    shot("change_source_a", 2)
+    ui.sh("input tap 540 600")
+    ui.sh("input text 'https://example.com/list.txt'")
+    time.sleep(1)
+    ui.hide_keyboard()
+    if ui.tap("Check link", tries=3):
+        shot("change_source_refused", 3)
+    ui.tap("Cancel", tries=2)
+    home()
+
+
+def wrapped():
+    """Your Wrapped: the first card and the last one (its button above the phone's own buttons)."""
+    home()
+    if not (ui.tap("Settings", tries=2) and ui.tap("Your Wrapped", tries=3)):
+        ui.note("!! no Your Wrapped")
+        return
+    shot("wrapped_a", 3)
+    ui.tap("All time", tries=2)
+    time.sleep(2)
+    w, h = ui.screen_size()
+    for _ in range(14):
+        if any(n[0] == "SEVBIFY" for n in ui.nodes()):
+            break
+        ui.sh(f"input tap {int(w * 0.8)} {int(h * 0.5)}")
+        time.sleep(1.2)
+    shot("wrapped_last", 1)
+    ui.back()
+    home()
+
+
 def energy():
     lib_root()
     ui.tap("Chill Evenings", tries=3)
@@ -529,6 +571,8 @@ def main():
     step("import", import_deezer)
     step("preview", preview)
     step("library", library)
+    step("change source link", change_source)
+    step("wrapped", wrapped)
     step("energy", energy)
     step("blend", blend)
     step("podcast", podcast)

@@ -553,6 +553,30 @@ final class DemoPictures: XCTestCase {
             }
         }
 
+        step("change source link") {
+            tab("Your Library")
+            toRoot()
+            for _ in 0..<3 where find("Neon Nights", timeout: 1) == nil { app.swipeUp() }
+            guard tap("Neon Nights"), tap("Playlist menu") else { return }
+            guard tap("Change source link") else { closeSheet(); return }
+            snap("change_source_a", wait: 2)
+            if typeLink("https://example.com/list.txt"), tap("Check link") { snap("change_source_refused", wait: 3) }
+            tap("Cancel")
+        }
+        step("wrapped") {
+            tab("Home")
+            guard tap("Profile and settings"), tap("Your Wrapped") else { return }
+            snap("wrapped_a", wait: 3)
+            tap("All time")
+            Thread.sleep(forTimeInterval: 2)
+            for _ in 0..<14 where !app.staticTexts["SEVBIFY"].exists {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+                Thread.sleep(forTimeInterval: 1.0)
+            }
+            snap("wrapped_last", wait: 1)
+            tap("Close")
+        }
+
         note("done")
     }
 }
