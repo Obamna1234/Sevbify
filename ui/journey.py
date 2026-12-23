@@ -425,6 +425,70 @@ class Journey:
         return ("pass" if ok else "fail"), (f"when the connection dropped: tiles hidden {not tiles}, shortcuts {texts[:4]}; "
                                            f"when it came back: tiles shown {tiles_back}")
 
+    def step_change_source_link(self):
+        """Playlist ••• → Change source link…, without the internet: the real check of what was pasted refuses bad text;
+        a new link that "was read" (two made-up lists stand in for the sites) is taken, every song is kept, a link another
+        playlist uses is refused, and Undo puts the old link back. Reading a real link from a real site is NOT part of
+        this step (the import steps and "Check for new songs" cover the reading itself)."""
+        from core import import_sources as S
+        from core.online.models import OnlineTrack
+        w = self.w
+        old, new = "https://www.jamendo.com/playlist/500000001", "https://www.jamendo.com/playlist/500000002"
+
+        def head(link, titles, name):
+            return {"name": name, "cover_url": "", "owner": "", "truncated": False, "kind": "playlist", "origin": "jamendo",
+                    "source_link": link, "tracks": [OnlineTrack(title=t, artist="Journey") for t in titles]}
+        refused = [t for t in ("https://example.com/playlist/1", "file:///etc/passwd", "C:\\Users\\me\\list.txt",
+                               "http://www.jamendo.com/playlist/500000002", "https://www.jamendo.com@evil.example/playlist/5",
+                               old + " " + new, "https://127.0.0.1/playlist/1", "x" * 5000)
+                   if not S.pick_link(t, "playlist", expand=lambda u: u)["ok"]]
+        accepted = S.pick_link("Listen: " + new + "?utm=1", "playlist", expand=lambda u: u)
+        pl = w._add_imported(head(old, ["One", "Two", "Three"], "Journey source"), show=False)
+        other = w._add_imported(head("https://www.jamendo.com/playlist/500000003", ["Else"], "Journey other"), show=False)
+        try:
+            w._apply_new_source(pl, head(other.source_link, ["One"], "x"))                 # in use: refused
+            kept_link = pl.source_link == old
+            w._apply_new_source(pl, head(new, ["One", "Three", "Four"], "Journey source"))
+            titles = [x.title for x in pl.songs]
+            changed = pl.source_link == new and set(titles) == {"One", "Two", "Three", "Four"} and len(titles) == 4
+            menu = [a.text() for a in w.build_playlist_menu(pl).actions()]
+            offered = any("Change source link" in t for t in menu) and any("Undo source link" in t for t in menu)
+            w.undo_source_link()
+            undone = pl.source_link == old and len(pl.songs) == 4
+        finally:
+            w.delete_playlists([q for q in (pl, other) if any(q is x for x in w.playlists)], ask=False)
+        ok = len(refused) == 8 and accepted.get("ok") and accepted["info"]["link"] == new and kept_link and changed \
+            and offered and undone
+        return ("pass" if ok else "fail"), (f"bad text refused {len(refused)}/8; share text accepted {bool(accepted.get('ok'))}; "
+                                           f"link in use refused {kept_link}; changed and kept every song {changed} {titles}; "
+                                           f"menu entries {offered}; undo {undone}. Not covered here: reading a real site.")
+
+    def step_wrapped_back(self):
+        """Your Wrapped: on the last card (every time span) a click on the left goes back and stays back, and the
+        summary's button sits inside the window."""
+        from PyQt6.QtCore import Qt, QPoint
+        from PyQt6.QtTest import QTest
+        w = self.w
+        seen = []
+        story, _state = w.show_wrapped("4 weeks")
+        try:
+            for period in ("4 weeks", "6 months", "This year", "All time"):
+                story.set_period(period)
+                last = len(story.cards) - 1
+                if last < 1:
+                    seen.append((period, "one card only"))
+                    continue
+                story.show_card(last)
+                r = story.card_rect()
+                inside = r.bottom() + 16 + story.actions.height() <= story.height()
+                QTest.mouseClick(story, Qt.MouseButton.LeftButton, pos=QPoint(int(r.left()) + 10, int(r.center().y())))
+                story._tick()
+                seen.append((period, story.index == last - 1 and inside))
+        finally:
+            story.close_story()
+        ok = bool(seen) and all(v is True or v == "one card only" for _p, v in seen)
+        return ("pass" if ok else "fail"), f"back from the last card, per time span: {seen}"
+
     def step_zoom(self):
         """Ctrl + then Ctrl 0: the size changes straight away (no restart), and the window keeps its size."""
         w = self.w
@@ -479,6 +543,8 @@ class Journey:
         self.run_step("Your own music plays", self.step_own_music, needs=["App opens"])
         self.run_step("Open Settings", self.step_settings, needs=["App opens"])
         self.run_step("Search when the connection drops", self.step_offline_search, needs=["App opens"])
+        self.run_step("Change a playlist's source link", self.step_change_source_link, needs=["App opens"])
+        self.run_step("Your Wrapped: back from the last card", self.step_wrapped_back, needs=["App opens"])
         self.run_step("Zoom instantly", self.step_zoom, needs=["App opens"])
         self.run_step("Activity log is written", self.step_activity_log, needs=["App opens"])
         w.save_now()

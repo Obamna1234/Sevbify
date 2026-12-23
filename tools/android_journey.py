@@ -623,6 +623,62 @@ def main():
                                            f"Your Songs + Try again shown: {shortcuts}; tiles back after airplane mode off: {came_back}")
     run("Search when the connection drops", offline_search, needs=["App opens"])
 
+    def wrapped_back():
+        """Your Wrapped (All time, so the songs this journey played count): tap on to the last card, tap its left side:
+        the card before it comes and stays (it used to jump straight forward again). The last card's button is wholly on
+        the screen, above the phone's own buttons. The phone's Back closes the story."""
+        w, h = ui.screen_size()
+        button = "Make a “Your Top Songs” playlist"
+
+        def texts():
+            return {n[0] for n in ui.nodes()}
+
+        def bottom_of(label):
+            ui.sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
+            for m in re.finditer(r"<node [^>]*>", ui.sh("cat /sdcard/ui.xml")):
+                if f'text="{label}"' in m.group(0):
+                    b = re.findall(r"\d+", re.search(r'bounds="([^"]*)"', m.group(0)).group(1))
+                    return int(b[3])
+            return None
+        back_to_home()
+        if not (ui.tap("Settings", tries=2) and ui.tap("Your Wrapped", tries=3)):
+            return "fail", "couldn't open Your Wrapped from the side menu"
+        time.sleep(3)
+        ui.tap("All time", tries=2)
+        time.sleep(3)
+        on_last = False
+        for _ in range(16):
+            seen = texts()
+            if "SEVBIFY" in seen:
+                on_last = True
+                break
+            if "Nothing played" in " ".join(seen):
+                ui.back()
+                return "skipped", "nothing counted as played yet on this phone, so the story has one card"
+            ui.sh(f"input tap {int(w * 0.8)} {int(h * 0.5)}")
+            time.sleep(1.2)
+        if not on_last:
+            ui.shot("wrapped_stuck", 1)
+            ui.back()
+            return "fail", "never reached the last card: " + " / ".join(sorted(t for t in texts() if t))[:300]
+        bottom = bottom_of(button)
+        ui.shot("wrapped_last", 0.5)
+        ui.sh(f"input tap {int(w * 0.1)} {int(h * 0.5)}")
+        time.sleep(1.5)
+        went_back = "SEVBIFY" not in texts()
+        time.sleep(3)
+        stayed = "SEVBIFY" not in texts()
+        ui.back()
+        time.sleep(1.5)
+        closed = "All time" not in texts()
+        if not closed:
+            ui.back()
+        clear = bottom is None or bottom <= h - 20          # None: no top songs, so no button on this card
+        ok = went_back and stayed and closed and clear
+        return ("pass" if ok else "fail"), (f"left tap on the last card went back: {went_back}, stayed back: {stayed}; "
+                                           f"button bottom {bottom} of screen height {h} (on screen: {clear}); Back closed it: {closed}")
+    run("Your Wrapped: back from the last card", wrapped_back, needs=["App opens"])
+
     def pair_with_computer():
         """The real thing both ways: this computer runs Sevbify's pairing listener (core/pairing.py), the phone opens
         its QR link (as the camera app would), taps Pair, then receives a song the computer sends and accepts it."""
