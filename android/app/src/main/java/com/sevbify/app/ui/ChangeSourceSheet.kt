@@ -69,7 +69,7 @@ fun ChangeSourceSheet(pl: Playlist) {
                 said = "${pick.optString("label")}: ${h.optString("name")}\n$n song${if (n == 1) "" else "s"}. Nothing is removed from your playlist."
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                if (text == asked) said = "Couldn't read that link: ${e.message}"; bad = true
+                if (text == asked) { said = "Couldn't read that link: ${e.message}"; bad = true }
             } finally { busy = false }
         }
     }
@@ -79,7 +79,7 @@ fun ChangeSourceSheet(pl: Playlist) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
                verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(tr("Change source link"), style = MaterialTheme.typography.titleMedium)
-            Text(tr("Paste a link to a $kind (Spotify, Deezer, Apple Music, SoundCloud, YouTube or Jamendo)."), color = C.Sub)
+            Text(tr("Paste a link to a $kind (Spotify, Deezer, Apple Music, SoundCloud, YouTube, Jamendo or Bandcamp)."), color = C.Sub)
             OutlinedTextField(value = text, onValueChange = { text = it.take(4001); head = null; said = ""; bad = false },
                 modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("https://…") },
                 colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(

@@ -261,3 +261,15 @@ def test_bridge_change_source_link_checks_the_pasted_text_and_the_new_link(bridg
     assert call(bridge, "source_link_problem", "https://a/1", "https://a/1", "[]").startswith("That is already")
     assert call(bridge, "source_link_problem", "https://a/1", "https://a/2", '["https://a/2"]').startswith("Another playlist")
     assert call(bridge, "source_link_problem", "https://a/1", "https://a/2", "not json") == ""
+
+
+def test_bridge_source_link_pick_also_refuses_a_source_already_in_use_however_it_is_written(bridge):
+    sc = "https://soundcloud.com/Some-DJ/sets/Summer-Mix"
+    used = call(bridge, "source_link_pick", sc, "playlist", "https://www.deezer.com/playlist/101",
+                '["https://soundcloud.com/some-dj/sets/summer-mix"]')
+    assert used["ok"] is False and used["reason"].startswith("Another playlist")
+    own = call(bridge, "source_link_pick", sc, "playlist", "https://soundcloud.com/some-dj/sets/summer-mix", "[]")
+    assert own["ok"] is False and own["reason"].startswith("That is already")
+    for others in ("[]", "not json", "5", "null", '{"a": 1}'):
+        free = call(bridge, "source_link_pick", sc, "playlist", "https://www.deezer.com/playlist/101", others)
+        assert free["ok"] and free["link"] == sc, others

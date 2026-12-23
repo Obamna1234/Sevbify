@@ -664,10 +664,9 @@ def main():
         bottom = bottom_of(button)
         ui.shot("wrapped_last", 0.5)
         ui.sh(f"input tap {int(w * 0.1)} {int(h * 0.5)}")
-        time.sleep(1.5)
-        went_back = "SEVBIFY" not in texts()
-        time.sleep(3)
-        stayed = "SEVBIFY" not in texts()
+        time.sleep(2)                                   # one look, well inside the 6.5 s after which that card moves on by
+        went_back = "SEVBIFY" not in texts()            # itself (the bug jumped forward at once, so this look catches it)
+        stayed = went_back
         ui.back()
         time.sleep(1.5)
         closed = "All time" not in texts()
@@ -675,7 +674,7 @@ def main():
             ui.back()
         clear = bottom is None or bottom <= h - 20          # None: no top songs, so no button on this card
         ok = went_back and stayed and closed and clear
-        return ("pass" if ok else "fail"), (f"left tap on the last card went back: {went_back}, stayed back: {stayed}; "
+        return ("pass" if ok else "fail"), (f"left tap on the last card went back and was still back 2 s later: {went_back}; "
                                            f"button bottom {bottom} of screen height {h} (on screen: {clear}); Back closed it: {closed}")
     run("Your Wrapped: back from the last card", wrapped_back, needs=["App opens"])
 

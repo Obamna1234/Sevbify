@@ -437,7 +437,7 @@ class Journey:
 
         def head(link, titles, name):
             return {"name": name, "cover_url": "", "owner": "", "truncated": False, "kind": "playlist", "origin": "jamendo",
-                    "source_link": link, "tracks": [OnlineTrack(title=t, artist="Journey") for t in titles]}
+                    "source_link": link, "tracks": [OnlineTrack(title=t, artist="Sevbify Test Artist") for t in titles]}
         refused = [t for t in ("https://example.com/playlist/1", "file:///etc/passwd", "C:\\Users\\me\\list.txt",
                                "http://www.jamendo.com/playlist/500000002", "https://www.jamendo.com@evil.example/playlist/5",
                                old + " " + new, "https://127.0.0.1/playlist/1", "x" * 5000)

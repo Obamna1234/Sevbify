@@ -40,7 +40,10 @@ class Connection(QObject):
     @property
     def known(self):
         """Can the system tell us at all? (If not, the window goes by what its own requests report.)"""
-        return self._info is not None
+        if self._info is None:
+            return False
+        from PyQt6.QtNetwork import QNetworkInformation
+        return self._info.reachability() != QNetworkInformation.Reachability.Unknown
 
     def recheck(self):
         """Ask the system again now ("Try again")."""

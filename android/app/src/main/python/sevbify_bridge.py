@@ -548,8 +548,9 @@ def source_link_pick(text, want_kind="playlist", current_link="", others_json="[
         return {"ok": False, "reason": got["reason"]}
     info = got["info"]
     try:
-        others = [str(x) for x in json.loads(others_json or "[]")][:5000]
-    except ValueError:
+        listed = json.loads(others_json or "[]")
+        others = [str(x) for x in listed][:5000] if isinstance(listed, list) else []
+    except (ValueError, TypeError):
         others = []
     why = S.source_change_problem(str(current_link or ""), info["link"], others) if (current_link or others) else ""
     if why:

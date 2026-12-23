@@ -750,7 +750,7 @@ def source_key(link):
     service, kind = info["service"], info["kind"]
     if service == "apple":
         return f"apple:{kind}:{info.get('id') or link}"
-    if service == "deezer" and str(info.get("id") or "").isascii() and str(info.get("id") or "").isdigit():
+    if service == "deezer" and re.fullmatch(r"[0-9]{1,20}", str(info.get("id") or "")):
         return f"deezer:{kind}:{int(info['id'])}"
     if service in ("soundcloud", "bandcamp"):
         return info["link"].lower()

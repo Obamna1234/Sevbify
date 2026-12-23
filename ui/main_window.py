@@ -4302,8 +4302,6 @@ class MainWindow(ShowsMixin, QMainWindow):
             return self.show_status("⚠ Not changed: that link could not be used", 10000)
         alog("import", f"changed the source link of “{playlist.name}” to {new}")
         self._source_undo = {"playlist": playlist, "link": old, "origin": old_origin}
-        if getattr(self, "open_playlist", None) is playlist and self.stack.currentWidget() is self.playlist_page:
-            self.refresh_playlist_page()                 # the open page shows the songs that came in
         added = max(0, len(playlist.songs) - before)
         self.show_status(f"Source link changed. {added} song{'s' if added != 1 else ''} added. "
                          f"(Undo: ••• menu of “{playlist.name}”)", kind="info", timeout_ms=12000)

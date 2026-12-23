@@ -239,3 +239,9 @@ def test_review_more_invisible_characters_go_and_a_blank_looking_name_is_not_kep
 def test_review_too_much_text_is_said_not_cut():
     got = S.pick_link("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M" + " " * 4000 + "x")
     assert not got["ok"] and "too much" in got["reason"].lower()
+
+
+def test_review_a_damaged_saved_link_never_breaks_the_check():
+    huge = "https://www.deezer.com/playlist/" + "9" * 5000
+    for odd in (huge, "", "C:\\music\\list.m3u", "https://[", "http://x", "\ud800"):
+        assert S.source_change_problem(odd, "https://www.deezer.com/playlist/123", [odd, huge]) == ""
