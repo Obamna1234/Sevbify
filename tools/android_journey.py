@@ -664,9 +664,22 @@ def main():
         bottom = bottom_of(button)
         ui.shot("wrapped_last", 0.5)
         ui.sh(f"input tap {int(w * 0.1)} {int(h * 0.5)}")
-        time.sleep(2)                                   # one look, well inside the 6.5 s after which that card moves on by
-        went_back = "SEVBIFY" not in texts()            # itself (the bug jumped forward at once, so this look catches it)
+        time.sleep(0.7)
+        # The card before the last moves on by itself after 6.5 s, and reading the screen can take longer than that on an
+        # emulator. So hold a finger on the card (that pauses it, like a person reading) while the screen is read.
+        import subprocess
+        hold = subprocess.Popen(["adb", "shell", "input", "swipe", str(int(w * 0.8)), str(int(h * 0.5)),
+                                 str(int(w * 0.8)), str(int(h * 0.5)), "20000"])
+        time.sleep(1)
+        t0 = time.time()
+        went_back = "SEVBIFY" not in texts()            # the bug jumped forward at once, so this look catches it
+        read_s = time.time() - t0
         stayed = went_back
+        try:
+            hold.wait(timeout=30)
+        except Exception:
+            hold.kill()
+        time.sleep(1)
         ui.back()
         time.sleep(1.5)
         closed = "All time" not in texts()
@@ -674,7 +687,7 @@ def main():
             ui.back()
         clear = bottom is None or bottom <= h - 20          # None: no top songs, so no button on this card
         ok = went_back and stayed and closed and clear
-        return ("pass" if ok else "fail"), (f"left tap on the last card went back and was still back 2 s later: {went_back}; "
+        return ("pass" if ok else "fail"), (f"left tap on the last card went back and stayed (read while held, took {read_s:.1f} s): {went_back}; "
                                            f"button bottom {bottom} of screen height {h} (on screen: {clear}); Back closed it: {closed}")
     run("Your Wrapped: back from the last card", wrapped_back, needs=["App opens"])
 
