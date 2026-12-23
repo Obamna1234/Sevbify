@@ -236,7 +236,7 @@ def import_deezer():
     open_link(DEEZER, "android.intent.action.SEND")
     wait_for("Found", 30)                    # the link is looked at first: what it is, before anything is imported
     shot("import_a", 2)
-    ui.tap("Import", tries=3)
+    ui.tap("Import", tries=3, below=400)     # the green button, not the page's title of the same name
     if wait_for("Neon Nights", 40):
         shot("import_b", 3)
     home()

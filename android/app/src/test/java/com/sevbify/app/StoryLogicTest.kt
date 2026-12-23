@@ -24,4 +24,13 @@ class StoryLogicTest {
         c.card = -1                                    // another time span
         assertEquals(0f, c.show(0, false, 0.7f))
     }
+
+    @Test fun a_card_takes_its_full_time_by_the_clock() {
+        assertEquals(0f, StoryLogic.barAfter(0f, 0), 0.0001f)
+        assertEquals(0.5f, StoryLogic.barAfter(0f, 3250), 0.0001f)
+        assertEquals(1f, StoryLogic.barAfter(0f, 6500), 0.0001f)
+        assertEquals(1f, StoryLogic.barAfter(0.9f, 60000), 0.0001f)
+        assertEquals(0.7f, StoryLogic.barAfter(0.4f, 1950), 0.0001f)       // after a pause it goes on from where it was
+        assertEquals(0.4f, StoryLogic.barAfter(0.4f, -5), 0.0001f)
+    }
 }

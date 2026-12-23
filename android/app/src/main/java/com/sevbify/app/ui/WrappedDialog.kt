@@ -98,7 +98,16 @@ fun WrappedDialog(onClose: () -> Unit) {
         // as a card too: forgetting that made going back from it jump straight forward again.
         progress.snapTo(clock.show(index, last, progress.value))
         if (paused || last) return@LaunchedEffect
-        progress.animateTo(1f, tween(((1f - progress.value) * 6500).toInt().coerceAtLeast(1), easing = LinearEasing))
+        // Timed by the clock, not by an animation: with the phone's animations switched off (an accessibility setting)
+        // an animation ends at once, and every card flew past straight to the last one.
+        val from = progress.value
+        val t0 = android.os.SystemClock.uptimeMillis()
+        while (true) {
+            val p = StoryLogic.barAfter(from, android.os.SystemClock.uptimeMillis() - t0)
+            progress.snapTo(p)
+            if (p >= 1f) break
+            delay(33)
+        }
         if (index < n - 1) index += 1
     }
     // Drawn in the app's own window (like the feature tour), not a Dialog: a Dialog's window is not told where the status

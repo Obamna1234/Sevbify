@@ -10,6 +10,12 @@ object StoryLogic {
         return if (x < width / 3f) (i - 1).coerceAtLeast(0) else (i + 1).coerceAtMost(n - 1)
     }
 
+    /** Milliseconds a card stays before the next one comes by itself. */
+    const val CARD_MS = 6500L
+
+    /** The bar's place [ms] after it stood at [from]: it fills in CARD_MS at an even pace, by the clock. */
+    fun barAfter(from: Float, ms: Long): Float = (from + ms.coerceAtLeast(0) / CARD_MS.toFloat()).coerceIn(0f, 1f)
+
     /** Remembers which card the bar is running for, so a press (pause) does not start it again but a new card does. */
     class Clock {
         var card = -1
