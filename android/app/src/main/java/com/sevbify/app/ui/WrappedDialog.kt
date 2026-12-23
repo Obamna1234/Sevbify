@@ -1,5 +1,6 @@
 package com.sevbify.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -57,10 +58,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.sevbify.app.Bridge
 import com.sevbify.app.Library
+import com.sevbify.app.StoryLogic
 import com.sevbify.app.Track
 import com.sevbify.app.tr
 import kotlinx.coroutines.delay
@@ -78,9 +78,9 @@ fun WrappedDialog(onClose: () -> Unit) {
     var index by remember { mutableIntStateOf(0) }
     val progress = remember { Animatable(0f) }
     var paused by remember { mutableStateOf(false) }
-    val startedFor = remember { intArrayOf(-1) }
+    val clock = remember { StoryLogic.Clock() }
     LaunchedEffect(period) {
-        startedFor[0] = -1
+        clock.card = -1
         st = try { Bridge.obj("wrapped", Library.listensJson(), period) } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             JSONObject()
@@ -93,21 +93,26 @@ fun WrappedDialog(onClose: () -> Unit) {
     val last = card?.optString("kind") == "summary"
     // the card's bar fills up, then the next card comes
     LaunchedEffect(index, n, paused) {
-        if (n == 0 || paused) return@LaunchedEffect
-        if (last) { progress.snapTo(1f); return@LaunchedEffect }
-        if (startedFor[0] != index) { progress.snapTo(0f); startedFor[0] = index }      // a press only pauses it
+        if (n == 0) return@LaunchedEffect
+        // A new card starts its bar from nothing (the last card's is full); a press only pauses it. The last card counts
+        // as a card too: forgetting that made going back from it jump straight forward again.
+        progress.snapTo(clock.show(index, last, progress.value))
+        if (paused || last) return@LaunchedEffect
         progress.animateTo(1f, tween(((1f - progress.value) * 6500).toInt().coerceAtLeast(1), easing = LinearEasing))
         if (index < n - 1) index += 1
     }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // Drawn in the app's own window (like the feature tour), not a Dialog: a Dialog's window is not told where the status
+    // bar and the phone's own buttons are on every phone, so the page sat too low and its button under those buttons.
+    BackHandler { onClose() }
+    run {
+        Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { } }) {
             if (card == null) {
                 Text(tr("Working it out…"), color = C.Sub, modifier = Modifier.align(Alignment.Center))
             } else {
                 StoryCard(card, Modifier.fillMaxSize().pointerInput(n) {
                     detectTapGestures(
                         onPress = { paused = true; tryAwaitRelease(); paused = false },
-                        onTap = { o -> if (o.x < size.width / 3f) index = (index - 1).coerceAtLeast(0) else if (index < n - 1) index += 1 })
+                        onTap = { o -> index = StoryLogic.tapped(index, n, o.x, size.width.toFloat()) })
                 }, key = "$period/$index")
                 Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -185,7 +190,7 @@ private fun StoryCard(c: JSONObject, modifier: Modifier, key: String) {
             }
         }
         val e = enter.value
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 90.dp, start = u * 8, end = u * 8, bottom = 100.dp)
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(top = 90.dp, start = u * 8, end = u * 8, bottom = 100.dp)
                 .graphicsLayer { alpha = e; translationY = (1 - e) * 60f },
                verticalArrangement = if (c.optString("kind") in listOf("intro", "big")) Arrangement.Center else Arrangement.Top) {
             val kind = c.optString("kind")

@@ -57,6 +57,17 @@ def test_the_story_steps_through_its_cards_and_makes_the_playlist(window):
     assert story.index == 0
     story.show_card(len(story.cards) - 1)
     assert story.card["kind"] == "summary" and not story.actions.isHidden()
+    last = story.index                                   # back from the last card works, and it stays back
+    QTest.keyClick(story, Qt.Key.Key_Left)
+    story._tick()
+    assert story.index == last - 1 and story.actions.isHidden()
+    r = story.card_rect()                                # a click on the card's left third does the same
+    story.show_card(last)
+    QTest.mouseClick(story, Qt.MouseButton.LeftButton, pos=r.topLeft().toPoint() + __import__("PyQt6.QtCore").QtCore.QPoint(10, 200))
+    story._tick()
+    assert story.index == last - 1
+    assert r.bottom() + 16 + story.actions.height() <= story.height()      # the button is inside the window, clear of its edge
+    story.show_card(last)
     assert story.picture().width() == 1080
     before = len(window.playlists)
     story.make_btn.click()

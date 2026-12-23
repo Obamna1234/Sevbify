@@ -87,7 +87,7 @@ struct WrappedView: View {
                         .onEnded { v in
                             paused = false
                             if abs(v.translation.width) < 12 && abs(v.translation.height) < 12 {
-                                if v.location.x < UIScreen.main.bounds.width / 3 { go(-1) } else { go(1) }
+                                go(StoryLogic.tapStep(x: v.location.x, width: UIScreen.main.bounds.width))
                             } else if v.translation.height > 120 { dismiss() }
                         })
                 VStack(spacing: 10) {
@@ -154,8 +154,7 @@ struct WrappedView: View {
     }
 
     private func go(_ step: Int) {
-        let next = index + step
-        guard next >= 0, next < cards.count else { if step < 0 { progress = 0; shownAt = Date() }; return }
+        guard let next = StoryLogic.step(index, cards.count, step) else { if step < 0 { progress = 0; shownAt = Date() }; return }
         withAnimation(.easeInOut(duration: 0.25)) { index = next }
         progress = 0
         shownAt = Date()
