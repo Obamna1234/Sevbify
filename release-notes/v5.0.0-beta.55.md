@@ -3,7 +3,7 @@
 
 **What's new**
 - Change source link: an imported playlist can now follow a new link (its ••• menu), also on another service. Sevbify reads the new link first and shows what it found; nothing is ever removed from your playlist, and "Undo source link change" in the same menu puts the old link back. Only links to Spotify, Deezer, Apple Music, SoundCloud, YouTube, Jamendo and Bandcamp are accepted; files, other websites and odd addresses are refused with the reason
-- Search when you're offline: instead of Podcasts, Audiobooks and genre tiles that can't load, Search shows a note, shortcuts to Your Songs, Downloads and Recently played, and "Try again". The same when Online features are switched off
+- Search when you're offline: instead of Podcasts, Audiobooks and genre tiles that can't load, Search shows a note, shortcuts to Your Songs, Downloads and Recently played, and "Try again". With Online features switched off it shows the same shortcuts
 - Your Wrapped: the last card's button no longer sits under the phone's own buttons (Android); tapping the left side goes back from the last card too; the cards keep their pace when the phone's animations are switched off; there is always a Close button
 - Recommended songs: "Refresh" works again on Android and no longer disappears; on every app the list stays when a refresh finds nothing new
 - Android: the notification shows the song that is playing after the next one starts with the screen off
