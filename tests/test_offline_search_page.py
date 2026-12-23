@@ -44,3 +44,21 @@ def test_online_features_off_shows_your_own_music_without_a_try_again_button(win
     assert not _page(window).findChildren(TileGrid)
     assert "Online features are off: showing your own music only." in texts
     assert "Try again" not in texts                                  # the setting, not the connection, is what's off
+
+
+def test_one_site_timing_out_is_not_offline_when_the_system_says_connected(window):
+    class Sys:                                           # a system that can tell, and says "connected"
+        connected, known = True, True
+        def recheck(self): pass
+    window.connection = Sys()
+    window.net.online = False                            # one request to one site failed
+    assert window._is_connected() and window._web_on() == window.online_enabled
+    window.connection.connected = False
+    assert not window._is_connected()
+    class Blind:                                         # a system that can't tell: our own requests decide
+        connected, known = True, False
+        def recheck(self): pass
+    window.connection = Blind()
+    assert not window._is_connected()
+    window.net.online = True
+    assert window._is_connected()

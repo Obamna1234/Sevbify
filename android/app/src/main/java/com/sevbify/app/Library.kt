@@ -367,7 +367,7 @@ object Library {
 
     /** The last "Change source link": the playlist and the link it had, so ••• → Undo source link change can put it back
      *  (kept only while the app runs; the songs that came in are never taken out). */
-    var sourceUndo by mutableStateOf<Pair<Playlist, String>?>(null)
+    var sourceUndo by mutableStateOf<Triple<Playlist, String, String>?>(null)   // playlist, old link, old origin
 
     class SourceChange(val problem: String, val added: Int)
 
@@ -381,20 +381,25 @@ object Library {
         val why = SourceLogic.problem(pl.sourceLink, link, playlists.filter { it !== pl && it.sourceLink.isNotEmpty() }.map { it.sourceLink })
         if (why.isNotEmpty()) return SourceChange(why, 0)
         val old = pl.sourceLink
+        val oldOrigin = pl.origin
         val before = pl.tracks.size
         pl.sourceLink = link                                  // addImported now finds this playlist by the new link
-        addImported(head)
-        sourceUndo = pl to old
+        try { addImported(head) } catch (e: Exception) {      // nothing half-done: the old link stays
+            pl.sourceLink = old; pl.origin = oldOrigin; changed()
+            return SourceChange("Couldn't use that link", 0)
+        }
+        sourceUndo = Triple(pl, old, oldOrigin)
         return SourceChange("", maxOf(0, pl.tracks.size - before))
     }
 
     /** Puts the old link back; "" when done, else why not. */
     fun undoSource(): String {
-        val (pl, old) = sourceUndo ?: return ""
+        val (pl, old, oldOrigin) = sourceUndo ?: return ""
         sourceUndo = null
         if (playlists.none { it === pl }) return ""
         if (playlists.any { it !== pl && it.sourceLink == old }) return "Another playlist now comes from the old link, so it was not put back"
         pl.sourceLink = old
+        pl.origin = oldOrigin                                 // the badge says the old service again
         changed()
         return ""
     }

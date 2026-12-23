@@ -3251,9 +3251,14 @@ class MainWindow(ShowsMixin, QMainWindow):
         self.refresh_browse()
 
     def _is_connected(self):
-        """The computer can reach the internet: the system says so, and our own last request didn't fail."""
+        """The computer can reach the internet. The system's word decides where it can tell (one music site timing out
+        is not "offline"); only where it can't does our own last request decide."""
         conn = getattr(self, "connection", None)
-        return (conn.connected if conn is not None else True) and self.net.online is not False
+        if conn is not None and not conn.connected:
+            return False
+        if conn is not None and getattr(conn, "known", False):
+            return True
+        return self.net.online is not False
 
     def _web_on(self):
         from core.offline_logic import web_on
@@ -4207,10 +4212,10 @@ class MainWindow(ShowsMixin, QMainWindow):
         dlg.setWindowTitle("Change source link")
         dlg.setMinimumWidth(460)
         box = QVBoxLayout(dlg)
-        box.addWidget(QLabel(f"Paste a link to a {kind} (Spotify, Deezer, Apple Music, SoundCloud, YouTube or Jamendo):"))
+        box.addWidget(QLabel(f"Paste a link to a {kind} (Spotify, Deezer, Apple Music, SoundCloud, YouTube, Jamendo or Bandcamp):"))
         edit = QLineEdit()
         edit.setPlaceholderText("https://…")
-        edit.setMaxLength(S.MAX_PASTE)
+        edit.setMaxLength(S.MAX_PASTE + 1)             # one more than is read, so too much text is said, not cut
         box.addWidget(edit)
         card = QLabel("")
         card.setWordWrap(True)
@@ -4238,12 +4243,15 @@ class MainWindow(ShowsMixin, QMainWindow):
             state["busy"] = True
             go.setEnabled(False)
             show_card("Reading the link…")
+            asked = edit.text()                          # what was in the box when Check link was pressed
 
             def done(got):
                 if state["closed"]:
                     return
                 state["busy"] = False
                 go.setEnabled(True)
+                if edit.text() != asked:                 # the box was changed meanwhile: this answer is for another link
+                    return card.setVisible(False)
                 if not got.get("ok"):
                     return show_card(got.get("reason") or "Couldn't read that link", bad=True)
                 head = got["playlist"]
@@ -4263,8 +4271,9 @@ class MainWindow(ShowsMixin, QMainWindow):
                     return
                 state["busy"] = False
                 go.setEnabled(True)
-                show_card(f"Couldn't read that link: {e}", bad=True)
-            self.online_call(S.read_new_source, self.net, edit.text(), kind, self.user_data.jamendo_client_id,
+                if edit.text() == asked:
+                    show_card(f"Couldn't read that link: {e}", bad=True)
+            self.online_call(S.read_new_source, self.net, asked, kind, self.user_data.jamendo_client_id,
                              on_done=done, on_error=failed)
         go.clicked.connect(pressed)
         if dlg.exec() != QDialog.DialogCode.Accepted or state["head"] is None:
@@ -4281,12 +4290,20 @@ class MainWindow(ShowsMixin, QMainWindow):
                                       [p.source_link for p in self.playlists if p is not playlist and getattr(p, "source_link", "")])
         if why or not new.startswith("https://") or len(new) > 500:
             return self.show_status(f"⚠ {why or 'Not changed: that link can not be kept'}", 10000)
-        old, before = playlist.source_link, len(playlist.songs)
+        old, old_origin, before = playlist.source_link, getattr(playlist, "origin", ""), len(playlist.songs)
         playlist.source_link = new
         playlist.origin = head.get("origin") or playlist.origin
+        try:
+            self._add_imported(head, show=False)
+        except Exception as e:                           # nothing half-done: the old link stays
+            playlist.source_link, playlist.origin = old, old_origin
+            self._playlists_changed(playlist)
+            alog("import", f"could not change the source link of “{playlist.name}”: {e}")
+            return self.show_status("⚠ Not changed: that link could not be used", 10000)
         alog("import", f"changed the source link of “{playlist.name}” to {new}")
-        self._add_imported(head, show=False)
-        self._source_undo = {"playlist": playlist, "link": old}
+        self._source_undo = {"playlist": playlist, "link": old, "origin": old_origin}
+        if getattr(self, "open_playlist", None) is playlist and self.stack.currentWidget() is self.playlist_page:
+            self.refresh_playlist_page()                 # the open page shows the songs that came in
         added = max(0, len(playlist.songs) - before)
         self.show_status(f"Source link changed. {added} song{'s' if added != 1 else ''} added. "
                          f"(Undo: ••• menu of “{playlist.name}”)", kind="info", timeout_ms=12000)
@@ -4301,6 +4318,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         if any(p is not pl and getattr(p, "source_link", "") == u["link"] for p in self.playlists):
             return self.show_status("⚠ Another playlist now comes from the old link, so it was not put back.", 10000)
         pl.source_link = u["link"]
+        pl.origin = u.get("origin", pl.origin)           # the badge says the old service again
         self._playlists_changed(pl)
         alog("import", f"put back the old source link of “{pl.name}”")
         self.show_status(f"The old source link of “{pl.name}” is back. The songs that came in stay.", kind="info",
@@ -8763,6 +8781,14 @@ class MainWindow(ShowsMixin, QMainWindow):
                          "A song already streaming plays to its end.", kind="info", timeout_ms=6000)
 
     def _update_online_indicator(self):
+        now = self._is_connected()                       # Search's Browse page follows the connection both ways
+        if getattr(self, "_was_connected", now) != now and hasattr(self, "search_input"):
+            self._was_connected = now
+            try:
+                self.refresh_browse()
+            except Exception:
+                pass
+        self._was_connected = now
         if not self.online_enabled:
             state = "disabled"
         elif self.net.online is False:

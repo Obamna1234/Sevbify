@@ -92,7 +92,7 @@ fun WrappedDialog(onClose: () -> Unit) {
     val card = if (n > 0) cards!!.getJSONObject(index.coerceIn(0, n - 1)) else null
     val last = card?.optString("kind") == "summary"
     // the card's bar fills up, then the next card comes
-    LaunchedEffect(index, n, paused) {
+    LaunchedEffect(index, n, paused, st) {              // st: another time span starts its first card's bar again
         if (n == 0) return@LaunchedEffect
         // A new card starts its bar from nothing (the last card's is full); a press only pauses it. The last card counts
         // as a card too: forgetting that made going back from it jump straight forward again.
@@ -107,7 +107,11 @@ fun WrappedDialog(onClose: () -> Unit) {
     run {
         Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { } }) {
             if (card == null) {
-                Text(tr("Working it out…"), color = C.Sub, modifier = Modifier.align(Alignment.Center))
+                Text(tr(if (st == null) "Working it out…" else "Couldn't work it out. Try again later."), color = C.Sub,
+                     modifier = Modifier.align(Alignment.Center))
+                IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp)) {
+                    Icon(Icons.Filled.Close, "Close", tint = Color.White)       // always a way out, even with nothing to show
+                }
             } else {
                 StoryCard(card, Modifier.fillMaxSize().pointerInput(n) {
                     detectTapGestures(

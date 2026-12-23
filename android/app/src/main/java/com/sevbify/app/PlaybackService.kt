@@ -219,7 +219,7 @@ class PlaybackService : MediaLibraryService() {
             // the notification comes back at the next change.
             // Not allowed to *start* the foreground: still show what is playing now. Without the foreground request
             // Media3 only posts the notification again, which Android allows, so the title no longer stays on the
-            // previous song (seen on beta.54: Solar Fire in the shade while another song played).
+            // previous song (seen on beta.54: the last song in the shade while another one played).
             try {
                 super.onUpdateNotification(session, false)
                 Player.diagLog("notification updated without the foreground: Android didn't allow it in the background")

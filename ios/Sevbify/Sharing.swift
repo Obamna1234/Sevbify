@@ -67,6 +67,7 @@ struct WrappedView: View {
     @State private var progress: Double = 0
     @State private var paused = false
     @State private var shownAt = Date()
+    @State private var loaded = false
     private let seconds = 6.5
     private let tick = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
@@ -137,13 +138,21 @@ struct WrappedView: View {
                     }
                 }
             } else {
-                Text("Working it out…").foregroundColor(C.dim).frame(maxHeight: .infinity)
+                Text(loaded ? "Couldn't work it out. Try again later." : "Working it out…").foregroundColor(C.dim).frame(maxHeight: .infinity)
+                HStack {                                    // always a way out, even with nothing to show
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
+                            .frame(width: 34, height: 34).background(Circle().fill(Color.white.opacity(0.15)))
+                    }.accessibilityLabel("Close")
+                }.padding(.horizontal, 10).padding(.top, 6)
             }
         }
         .preferredColorScheme(.dark)
         .statusBarHidden()
         .task(id: period) {
             st = try? await Bridge.object("wrapped", [Listens.json(), period])
+            loaded = true
             index = 0; progress = 0; shownAt = Date()
         }
         .onReceive(tick) { _ in

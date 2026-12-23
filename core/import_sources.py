@@ -15,6 +15,7 @@ Nobody is ever signed in to: every page read here is one its owner made public. 
 import csv
 import io
 import ipaddress
+import unicodedata
 import re
 import time
 import urllib.error
@@ -186,13 +187,10 @@ def expand_short_link(text, opener=None, hops=4):
         return text
     opener = opener or urllib.request.build_opener(_NoRedirect)
     for _ in range(hops):
-        try:
-            u = urllib.parse.urlparse(url)
-        except ValueError:
+        host, why = _gate(url)                      # https, no name/password, no port, no numbers, a music site
+        if why or host not in allowed:
             return text
-        if u.scheme != "https" or (u.hostname or "").lower() not in allowed:
-            return text
-        if (u.hostname or "").lower() not in _SHORT_HOSTS:
+        if host not in _SHORT_HOSTS:
             return url
         req = urllib.request.Request(url, headers={"User-Agent": importers.BROWSER_UA}, method="GET")
         try:
@@ -204,7 +202,10 @@ def expand_short_link(text, opener=None, hops=4):
             return text
         if not nxt:
             return text
-        url = urllib.parse.urljoin(url, nxt)
+        try:
+            url = urllib.parse.urljoin(url, nxt)
+        except ValueError:
+            return text
     return text
 
 
@@ -334,7 +335,9 @@ def fetch_collection(net, info, jamendo_client_id=""):
         head = importers.fetch_from_link(net, info["link"], jamendo_client_id, True)
     head = dict(head)
     head.update(kind=info["kind"], origin=service, source_link=info["link"])
-    head["name"] = clean_text(head.get("name"), MAX_NAME)
+    head["name"] = clean_text(head.get("name"), MAX_NAME) or f"{SERVICES[service]} {info['kind']}"   # never a blank-looking name
+    if "owner" in head:
+        head["owner"] = clean_text(head.get("owner"), MAX_NAME)
     for t in head.get("tracks") or []:                  # whatever a site (or a hostile playlist) put in a title is only text
         t.title, t.artist, t.album = clean_text(t.title), clean_text(t.artist), clean_text(t.album)
     if info["kind"] == "album":
@@ -615,7 +618,8 @@ _LINK_HOSTS = {
 }
 _BANDCAMP_HOST = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}\.bandcamp\.com$")
 _ODD_CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]")
-_INVISIBLE = re.compile("[\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff\u00ad]")   # not \u200d: emoji need it
+_INVISIBLE = re.compile("[\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff\u00ad\u061c\u180e"
+                        "\u115f\u1160\u3164\uffa0\U000e0000-\U000e007f]")   # not \u200d: emoji need it
 _WHO = "Spotify, Deezer, Apple Music, SoundCloud, YouTube, Jamendo and Bandcamp"
 
 
@@ -676,6 +680,7 @@ def pick_link(text, want_kind="playlist", expand=None):
         return {"ok": False, "reason": "That is too much text. Paste just the link"}
     if _ODD_CONTROL.search(text.replace("\n", " ").replace("\r", " ").replace("\t", " ")):
         return {"ok": False, "reason": "That text has characters a link never has"}
+    text = _INVISIBLE.sub("", text)                    # invisible and direction-flipping characters never reach a link
     urls = []
     for raw in _URL_RE.findall(text):
         u = _trim(raw)
@@ -690,14 +695,21 @@ def pick_link(text, want_kind="playlist", expand=None):
     if len(urls) > 1:
         return {"ok": False, "reason": "That text has more than one link. Paste just the one you want"}
     url = urls[0]
+    if url.lower().count("://") > 1 or "%3a%2f%2f" in url.lower() or "%3a//" in url.lower():
+        return {"ok": False, "reason": "That text has more than one link. Paste just the one you want"}   # a link inside a link
     host, why = _gate(url)
     if why:
         return {"ok": False, "reason": why}
+    url = "https://" + host + url[len(urllib.parse.urlparse(url).netloc) + url.index("://") + 3:]   # HTTPS://OPEN.SPOTIFY.COM/… is fine
     if host in _SHORT_HOSTS:
-        url = (expand or expand_short_link)(url)
+        dead = {"ok": False, "reason": "Couldn't open that short link. Paste the long link instead"}
+        try:
+            url = str((expand or expand_short_link)(url) or "")
+        except Exception:
+            return dead
         host2, why = _gate(url)
-        if why or host2 in _SHORT_HOSTS:
-            return {"ok": False, "reason": "Couldn't open that short link. Paste the long link instead"}
+        if why or host2 in _SHORT_HOSTS or service_of_host(host2) != service_of_host(host):   # a Spotify short link leads to Spotify
+            return dead
         host = host2
     info = classify(url)
     if not info:
@@ -706,10 +718,43 @@ def pick_link(text, want_kind="playlist", expand=None):
         return {"ok": False, "reason": info["unsupported"]}
     if info["service"] != service_of_host(host):          # the address says one site, something inside it another
         return {"ok": False, "reason": "That link isn't what it looks like"}
+    if not _plain_link(info):
+        return {"ok": False, "reason": "That link has characters a link never has"}
     if info["kind"] != want_kind:
         a = lambda w: ("an " if w[0] in "aeiou" else "a ") + w
         return {"ok": False, "reason": f"That link is {a(info['kind'])}, not {a(want_kind)}"}
     return {"ok": True, "info": info}
+
+
+def _plain_link(info):
+    """Is the rebuilt link made of ordinary characters only? Everything is plain ASCII with no "..", except the name part
+    of an Apple Music address, which may be in any language (letters, digits, marks and % . _ - only)."""
+    link = info.get("link") or ""
+    if len(link) > 500 or "/../" in link or "/./" in link or link.endswith(("/..", "/.")):
+        return False
+    if info.get("service") == "deezer" and not re.fullmatch(r"[0-9]{1,20}", str(info.get("id") or "")):
+        return False
+    if info.get("service") != "apple":
+        return link.isascii()
+    return all(c.isascii() and (c.isalnum() or c in ":/?=%._-") or (not c.isascii() and unicodedata.category(c)[0] in "LMN")
+               for c in link)
+
+
+def source_key(link):
+    """One key for one source, however its link is written: SoundCloud addresses ignore capitals, an Apple Music
+    playlist is its id (whatever the country or the name in the address), a Deezer one its number."""
+    link = str(link or "")
+    info = classify(link) if link else None
+    if not info or info.get("unsupported"):
+        return link
+    service, kind = info["service"], info["kind"]
+    if service == "apple":
+        return f"apple:{kind}:{info.get('id') or link}"
+    if service == "deezer" and str(info.get("id") or "").isascii() and str(info.get("id") or "").isdigit():
+        return f"deezer:{kind}:{int(info['id'])}"
+    if service in ("soundcloud", "bandcamp"):
+        return info["link"].lower()
+    return info["link"] or link
 
 
 def read_new_source(net, text, want_kind="playlist", jamendo_client_id="", should_stop=lambda: False, expand=None):
@@ -727,8 +772,9 @@ def read_new_source(net, text, want_kind="playlist", jamendo_client_id="", shoul
 def source_change_problem(current_link, new_link, other_links):
     """Why a playlist can't take `new_link` as its source ("" when it can): it is already the link, or another
     playlist already comes from it (a check for new songs would then refresh the wrong one)."""
-    if new_link == current_link:
+    new = source_key(new_link)
+    if new_link == current_link or new == source_key(current_link):
         return "That is already this playlist's link"
-    if new_link in (other_links or ()):
+    if new_link in (other_links or ()) or new in {source_key(x) for x in (other_links or ())}:
         return "Another playlist already comes from that link"
     return ""

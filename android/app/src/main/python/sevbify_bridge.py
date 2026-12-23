@@ -536,15 +536,24 @@ def import_one(link, jamendo_client_id=""):
 
 
 @_call
-def source_link_pick(text, want_kind="playlist"):
+def source_link_pick(text, want_kind="playlist", current_link="", others_json="[]"):
     """Playlist ••• → Change source link: the one music link in what was pasted, checked (see import_sources.pick_link):
     {"ok": True, "link", "label", "service", "kind"} or {"ok": False, "reason"}. Nothing is read from the internet except
-    where a short share link has to be opened to see where it leads."""
+    where a short share link has to be opened to see where it leads. With current_link / others_json (the links of the
+    other playlists) it also refuses a link this playlist or another one already comes from, however it is written."""
+    import json
     from core import import_sources as S
     got = S.pick_link(str(text or "")[:S.MAX_PASTE + 1], str(want_kind or "playlist"))
     if not got.get("ok"):
         return {"ok": False, "reason": got["reason"]}
     info = got["info"]
+    try:
+        others = [str(x) for x in json.loads(others_json or "[]")][:5000]
+    except ValueError:
+        others = []
+    why = S.source_change_problem(str(current_link or ""), info["link"], others) if (current_link or others) else ""
+    if why:
+        return {"ok": False, "reason": why}
     return {"ok": True, "link": info["link"], "label": info["label"], "service": info["service"], "kind": info["kind"]}
 
 

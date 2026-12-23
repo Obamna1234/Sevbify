@@ -50,14 +50,18 @@ fun ChangeSourceSheet(pl: Playlist) {
     fun check() {
         if (busy) return
         busy = true; bad = false; said = "Reading the link…"
+        val asked = text                                   // what was in the box when Check link was pressed
         scope.launch {
             try {
-                val pick = Bridge.obj("source_link_pick", text.take(4001), kind)
+                val others = org.json.JSONArray(Library.playlists.filter { it !== pl && it.sourceLink.isNotEmpty() }.map { it.sourceLink })
+                val pick = Bridge.obj("source_link_pick", asked.take(4001), kind, pl.sourceLink, others.toString())
+                if (text != asked) return@launch            // the box was changed meanwhile: this answer is for another link
                 if (!pick.optBoolean("ok")) { said = pick.optString("reason"); bad = true; return@launch }
                 val link = pick.optString("link")
                 val why = SourceLogic.problem(pl.sourceLink, link, Library.playlists.filter { it !== pl && it.sourceLink.isNotEmpty() }.map { it.sourceLink })
                 if (why.isNotEmpty()) { said = why; bad = true; return@launch }
                 val r = Bridge.obj("import_one", link, Library.settings.jamendoId)
+                if (text != asked) return@launch
                 if (!r.optBoolean("ok")) { said = r.optString("reason").ifEmpty { "Couldn't read that link" }; bad = true; return@launch }
                 val h = r.getJSONObject("playlist")
                 val n = h.optJSONArray("tracks")?.length() ?: 0
@@ -65,7 +69,7 @@ fun ChangeSourceSheet(pl: Playlist) {
                 said = "${pick.optString("label")}: ${h.optString("name")}\n$n song${if (n == 1) "" else "s"}. Nothing is removed from your playlist."
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                said = "Couldn't read that link: ${e.message}"; bad = true
+                if (text == asked) said = "Couldn't read that link: ${e.message}"; bad = true
             } finally { busy = false }
         }
     }
@@ -76,7 +80,7 @@ fun ChangeSourceSheet(pl: Playlist) {
                verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(tr("Change source link"), style = MaterialTheme.typography.titleMedium)
             Text(tr("Paste a link to a $kind (Spotify, Deezer, Apple Music, SoundCloud, YouTube or Jamendo)."), color = C.Sub)
-            OutlinedTextField(value = text, onValueChange = { text = it.take(4000); head = null; said = ""; bad = false },
+            OutlinedTextField(value = text, onValueChange = { text = it.take(4001); head = null; said = ""; bad = false },
                 modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("https://…") },
                 colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                     focusedTextColor = C.Text, unfocusedTextColor = C.Text, cursorColor = C.Green,

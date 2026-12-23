@@ -44,7 +44,7 @@ HOSTILE = [
     # lookalike or disguised addresses
     ("https://open.spotify.com.evil.com/playlist/" + PL, "only"),
     ("https://evil.com/open.spotify.com/playlist/" + PL, "only"),
-    ("https://evil.com/?u=https://open.spotify.com/playlist/" + PL, "only"),
+    ("https://evil.com/?u=https://open.spotify.com/playlist/" + PL, "more than one link"),
     ("https://open-spotify.com/playlist/" + PL, "only"),
     ("https://\u043epen.spotify.com/playlist/" + PL, "only"),                    # Cyrillic o
     ("https://xn--pen-spotify-ghk.com/playlist/" + PL, "only"),
@@ -153,3 +153,89 @@ def test_a_good_read_hands_back_the_link_info_with_the_playlist(monkeypatch):
     monkeypatch.setattr(S, "import_one", lambda net, link, *a, **k: {"ok": True, "playlist": {"name": "P"}, "tries": 1})
     got = S.read_new_source(None, "https://www.deezer.com/en/playlist/908622995", "playlist", expand=NO_NET)
     assert got["ok"] and got["info"]["link"] == "https://www.deezer.com/playlist/908622995" and got["playlist"]["name"] == "P"
+
+
+# --- found by the independent review (23 Dec) ------------------------------------------------------------------
+def _pick(text, kind="playlist", expand=None):
+    return S.pick_link(text, kind, expand or (lambda u: u))
+
+
+def test_review_capital_letters_in_an_ordinary_link_are_fine():
+    got = _pick("HTTPS://OPEN.SPOTIFY.COM/playlist/37i9dQZF1DXcBWIGoYBM5M")
+    assert got["ok"] and got["info"]["link"] == "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+
+
+def test_review_a_link_inside_a_link_is_refused():
+    for text in ("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M,https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd",
+                 "https://open.spotify.com/x?u=https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+                 "https://open.spotify.com/x?u=https%3A%2F%2Fopen.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"):
+        got = _pick(text)
+        assert not got["ok"] and "more than one link" in got["reason"], text
+
+
+def test_review_apple_names_keep_any_language_but_nothing_odd():
+    ok = _pick("https://music.apple.com/jp/playlist/今日のヒット/pl.f4d106fed2bd41149aaacabb233eb5eb")
+    assert ok["ok"]
+    enc = _pick("https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb")
+    assert enc["ok"]
+    flipped = _pick("https://music.apple.com/us/playlist/\u202eabc/pl.f4d106fed2bd41149aaacabb233eb5eb")
+    assert flipped["ok"] and "\u202e" not in flipped["info"]["link"]            # the invisible character is simply gone
+    for slug in ("..", "a@evil.com", "x;y|z`$(id)", "a,b", "a(b)", "a!b"):
+        got = _pick(f"https://music.apple.com/us/playlist/{slug}/pl.f4d106fed2bd41149aaacabb233eb5eb")
+        assert not got["ok"], slug
+
+
+def test_review_deezer_numbers_are_ordinary_digits_of_a_sane_length():
+    assert _pick("https://www.deezer.com/playlist/908622995")["ok"]
+    assert not _pick("https://www.deezer.com/playlist/١٢٣٤٥")["ok"]
+    assert not _pick("https://www.deezer.com/playlist/" + "9" * 400)["ok"]
+
+
+def test_review_one_source_is_one_source_however_its_link_is_written():
+    p = S.source_change_problem
+    assert p("", "https://soundcloud.com/Some-DJ/sets/Summer-Mix", ["https://soundcloud.com/some-dj/sets/summer-mix"])
+    assert p("https://soundcloud.com/some-dj/sets/summer-mix", "https://soundcloud.com/Some-DJ/sets/Summer-Mix", [])
+    a = "https://music.apple.com/us/playlist/x/pl.abc123"
+    assert p("", "https://music.apple.com/gb/playlist/-/pl.abc123", [a])
+    assert p(a, "https://music.apple.com/us/playlist/other-name/pl.abc123", []) == "That is already this playlist's link"
+    assert p("", "https://www.deezer.com/playlist/0123", ["https://www.deezer.com/playlist/123"])
+    assert p("", "https://music.apple.com/us/playlist/x/pl.zzz999", [a]) == ""
+    assert p("", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M", [a, "not a link", ""]) == ""
+
+
+def test_review_a_short_link_stays_with_its_own_site_and_a_broken_one_is_a_dead_end():
+    deezer = "https://www.deezer.com/playlist/908622995"
+    assert not _pick("https://spotify.link/abc", expand=lambda u: deezer)["ok"]
+    assert _pick("https://link.deezer.com/s/abc", expand=lambda u: deezer)["ok"]
+    def boom(u):
+        raise ValueError("Invalid IPv6 URL")
+    got = _pick("https://spotify.link/abc", expand=boom)
+    assert not got["ok"] and "short link" in got["reason"]
+    assert not _pick("https://spotify.link/abc", expand=lambda u: None)["ok"]
+
+
+def test_review_every_step_of_a_short_link_passes_the_whole_check():
+    class R:
+        def __init__(self, loc): self.status, self.headers = 302, {"Location": loc}
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    for loc in ("https://spotify.link:8443/y", "https://user:pw@spotify.link/y", "https://[bad", "http://open.spotify.com/playlist/x",
+                "https://127.0.0.1/x", "https://evil.example/x"):
+        seen = []
+        class O:
+            def open(self, req, timeout=0):
+                seen.append(req.full_url)
+                return R(loc)
+        start = "https://spotify.link/abc"
+        assert S.expand_short_link(start, opener=O()) == start, loc
+        assert seen == [start], (loc, seen)                    # the bad address was never opened
+
+
+def test_review_more_invisible_characters_go_and_a_blank_looking_name_is_not_kept():
+    assert S.clean_text("a\u061cb\u180ec\U000e0041d\u3164") == "abcd"
+    assert S.clean_text("\u3164\u115f\u1160") == ""
+
+
+def test_review_too_much_text_is_said_not_cut():
+    got = S.pick_link("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M" + " " * 4000 + "x")
+    assert not got["ok"] and "too much" in got["reason"].lower()

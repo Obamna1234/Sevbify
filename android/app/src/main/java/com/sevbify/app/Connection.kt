@@ -29,7 +29,7 @@ object Connection {
                 // Trust the "lost" signal itself: asking Android again right now can still name the dying network as active.
                 // (Only if it is the one in use: switching from Wi-Fi to mobile data must not read as offline.)
                 override fun onLost(network: Network) { if (network == current) { current = null; connected = false } }
-            })
+            }, android.os.Handler(android.os.Looper.getMainLooper()))       // on the main thread, like every other reader of these
         } catch (_: Exception) { /* no live updates; "Try again" still re-checks */ }
     }
 

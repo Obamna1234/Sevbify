@@ -284,6 +284,7 @@ fun PlaylistScreen(id: String) {
     // effect watched had changed so it never asked again, and the empty list hid the Refresh button too.
     var refreshTick by remember(pl.id) { mutableStateOf(0) }
     var recsFor by remember(pl.id) { mutableStateOf("") }
+    var saidFor by remember(pl.id) { mutableStateOf(0) }       // the Refresh press that was already answered
     LaunchedEffect(pl.id, pl.tracks.size, Library.settings.online, refreshTick) {
         val want = "${pl.tracks.size}/$refreshTick"
         if (!Library.settings.online || pl.tracks.isEmpty() || recsFor == want) return@LaunchedEffect
@@ -293,7 +294,8 @@ fun PlaylistScreen(id: String) {
                     catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
         // the songs on screen stay until new ones arrive; if none come (offline, nothing new), keep them and say so
         if (fresh.isNotEmpty()) recs = fresh
-        else if (refreshTick > 0) Nav.say("No new recommendations right now")
+        else if (refreshTick > saidFor) Nav.say("No new recommendations right now")   // only as the answer to a Refresh press
+        saidFor = refreshTick
     }
     // "Find more" (like Spotify's): a search under the songs, each result with an Add button.
     var findOpen by remember(pl.id) { mutableStateOf(false) }

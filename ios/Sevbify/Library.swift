@@ -207,7 +207,7 @@ final class Library: ObservableObject {
 
     /// The last "Change source link": the playlist and the link it had, so ••• → Undo source link change can put it back
     /// (kept only while the app runs; the songs that came in are never taken out).
-    @Published var sourceUndo: (id: String, link: String)? = nil
+    @Published var sourceUndo: (id: String, link: String, origin: String)? = nil
 
     struct SourceChange { let problem: String; let added: Int }
 
@@ -223,10 +223,10 @@ final class Library: ObservableObject {
         let why = SourceLogic.problem(current: pl.sourceLink, new: link,
                                       others: playlists.filter { $0.id != id && !$0.sourceLink.isEmpty }.map(\.sourceLink))
         if !why.isEmpty { return SourceChange(problem: why, added: 0) }
-        let old = pl.sourceLink, before = pl.tracks.count
+        let old = pl.sourceLink, oldOrigin = pl.origin, before = pl.tracks.count
         update(id) { $0.sourceLink = link }                       // addImported now finds this playlist by the new link
         addImported(head)
-        sourceUndo = (id, old)
+        sourceUndo = (id, old, oldOrigin)
         return SourceChange(problem: "", added: max(0, (playlist(id)?.tracks.count ?? before) - before))
     }
 
@@ -238,7 +238,7 @@ final class Library: ObservableObject {
         if playlists.contains(where: { $0.id != u.id && $0.sourceLink == u.link }) {
             return "Another playlist now comes from the old link, so it was not put back"
         }
-        update(u.id) { $0.sourceLink = u.link }
+        update(u.id) { $0.sourceLink = u.link; $0.origin = u.origin }      // the badge says the old service again
         return ""
     }
 

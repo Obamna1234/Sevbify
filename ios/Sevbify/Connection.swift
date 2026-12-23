@@ -10,12 +10,12 @@ final class Connection: ObservableObject {
 
     private init() {
         monitor.pathUpdateHandler = { [weak self] path in
-            let ok = path.status == .satisfied
+            let ok = path.status != .unsatisfied            // "needs a connection first" (a VPN that starts on demand) is not offline
             DispatchQueue.main.async { self?.connected = ok }
         }
         monitor.start(queue: DispatchQueue(label: "sevbify.connection"))
     }
 
     /// Ask iOS again now ("Try again").
-    func recheck() { connected = monitor.currentPath.status == .satisfied }
+    func recheck() { connected = monitor.currentPath.status != .unsatisfied }
 }

@@ -26,13 +26,21 @@ class Connection(QObject):
     def _reachable(self):
         from PyQt6.QtNetwork import QNetworkInformation
         r = self._info.reachability()
-        return r not in (QNetworkInformation.Reachability.Disconnected, QNetworkInformation.Reachability.Local)
+        # Only "no network at all" is offline. "Local network only" is also what Windows reports when its own test
+        # address is blocked (a firewall, some VPNs and DNS filters) although the internet works, and wrongly hiding
+        # the web parts is worse than showing them: a search that can't reach the web already says so.
+        return r != QNetworkInformation.Reachability.Disconnected
 
     def _on_change(self, *_):
         now = self._reachable()
         if now != self.connected:
             self.connected = now
             self.changed.emit(now)
+
+    @property
+    def known(self):
+        """Can the system tell us at all? (If not, the window goes by what its own requests report.)"""
+        return self._info is not None
 
     def recheck(self):
         """Ask the system again now ("Try again")."""

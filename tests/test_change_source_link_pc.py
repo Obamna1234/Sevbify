@@ -75,3 +75,25 @@ def test_the_menu_offers_the_change_only_for_imported_playlists_and_undo_only_ri
     assert not any("Change source link" in t for t in _menu_texts(window, made))
     window._apply_new_source(imported, _head(NEW, ["A"], origin="spotify"))
     assert any("Undo source link" in t for t in _menu_texts(window, imported))
+
+
+def test_undo_puts_the_old_service_badge_back_and_a_failed_change_leaves_everything(window, monkeypatch):
+    pl = window._add_imported(_head(OLD, ["A"]), show=False)
+    origin = pl.origin
+    window._apply_new_source(pl, _head(NEW, ["A", "B"], origin="spotify"))
+    assert pl.origin == "spotify"
+    window.undo_source_link()
+    assert pl.source_link == OLD and pl.origin == origin
+    def boom(*a, **k):
+        raise RuntimeError("disk full")
+    monkeypatch.setattr(window, "_add_imported", boom)
+    window._apply_new_source(pl, _head(NEW, ["A", "B"], origin="spotify"))
+    assert pl.source_link == OLD and pl.origin == origin and getattr(window, "_source_undo", None) is None
+
+
+def test_the_same_playlist_written_another_way_is_not_a_new_source(window):
+    a = "https://soundcloud.com/some-dj/sets/summer-mix"
+    one = window._add_imported(_head(a, ["A"], origin="soundcloud", name="One"), show=False)
+    two = window._add_imported(_head(OLD, ["B"], name="Two"), show=False)
+    window._apply_new_source(two, _head("https://soundcloud.com/Some-DJ/sets/Summer-Mix", ["B", "C"], origin="soundcloud"))
+    assert two.source_link == OLD and one.source_link == a

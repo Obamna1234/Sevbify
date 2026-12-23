@@ -18,13 +18,13 @@ struct ChangeSourceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Change source link").font(.headline)
-            Text("Paste a link to a \(kind) (Spotify, Deezer, Apple Music, SoundCloud, YouTube or Jamendo).")
+            Text("Paste a link to a \(kind) (Spotify, Deezer, Apple Music, SoundCloud, YouTube, Jamendo or Bandcamp).")
                 .font(.footnote).foregroundColor(C.dim)
             TextField("https://…", text: $text)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                 .padding(10).background(C.card).cornerRadius(8)
                 .onChange(of: text) { _ in
-                    if text.count > 4000 { text = String(text.prefix(4000)) }
+                    if text.count > 4001 { text = String(text.prefix(4001)) }
                     head = nil; said = ""; bad = false
                 }
             if !said.isEmpty { Text(said).foregroundColor(bad ? Color(red: 0.95, green: 0.37, blue: 0.42) : C.text).font(.subheadline) }
@@ -52,11 +52,14 @@ struct ChangeSourceView: View {
             return
         }
         busy = true; bad = false; said = "Reading the link…"
-        let pasted = String(text.prefix(4001)), wanted = kind
+        let pasted = text, wanted = kind
         Task {
             defer { busy = false }
             do {
-                let pick = try await Bridge.object("source_link_pick", [pasted, wanted])
+                let others = lib.playlists.filter { $0.id != id && !$0.sourceLink.isEmpty }.map(\.sourceLink)
+                let othersJson = (try? JSONSerialization.data(withJSONObject: others)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+                let pick = try await Bridge.object("source_link_pick", [pasted, wanted, lib.playlist(id)?.sourceLink ?? "", othersJson])
+                if text != pasted { return }                 // the box was changed meanwhile: this answer is for another link
                 guard pick["ok"] as? Bool == true, let link = pick["link"] as? String else {
                     said = pick["reason"] as? String ?? "That isn't a link Sevbify can read"; bad = true; return
                 }
@@ -64,6 +67,7 @@ struct ChangeSourceView: View {
                                               others: lib.playlists.filter { $0.id != id && !$0.sourceLink.isEmpty }.map(\.sourceLink))
                 if !why.isEmpty { said = why; bad = true; return }
                 let r = try await Bridge.object("import_one", [link, lib.settings.jamendoId])
+                if text != pasted { return }
                 guard r["ok"] as? Bool == true, let p = r["playlist"] as? [String: Any] else {
                     said = r["reason"] as? String ?? "Couldn't read that link"; bad = true; return
                 }
@@ -71,7 +75,7 @@ struct ChangeSourceView: View {
                 let n = (p["tracks"] as? [Any])?.count ?? 0
                 said = "\(pick["label"] as? String ?? "Link"): \(p["name"] as? String ?? "")\n\(n) song\(n == 1 ? "" : "s"). Nothing is removed from your playlist."
             } catch {
-                said = "Couldn't read that link: \(error.localizedDescription)"; bad = true
+                if text == pasted { said = "Couldn't read that link: \(error.localizedDescription)"; bad = true }
             }
         }
     }
