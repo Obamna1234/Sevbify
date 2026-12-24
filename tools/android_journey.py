@@ -366,7 +366,10 @@ def main():
                 "position_ms": 61000,
                 "tracks": [{"title": f"Journey Song {i}", "artist": "Sevbify Test Artist", "duration_ms": 200000,
                             "source": "deezer", "source_id": f"journey{i}"} for i in range(3)]}
-        ui.sh("am force-stop " + PKG)
+        probe = ui.sh(f"run-as {PKG} ls files")
+        if "not debuggable" in probe or "unknown package" in probe or "run-as:" in probe:
+            return "skipped", "this build doesn't let the test write into the app's folder (a released-style build): " + probe[:120]
+        ui.sh("am force-stop " + PKG)             # only now: a skipped step must not stop the music for the steps after it
         w = subprocess.run(["adb", "shell", f"run-as {PKG} sh -c 'cat > files/session.json'"],
                            input=json.dumps(note).encode(), capture_output=True, timeout=60)
         back = ui.sh(f"run-as {PKG} cat files/session.json")
