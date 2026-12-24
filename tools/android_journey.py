@@ -338,8 +338,44 @@ def main():
         good = shown and quiet and ok and same
         return ("pass" if good else "fail"), (f"before closing: {name!r}; shown again: {shown}; silent until asked: {quiet}; "
                                              f"Play carried on: {how}; same song: {same} ({after!r})")
-    run("Close Sevbify and open it again: the song is still there", comes_back_after_closing,
-        needs=["Next song from another app (car / Bluetooth)"])
+    if status_of("Next song from another app (car / Bluetooth)") == "pass":
+        run("Close Sevbify and open it again: the song is still there", comes_back_after_closing, needs=["App opens"])
+
+    def last_song_shown_again():
+        """Needs no website: a note of "what you were on" (a made-up song, paused at 1:01) is put where Sevbify keeps
+        it, and Sevbify is opened: the song is shown in the bar at the bottom and nothing plays. Only possible on a
+        test build (a released build doesn't let the test write into the app's own folder).
+        NOT covered here: Sevbify writing that note itself (that is the step above, when the music sites answer)."""
+        import json
+        import subprocess
+        note = {"v": 1, "state": "paused", "saved_at": int(time.time() * 1000), "source": "Journey", "index": 1,
+                "position_ms": 61000,
+                "tracks": [{"title": f"Journey Song {i}", "artist": "Sevbify Test Artist", "duration_ms": 200000,
+                            "source": "deezer", "source_id": f"journey{i}"} for i in range(3)]}
+        ui.sh("am force-stop " + PKG)
+        w = subprocess.run(["adb", "shell", f"run-as {PKG} sh -c 'cat > files/session.json'"],
+                           input=json.dumps(note).encode(), capture_output=True, timeout=60)
+        back = ui.sh(f"run-as {PKG} cat files/session.json")
+        if "Journey Song 1" not in back:
+            ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
+            time.sleep(4)
+            return "skipped", "this build doesn't let the test write into the app's folder: " + \
+                   (w.stderr.decode(errors="replace") or back)[:160]
+        ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
+        time.sleep(8)
+        seen = sorted(n[0] for n in ui.nodes() if n[0])
+        shown = any("Journey Song 1" in t for t in seen)
+        state, _, _ = session()
+        quiet = state != "3"
+        ui.shot("last_song_shown_again", 0.5)
+        # put things back: no made-up song left for the steps that follow
+        ui.sh("am force-stop " + PKG)
+        ui.sh(f"run-as {PKG} rm -f files/session.json")
+        ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
+        time.sleep(5)
+        return ("pass" if shown and quiet else "fail"), (f"shown again: {shown}; nothing playing: {quiet} (state {state}); "
+                                                        f"on screen: {' / '.join(seen)[:200]}")
+    run("The song from last time is shown again, not playing", last_song_shown_again, needs=["App opens"])
 
     def data_use():
         """How much data streaming uses, measured by Android itself (its per-app data counters) while a song plays
