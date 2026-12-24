@@ -36,6 +36,7 @@ BANDCAMP_SONG = ("Chris Zabriskie", "Candlepower")   # openly licensed (CC BY)
 YOUTUBE_SONG = ("Kevin MacLeod", "Monkeys Spinning Monkeys")
 PODCAST_SEARCH = "NPR News Now"
 OWN_SONG = ("Chris Zabriskie", "Candlepower")      # a song file of "your own" (a tone, tagged like this song)
+KEPT_SONG = ("Sevbify Test Artist", "Kept Song")   # another one, left on when the app closes (a tone)
 
 
 def _make_tagged_wav(path, artist_title, seconds=20):
@@ -371,6 +372,23 @@ class Journey:
         w.save_now()
         return ("pass" if played else "fail"), f"{song.artist} - {song.title}: {how}"
 
+    def step_leave_a_song_on(self):
+        """A second song of your own (one that is NOT deleted between the two runs) is played and paused part-way, so
+        the restart can show it again."""
+        w = self.w
+        path = os.path.join(self.out, "my music", "kept song.wav")
+        _make_tagged_wav(path, KEPT_SONG, seconds=30)
+        w.rescan_library()
+        if not self.wait(lambda: any(s.file_path and os.path.normcase(s.file_path) == os.path.normcase(path)
+                                     for s in w.songs), 60):
+            return "fail", f"the song never showed up in Your Library ({len(w.songs)} songs)"
+        song = next(s for s in w.songs if os.path.normcase(s.file_path) == os.path.normcase(path))
+        w.play_song(song, queue=[song], source="Your Library")
+        played, how = self.position_moves(7)
+        w.play_pause_song()                         # paused, a few seconds in
+        saved = os.path.exists(os.path.join(w.storage.data_dir, "session.json"))
+        return ("pass" if played and saved else "fail"), f"{song.artist} - {song.title}: {how}; noted for next time: {saved}"
+
     def delete_own_song(self):
         """Between the two runs: the song file is deleted, the way a person tidying their folders would."""
         path = os.path.join(self.out, "my music", "my song.wav")
@@ -546,6 +564,7 @@ class Journey:
         self.run_step("Change a playlist's source link", self.step_change_source_link, needs=["App opens"])
         self.run_step("Your Wrapped: back from the last card", self.step_wrapped_back, needs=["App opens"])
         self.run_step("Zoom instantly", self.step_zoom, needs=["App opens"])
+        self.run_step("Leave a song on for next time", self.step_leave_a_song_on, needs=["Your own music plays"])
         self.run_step("Activity log is written", self.step_activity_log, needs=["App opens"])
         w.save_now()
         if self._status("Your own music plays") == "pass" and not self.delete_own_song():
@@ -588,10 +607,10 @@ class Journey:
             self.wait(lambda: w.current_song is not None, 45)      # a song in a folder that is scanned a moment later
             want = saved["tracks"][saved["index"]]
             title = getattr(w.current_song, "title", None)
-            ok = w.current_song is not None and len(w.pq.items) >= 1 and not w.is_playing
+            ok = title == KEPT_SONG[1] and len(w.pq.items) >= 1 and not w.is_playing
             return ("pass" if ok else "fail"), (f"saved state {saved.get('state')!r}, {len(saved['tracks'])} songs, "
                                                f"entry {str(want)[:80]}; shown again: {title!r}, queue {len(w.pq.items)}, "
-                                               f"playing: {w.is_playing}")
+                                               f"playing: {w.is_playing}; will carry on from: {getattr(w, '_restore_seek', None)}")
         self.run_step("The song from last time is shown again, not playing", last_song_back, needs=["App opens again"])
         self.run_step("Everything is still there after a restart", kept, needs=["App opens again"])
         local = [s for s in w.songs if not getattr(s, "is_remote", False)]
