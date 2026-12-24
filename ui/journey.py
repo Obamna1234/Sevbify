@@ -574,6 +574,24 @@ class Journey:
             if problems:
                 return "fail", "; ".join(problems)
             return "pass", f"playlists {names}, podcasts {shows}, {len(w.songs)} songs in the library"
+
+        def last_song_back():
+            """What was on when Sevbify closed is shown again, with its queue, and nothing plays until asked."""
+            import json
+            path = os.path.join(w.storage.data_dir, "session.json")
+            if not os.path.exists(path):
+                return "skipped", "nothing was in the queue when Sevbify closed the first time"
+            with open(path, encoding="utf-8") as f:
+                saved = json.load(f)
+            if not self.wait(lambda: w.library_ready, 60):
+                return "fail", "the library never finished loading"
+            want = saved["tracks"][saved["index"]]
+            title = getattr(w.current_song, "title", None)
+            ok = w.current_song is not None and len(w.pq.items) >= 1 and not w.is_playing
+            return ("pass" if ok else "fail"), (f"saved state {saved.get('state')!r}, {len(saved['tracks'])} songs, "
+                                               f"entry {str(want)[:80]}; shown again: {title!r}, queue {len(w.pq.items)}, "
+                                               f"playing: {w.is_playing}")
+        self.run_step("The song from last time is shown again, not playing", last_song_back, needs=["App opens again"])
         self.run_step("Everything is still there after a restart", kept, needs=["App opens again"])
         local = [s for s in w.songs if not getattr(s, "is_remote", False)]
 

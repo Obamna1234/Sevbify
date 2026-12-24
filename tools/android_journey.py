@@ -312,6 +312,35 @@ def main():
         return ("pass" if ok and moved else "fail"), f"{before!r} → {after!r}; {how}"
     run("Next song from another app (car / Bluetooth)", skip_from_another_app, needs=["Pause and resume"])
 
+    def comes_back_after_closing():
+        """Sevbify is stopped (as a phone or car screen does to an app in the background) while a song plays, then
+        opened again: the song is shown again in the bar at the bottom, not playing, and Play carries on with it.
+        NOT covered here: leaving during "Finding the full song…" (the timing can't be hit reliably on an emulator;
+        its rule is in SessionLogicTest)."""
+        _, _, title = session()
+        name = (title or "").split(",")[0].strip()
+        time.sleep(12)                                  # the place is noted every 10 seconds while playing
+        ui.sh("am force-stop " + PKG)
+        time.sleep(2)
+        ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
+        time.sleep(8)
+        seen = sorted(n[0] for n in ui.nodes() if n[0])
+        shown = bool(name) and any(name.lower() in t.lower() for t in seen)
+        state, _, _ = session()
+        quiet = state != "3"
+        ui.shot("comes_back", 0.5)
+        ui.sh("input keyevent 126")                     # media play: nothing is loaded in the player, so the app must start it
+        if not ui.tap("Play", tries=2):
+            ui.note("no Play button found; relying on the media key")
+        ok, how = plays(seconds=4, wait=60)
+        _, _, after = session()
+        same = bool(name) and name.lower() in (after or "").lower()
+        good = shown and quiet and ok and same
+        return ("pass" if good else "fail"), (f"before closing: {name!r}; shown again: {shown}; silent until asked: {quiet}; "
+                                             f"Play carried on: {how}; same song: {same} ({after!r})")
+    run("Close Sevbify and open it again: the song is still there", comes_back_after_closing,
+        needs=["Next song from another app (car / Bluetooth)"])
+
     def data_use():
         """How much data streaming uses, measured by Android itself (its per-app data counters) while a song plays
         with another app in front (like Maps in a car), then while paused. Spotify uses about 11-144 MB an hour
