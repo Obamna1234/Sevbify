@@ -324,20 +324,34 @@ def main():
         time.sleep(2)
         ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
         time.sleep(8)
+        for _ in range(3):                              # a one-time tip over the screen (the Android Auto note)
+            texts = {n[0] for n in ui.nodes()}
+            choice = next((t for t in ("Later", "Not now", "Maybe later", "Skip", "Got it") if t in texts), None)
+            if not choice:
+                break
+            ui.tap(choice, tries=1)
+            time.sleep(1.5)
         seen = sorted(n[0] for n in ui.nodes() if n[0])
         shown = bool(name) and any(name.lower() in t.lower() for t in seen)
         state, _, _ = session()
         quiet = state != "3"
         ui.shot("comes_back", 0.5)
-        ui.sh("input keyevent 126")                     # media play: nothing is loaded in the player, so the app must start it
+        # The part of this step that is about the app: the song is shown again and nothing plays by itself.
+        if not (shown and quiet):
+            return "fail", f"before closing: {name!r}; shown again: {shown}; silent until asked: {quiet}; on screen: {' / '.join(seen)[:200]}"
+        # Play must find the song again (nothing is loaded in the player after a restart). This needs the music sites,
+        # which sometimes refuse the test computer: that is reported as such, not as the app failing.
         if not ui.tap("Play", tries=2):
-            ui.note("no Play button found; relying on the media key")
-        ok, how = plays(seconds=4, wait=60)
+            ui.sh("input keyevent 126")
+        ok, how = plays(seconds=4, wait=75)
         _, _, after = session()
         same = bool(name) and name.lower() in (after or "").lower()
-        good = shown and quiet and ok and same
-        return ("pass" if good else "fail"), (f"before closing: {name!r}; shown again: {shown}; silent until asked: {quiet}; "
-                                             f"Play carried on: {how}; same song: {same} ({after!r})")
+        if ok and same:
+            return "pass", f"{name!r} shown again, silent until asked; Play carried on with it: {how}"
+        log = playback_log()
+        refused = any(w in log.lower() for w in ("blocking this connection", "refused", "not a bot", "full song not found", "client challenge"))
+        return ("blocked" if refused else "fail"), (f"{name!r} shown again, silent until asked (the app's part: fine). Play did not "
+                                                   f"start it: {how}; now playing {after!r} | Playback log: {log[-500:]}")
     if status_of("Next song from another app (car / Bluetooth)") == "pass":
         run("Close Sevbify and open it again: the song is still there", comes_back_after_closing, needs=["App opens"])
 
