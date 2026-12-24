@@ -40,10 +40,11 @@ final class Player: ObservableObject {
         let tick = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { [weak self] time in
             Task { @MainActor in
                 guard let self else { return }
-                self.position = time.seconds.isFinite ? time.seconds : 0
+                if self.player.currentItem != nil { self.position = time.seconds.isFinite ? time.seconds : 0 }   // none yet: keep last time's place
                 if let d = self.player.currentItem?.duration.seconds, d.isFinite, d > 0 { self.duration = d }
                 self.isPlaying = self.player.timeControlStatus == .playing
                 if let t = self.current, t.isItem, self.position > 5 { Library.shared.resume[t.itemKey] = self.position }
+                if self.isPlaying, Date().timeIntervalSince(self.lastRemembered) > 10 { self.remember(SessionLogic.playing) }
                 if let at = self.sleepAt, Date() >= at { self.sleepAt = nil; self.pause(); self.status = "☾ Sleep timer: music stopped" }
                 // Fade between songs (Settings): the end fades out and the next song fades in.
                 let fade = Double(UserDefaults.standard.integer(forKey: "sevbify.fade"))
@@ -71,6 +72,66 @@ final class Player: ObservableObject {
             }
         })
         setUpRemoteCommands()
+        observers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.cameBack() }
+        })
+        restoreSession()
+    }
+
+    // --- carrying on after the app was left or closed -------------------------------------------------------
+    /// What you were listening to (or had just chosen), in a small file of its own on this iPhone. It never leaves the
+    /// phone and is not part of the profile backup.
+    private struct Saved: Codable {
+        var state: String, savedAt: Double, source: String, index: Int, position: Double, tracks: [Track]
+    }
+    private static var sessionFile: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("session.json")
+    }
+    /// The song you chose that hasn't started yet (its matchKey); "" once it plays or you stop it.
+    private var asked = ""
+    private var restoredAt: (key: String, seconds: Double)?
+    private var lastRemembered = Date.distantPast
+
+    private func remember(_ state: String) {
+        guard let range = SessionLogic.window(size: context.count, index: index), current != nil else { return }
+        lastRemembered = Date()
+        let saved = Saved(state: state, savedAt: Date().timeIntervalSince1970, source: sourceName, index: index - range.lowerBound,
+                          position: state == SessionLogic.finding ? 0 : max(0, position), tracks: Array(context[range]))
+        let url = Self.sessionFile
+        DispatchQueue.global(qos: .utility).async {       // never on the main thread; a full disk must not stop the music
+            guard let data = try? JSONEncoder().encode(saved) else { return }
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// The app opened: a song still being found a moment ago is found and played; otherwise the song you were on is
+    /// shown again, paused, with its queue (press play to carry on from where it was).
+    private func restoreSession() {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: Self.sessionFile.path),
+              (attrs[.size] as? Int ?? 0) < 4_000_000,
+              let data = try? Data(contentsOf: Self.sessionFile),
+              let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }      // damaged = no session
+        let tracks = Array(saved.tracks.prefix(SessionLogic.keep)).filter { !$0.title.isEmpty }
+        let what = SessionLogic.onOpen(state: saved.state, savedAt: saved.savedAt, now: Date().timeIntervalSince1970, songs: tracks.count)
+        guard what != "none" else { return }
+        original = tracks
+        context = tracks
+        index = min(max(saved.index, 0), tracks.count - 1)
+        sourceName = String(saved.source.prefix(200))
+        guard let t = current else { return }
+        if what == "continue" { startCurrent(); return }
+        duration = Double(t.durationMs) / 1000
+        position = SessionLogic.startAt(saved: saved.position, length: duration)
+        if position > 0 { restoredAt = (t.matchKey, position) }
+    }
+
+    /// Sevbify is in front again: if the song you chose was never found (iOS froze the search while Sevbify was
+    /// away, or the connection was cut), find it now.
+    private func cameBack() {
+        if SessionLogic.retryOnReturn(asked: asked, current: current?.matchKey ?? "", looking: loading, playing: isPlaying) {
+            startCurrent()
+        }
     }
 
     // --- choosing what plays ----------------------------------------------------------------------------------
@@ -114,9 +175,10 @@ final class Player: ObservableObject {
         if player.timeControlStatus == .playing { player.pause() } else { activate(); player.play() }
         isPlaying.toggle()
         updateNowPlaying()
+        remember(isPlaying ? SessionLogic.playing : SessionLogic.paused)
     }
 
-    func pause() { player.pause(); isPlaying = false; updateNowPlaying() }
+    func pause() { player.pause(); isPlaying = false; asked = ""; updateNowPlaying(); remember(SessionLogic.paused) }
 
     // --- Sleep timer and speed (podcasts and audiobooks) ---------------------------------------------------
     @Published var sleepAt: Date?
@@ -297,8 +359,12 @@ final class Player: ObservableObject {
         let gen = generation
         player.pause()
         player.replaceCurrentItem(with: nil)
-        position = Double(Library.shared.resume[t.itemKey] ?? 0)
+        if restoredAt?.key != t.matchKey { restoredAt = nil }
+        position = restoredAt?.seconds ?? Double(Library.shared.resume[t.itemKey] ?? 0)
         duration = Double(t.durationMs) / 1000
+        // Chosen in the app (not a skip from CarPlay or the lock screen, which must keep moving through the queue).
+        asked = UIApplication.shared.applicationState == .active ? t.matchKey : ""
+        remember(SessionLogic.finding)
         loading = true
         isPreview = false
         status = ""
@@ -341,15 +407,28 @@ final class Player: ObservableObject {
                 player.replaceCurrentItem(with: item)
                 if let at = Library.shared.resume[t.itemKey], at > 5 {
                     _ = await player.seek(to: CMTime(seconds: at, preferredTimescale: 600))
+                } else if let r = restoredAt, r.key == t.matchKey, !t.isItem {       // the song from last time: where it was
+                    _ = await player.seek(to: CMTime(seconds: r.seconds, preferredTimescale: 600))
                 }
+                restoredAt = nil
+                guard gen == generation else { return }
                 player.play()
                 isPlaying = true
+                asked = ""
+                remember(SessionLogic.playing)
                 isPreview = preview
                 if preview { status = "30-second preview (full song not found)" }
                 updateNowPlaying()
             } catch {
                 guard gen == generation else { return }
                 loading = false
+                // Not found while Sevbify was away (iOS cuts a hidden app's connection): it is found again when you
+                // are back, instead of skipping through the queue behind your back.
+                if asked == t.matchKey && UIApplication.shared.applicationState != .active {
+                    status = "Will carry on when you're back in Sevbify"
+                    return
+                }
+                asked = ""
                 status = "Couldn't play \(t.title): \(error.localizedDescription)"
                 advance(auto: true, failed: true)
             }

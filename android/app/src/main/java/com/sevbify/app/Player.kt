@@ -139,11 +139,13 @@ object Player {
         val future = MediaController.Builder(context, token).buildAsync()
         future.addListener({
             controller = future.get()
+            if (pendingPlay == null && current == null) restoreSession()         // carry on from last time
             pendingPlay?.let { (t, q, s) -> pendingPlay = null; play(t, q, s) }   // a play that was waiting to connect
             controller?.addListener(object : MediaPlayer.Listener {
                 override fun onIsPlayingChanged(playing: Boolean) {
                     isPlaying = playing
-                    if (playing && ownItemLoaded()) { loading = false; linkRetried = "" }
+                    if (playing && ownItemLoaded()) { loading = false; linkRetried = ""; asked = ""; remember(SessionLogic.PLAYING) }
+                    else if (!playing && !loading && ownItemLoaded() && current != null) remember(SessionLogic.PAUSED)
                     // The plain-http version of an episode played after its https one failed: remember the host.
                     if (playing && plainHost.isNotEmpty()) {
                         Library.plainHttpHosts.add(plainHost); Library.save(); plainHost = ""
@@ -239,7 +241,7 @@ object Player {
                     // not carry on playing.
                     val mine = t == null || c.currentMediaItem?.mediaId == t.matchKey
                     if (!mine) {
-                        position = 0
+                        position = restoredAt?.takeIf { it.first == t?.matchKey }?.second ?: 0   // last time's song: where it was
                         if (c.isPlaying && loadJob?.isActive == true) c.pause()
                     } else {
                         val p = c.currentPosition.coerceAtLeast(0)
@@ -247,6 +249,7 @@ object Player {
                         // caught up (otherwise the bar jumps back for a moment, then forward).
                         position = if (System.currentTimeMillis() - lastSeekAt < 1200 && kotlin.math.abs(p - lastSeekTo) > 2000) lastSeekTo else p
                         if (c.isPlaying) skipSponsor(position)?.let { c.seekTo(it); position = it }
+                        if (c.isPlaying && System.currentTimeMillis() - lastRemembered > 10_000) remember(SessionLogic.PLAYING)
                         // The real length, once known (before that the length from the search result is used).
                         if (c.duration > 0 && c.playbackState == MediaPlayer.STATE_READY) duration = c.duration
                         // Sleep timer, and fading between songs (Settings → Playback → Fade between songs).
@@ -271,6 +274,48 @@ object Player {
                 }
                 delay(250)
             }
+        }
+    }
+
+    // --- carrying on after the app was left or closed ------------------------------------------------------
+    /** The song you chose that hasn't started yet (its matchKey); "" once it plays or you stop it. */
+    private var asked = ""
+    /** Sevbify is on screen (set by the main window). A song that can't be found while it isn't waits for you. */
+    var appVisible = true
+    private var restoredAt: Pair<String, Long>? = null      // the restored song starts from where it was
+    private var lastRemembered = 0L
+
+    private fun remember(state: String) {
+        if (context.isEmpty() || current == null) return
+        lastRemembered = System.currentTimeMillis()
+        Session.save(state, sourceName, context.toList(), index, if (state == SessionLogic.FINDING) 0 else position)
+    }
+
+    /** The app opened: a song still being found a moment ago is found and played; otherwise the song you were on is
+     *  shown again, paused, with its queue (press play to carry on from where it was). */
+    private fun restoreSession() {
+        val saved = Session.load() ?: return
+        val what = SessionLogic.onOpen(saved.state, saved.savedAt, System.currentTimeMillis(), saved.tracks.size)
+        if (what == "none") return
+        original = saved.tracks
+        sourceName = saved.source
+        context.clear(); context.addAll(saved.tracks)
+        index = saved.index
+        val t = saved.tracks[saved.index]
+        diagLog("session: $what '${t.title}' (${saved.state}, ${saved.tracks.size} songs)")
+        if (what == "continue") { start(); return }
+        current = t
+        position = SessionLogic.startAt(saved.positionMs, t.durationMs); duration = t.durationMs
+        if (position > 0) restoredAt = t.matchKey to position
+    }
+
+    /** Sevbify is on screen again: if the song you chose was never found (the phone stopped the search while Sevbify
+     *  was away, or the connection was cut), find it now. */
+    fun cameBack() {
+        appVisible = true
+        if (SessionLogic.retryOnReturn(asked, current?.matchKey.orEmpty(), loadJob?.isActive == true, isPlaying)) {
+            diagLog("back in the app: finding '${current?.title}' again")
+            start()
         }
     }
 
@@ -317,7 +362,7 @@ object Player {
         val cur = current
         if (cur == null && context.isNotEmpty()) { start(); return }
         // Pause pressed while the song is still being found: stop looking (the old song must not start again).
-        if (loading) { loadJob?.cancel(); loading = false; status = ""; return }
+        if (loading) { loadJob?.cancel(); loading = false; status = ""; asked = ""; remember(SessionLogic.PAUSED); return }
         // Its sound isn't loaded (it was stopped while being found): find it again.
         if (cur != null && c.currentMediaItem?.mediaId != cur.matchKey) { start(); return }
         if (c.isPlaying) c.pause() else c.play()
@@ -379,7 +424,7 @@ object Player {
         if (videoMode) VideoPlayer.player?.seekTo(ms) else controller?.seekTo(ms)
     }
 
-    fun pause() { loadJob?.cancel(); loading = false; controller?.pause() }
+    fun pause() { loadJob?.cancel(); loading = false; asked = ""; controller?.pause(); remember(SessionLogic.PAUSED) }
 
     // --- video podcasts: the same episode as a video (Now playing's Audio / Video switch) -------------------
     /** The episode playing now is being watched (the video player has it). */
@@ -712,6 +757,8 @@ object Player {
         // Like Spotify: the old sound stops the moment you pick something else, not after the new song is found.
         if (c0 != null && c0.currentMediaItem?.mediaId != t.matchKey) c0.pause()
         current = t
+        asked = t.matchKey
+        if (restoredAt?.first != t.matchKey) restoredAt = null
         fileLog("play", "${t.artist} - ${t.title} (${t.source.ifEmpty { "file" }})")
         SevbifyApp.instance.scope.launch { kotlinx.coroutines.delay(5000); SmartDownloads.check(SevbifyApp.instance) }
         CanvasLoop.songChanged(t)
@@ -727,8 +774,10 @@ object Player {
         prefetchJob?.cancel(); queuedKey = ""
         prefetchNext()                          // the songs around it, straight away (so skipping quickly is quick too)
         loading = false
+        remember(SessionLogic.FINDING)
         // Watching? Keep watching: the next episode opens as video too (listening if it has no video).
         if (preferVideo && canWatch(t) && Library.settings.online) {
+            asked = ""                          // the video player takes it from here
             controller?.pause()
             switchToVideo(SevbifyApp.instance, at = null, auto = true)
             return
@@ -781,7 +830,10 @@ object Player {
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e   // replaced by a newer request: not an error
                 loading = false
-                status = "⚠ ${t.title}: ${e.message}"
+                // Not found while Sevbify was away (phones cut a hidden app's connection): it is found again when
+                // you are back. Not found while you were looking at it: it really can't be found, so that's that.
+                if (appVisible || asked != t.matchKey) { asked = ""; status = "⚠ ${t.title}: ${e.message}" }
+                else { status = "Will carry on when you're back in Sevbify"; diagLog("not found while away: ${e.message?.take(120)}") }
             }
         }
     }
@@ -1007,6 +1059,11 @@ object Player {
 
     private fun applyResume() {
         val t = current ?: return
+        restoredAt?.let { (key, ms) ->                  // the song from last time: from where it was
+            restoredAt = null
+            val len = controller?.duration ?: 0
+            if (key == t.matchKey && !t.isItem && SessionLogic.startAt(ms, len) > 0) { controller?.seekTo(ms); return }
+        }
         if (!t.isItem) return
         val ms = Library.resume[t.itemKey] ?: return
         val len = controller?.duration ?: 0

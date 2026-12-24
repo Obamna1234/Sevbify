@@ -19,6 +19,7 @@ class SevbifyApp : Application() {
         Connection.start(this)               // knows when the phone loses or regains the internet
         Library.load(this)
         MusicServers.load(this)
+        Session.start(this)
         Player.connect(this)                 // your own songs play even if the online core can't start
         scope.launch {
             // Starting Python takes a few seconds the first time (it unpacks itself): done in the background

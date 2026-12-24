@@ -701,6 +701,8 @@ class MainWindow(ShowsMixin, QMainWindow):
                     self.pq.record_played(song)
         if self.current_song is not None:
             self.current_song = by_key.get(self.current_song.key, self.current_song)
+        if first_load:
+            self._restore_session(by_key)
 
         self.library_ready = True
         filled = self._fill_pending_slots()
@@ -2286,6 +2288,11 @@ class MainWindow(ShowsMixin, QMainWindow):
                                f"(length {self.player.get_length() // 1000} s)")
                 self._apply_volume()  # VLC can reset volume when audio output starts
                 self._prefetch_neighbours()
+                seek, self._restore_seek = getattr(self, "_restore_seek", None), None
+                if seek and self.current_song is not None and seek[0] == self.current_song.key \
+                        and getattr(getattr(self.current_song, "track", None), "source", "") not in ("podcast", "audiobook", "youtube"):
+                    self.player.set_time(int(seek[1]))        # the song from last time: from where it was
+                self._remember_session("playing")
             self._open_elapsed_ms = 0
             self._seen_length = max(self._seen_length, self.player.get_length())
             if self._pending_resume is not None and state == vlc.State.Playing:
@@ -6383,6 +6390,67 @@ class MainWindow(ShowsMixin, QMainWindow):
     # ==================================================================
     # Playback
     # ==================================================================
+    # --- carrying on after Sevbify was closed (core/session.py) --------------------------------------------
+    def _remember_session(self, state=None):
+        """Note what is playing (or was just chosen), its queue and place, for the next time Sevbify opens. Never in
+        a Private Session. A problem writing it must never get in the way of the music."""
+        from core import session
+        try:
+            if self.private_session or not self.pq.items or self.pq.current is None:
+                return
+            if state is None:
+                state = session.FINDING if not self._reached_playing else (session.PLAYING if self.is_playing else session.PAUSED)
+            at = 0
+            if state != session.FINDING:
+                try:
+                    at = max(0, int(self.player.get_time()))
+                except Exception:
+                    at = 0
+            session.save(self.storage.data_dir, session.pack(state, self.pq.source_name, list(self.pq.items), self.pq.index, at))
+        except Exception as e:
+            alog("player", f"session not saved: {e}")
+
+    def _restore_session(self, by_key):
+        """Sevbify opened: a song that was still being found a moment ago is found and played; otherwise the song you
+        were on is shown again, paused, with its queue (press play to carry on from where it was)."""
+        from core import session
+        from core.online.models import OnlineTrack
+        from core.online.remote_song import RemoteSong
+        self._restore_seek = None
+        try:
+            if self.private_session or self.pq.items or self.current_song is not None:
+                return
+            raw = session.load(self.storage.data_dir)
+            got = session.unpack(raw, lambda p: by_key.get(normalise_path(p)),
+                                 lambda d: RemoteSong(OnlineTrack.from_dict(d))) if raw else None
+            if not got:
+                return
+            state, saved_at, source, songs, index, at = got
+            what = session.on_open(state, saved_at, int(time.time() * 1000), len(songs))
+            if what == "none":
+                return
+            self.pq.original = list(songs)             # in the order it was (not shuffled again)
+            self.pq.items = list(songs)
+            self.pq.index = index
+            self.pq.source_name = source
+            song = songs[index]
+            alog("player", f"session: {what} \"{song.title}\" ({state}, {len(songs)} songs)")
+            if what == "continue":
+                self._start_current()
+                return
+            self.current_song = song
+            self._reached_playing = False
+            self._set_now_playing_text(song.title, song.artist)
+            self.set_album_cover(song.album_cover_path)
+            self.duration_label.setText(format_time(song.duration) if song.duration > 0 else "--:--")
+            at = session.start_at(at, song.duration)
+            if at > 0:
+                self._restore_seek = (song.key, at)
+                self.time_label.setText(format_time(at))
+            self._queue_changed()
+        except Exception as e:
+            alog("player", f"session not restored: {e}")
+
     def play_song(self, song: Song, queue=None, source=None):
         """Start playing a song. Never blocks the UI.
 
@@ -6438,6 +6506,9 @@ class MainWindow(ShowsMixin, QMainWindow):
         self._reached_playing = False
         self._seen_length = 0
         self._open_elapsed_ms = 0
+        if getattr(self, "_restore_seek", None) and self._restore_seek[0] != song.key:
+            self._restore_seek = None
+        self._remember_session("finding")
 
         is_remote = getattr(song, "is_remote", False)
         if is_remote and song.track.source in ("podcast", "audiobook", "youtube"):
@@ -7229,6 +7300,7 @@ class MainWindow(ShowsMixin, QMainWindow):
                 self._set_play_icon(False)
                 self.is_playing = False
                 self.now_playing_panel.set_playing(False)
+                self._remember_session("paused")
             elif state == vlc.State.Paused:
                 self._pause_popped_video()
                 self.player.set_pause(0)
@@ -9386,6 +9458,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             # Already released; touching VLC again would crash.
             super().closeEvent(event)
             return
+        self._remember_session()                # where you were, for next time
         self._shut_down = True
         if getattr(self, "_taskbar_filter", None) is not None:
             try:

@@ -71,8 +71,14 @@ class MainActivity : ComponentActivity() {
         VideoPlayer.inPip = isInPictureInPictureMode
     }
 
+    override fun onStart() {
+        super.onStart()
+        Player.cameBack()      // a song that couldn't be found while Sevbify was away is found now
+    }
+
     override fun onStop() {
         super.onStop()
+        Player.appVisible = false
         Library.flush()        // write any pending (debounced) library change now, before we may be killed
         // Settings ▸ Keep a copy in Downloads: the profile file, so it survives uninstalling Sevbify.
         SevbifyApp.instance.scope.launch {
