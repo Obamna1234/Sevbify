@@ -75,3 +75,21 @@ def test_nothing_is_remembered_in_a_private_session_and_nothing_replaces_what_al
     _forget_what_plays(window)
     window._restore_session({})
     assert window.pq.items == [] and window.current_song is None
+
+
+def test_a_song_in_a_folder_that_is_scanned_later_still_comes_back(window, monkeypatch):
+    monkeypatch.setattr(window, "_start_current", lambda: None)
+
+    class Mine:
+        is_remote, file_path, title, artist, duration = False, "/later/folder/my song.wav", "My song", "Me", 100_000
+        from core.paths import PLACEHOLDER_IMAGE as album_cover_path
+        key = "/later/folder/my song.wav"
+    song = Mine()
+    S.save(window.storage.data_dir, S.pack("paused", "Your Songs", [song], 0, 0))
+    _forget_what_plays(window)
+    window._session_settled = False
+    window._restore_session({})                                 # first scan: the folder isn't in yet
+    assert window.current_song is None and not window._session_settled
+    from core.paths import normalise_path
+    window._restore_session({normalise_path(song.file_path): song})
+    assert window.current_song is song and window._session_settled

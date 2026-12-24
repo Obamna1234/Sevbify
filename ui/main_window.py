@@ -701,8 +701,8 @@ class MainWindow(ShowsMixin, QMainWindow):
                     self.pq.record_played(song)
         if self.current_song is not None:
             self.current_song = by_key.get(self.current_song.key, self.current_song)
-        if first_load:
-            self._restore_session(by_key)
+        if not getattr(self, "_session_settled", False):
+            self._restore_session(by_key)      # again after a later scan: the song may live in a folder scanned later
 
         self.library_ready = True
         filled = self._fill_pending_slots()
@@ -6419,12 +6419,17 @@ class MainWindow(ShowsMixin, QMainWindow):
         self._restore_seek = None
         try:
             if self.private_session or self.pq.items or self.current_song is not None:
+                self._session_settled = True       # something is on already (or nothing may be kept): leave it be
                 return
             raw = session.load(self.storage.data_dir)
-            got = session.unpack(raw, lambda p: by_key.get(normalise_path(p)),
-                                 lambda d: RemoteSong(OnlineTrack.from_dict(d))) if raw else None
-            if not got:
+            if not raw:
+                self._session_settled = True
                 return
+            got = session.unpack(raw, lambda p: by_key.get(normalise_path(p)),
+                                 lambda d: RemoteSong(OnlineTrack.from_dict(d)))
+            if not got:
+                return                             # its song isn't in the library (yet): look again after the next scan
+            self._session_settled = True
             state, saved_at, source, songs, index, at = got
             what = session.on_open(state, saved_at, int(time.time() * 1000), len(songs))
             if what == "none":

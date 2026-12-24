@@ -585,6 +585,7 @@ class Journey:
                 saved = json.load(f)
             if not self.wait(lambda: w.library_ready, 60):
                 return "fail", "the library never finished loading"
+            self.wait(lambda: w.current_song is not None, 45)      # a song in a folder that is scanned a moment later
             want = saved["tracks"][saved["index"]]
             title = getattr(w.current_song, "title", None)
             ok = w.current_song is not None and len(w.pq.items) >= 1 and not w.is_playing
