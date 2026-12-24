@@ -98,6 +98,30 @@ data class Playlist(
     var kind: String = "",            // "" a playlist, or "album" (an album saved from its link, like Spotify's Albums)
     var sourceLink: String = "",      // the link it was imported from (for "Check for new songs"); "" otherwise
 ) {
+    /** How its songs are shown: "" / "custom" (your own order), "added", "title", "artist", "album" (OrderLogic). */
+    var sort: String = ""
+    /** When each song was added (matchKey → time in ms; 0 = it was there before times were kept). */
+    var added: Map<String, Long> = emptyMap()
+    /** False for a playlist read from a save made before times were kept: its songs count as added in their order. */
+    var addedKnown: Boolean = true
+
+    /** Bring [added] up to date with the songs: new ones get the time now, ones that left are dropped. */
+    fun stampAdded(now: Long = System.currentTimeMillis()) {
+        val next = OrderLogic.stamp(tracks.map { it.matchKey }, added, now, addedKnown)
+        if (next != added) added = next
+        addedKnown = true
+    }
+
+    /** The songs in the order to show (and play) them, following [sort]. */
+    fun shown(): List<Track> {
+        val by = OrderLogic.sortOrCustom(sort)
+        if (by == "custom") return tracks
+        val list = tracks.toList()
+        val times = OrderLogic.stamp(list.map { it.matchKey }, added, System.currentTimeMillis(), addedKnown)
+        return OrderLogic.order(by, list.map { it.matchKey }, list.map { it.title }, list.map { it.artist },
+                                list.map { it.album }, times).map { list[it] }
+    }
+
     /** Change the cover, remembering the one it had (up to 3 back, no time limit) so it can be put back. */
     fun setCover(url: String) {
         if (url == coverUrl) return
@@ -127,6 +151,8 @@ data class Playlist(
         if (coverHistory.isNotEmpty()) put("cover_history", JSONArray(coverHistory.take(3)))
         if (kind.isNotEmpty()) put("kind", kind)
         if (sourceLink.isNotEmpty()) put("source_link", sourceLink)
+        if (OrderLogic.sortOrCustom(sort) != "custom") put("sort", sort)
+        put("added", JSONObject().also { o -> added.forEach { (k, v) -> o.put(k, v) } })
     }
 
     companion object {
@@ -144,7 +170,15 @@ data class Playlist(
                 (0 until minOf(a.length(), 3)).map { a.optString(it) }
                     .filter { it.isEmpty() || it.startsWith("https://") || it.startsWith("file:") || it.startsWith("content:") }
                     .toMutableList() },
-        )
+        ).also { pl ->
+            pl.sort = OrderLogic.sortOrCustom(o.optString("sort")).let { if (it == "custom") "" else it }
+            val times = o.optJSONObject("added")
+            pl.addedKnown = times != null
+            if (times != null) {
+                val keys = pl.tracks.map { it.matchKey }.toSet()
+                pl.added = keys.filter { times.has(it) }.associateWith { times.optLong(it).coerceAtLeast(0) }
+            }
+        }
     }
 }
 

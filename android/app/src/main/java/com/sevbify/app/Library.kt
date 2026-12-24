@@ -276,6 +276,8 @@ object Library {
 
     private fun saveNow() {
         if (!::file.isInitialized) return
+        val now = System.currentTimeMillis()
+        try { playlists.toList().forEach { it.stampAdded(now) } } catch (_: Exception) { /* a list changing right now: next save */ }
         val o = JSONObject().apply {
             put("version", 1)
             put("settings", settings.toJson())

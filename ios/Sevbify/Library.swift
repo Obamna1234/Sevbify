@@ -122,6 +122,12 @@ final class Library: ObservableObject {
     private var saveTask: Task<Void, Never>?
     func save() {
         if loading { return }
+        let now = Date().timeIntervalSince1970
+        for i in playlists.indices {                    // when each song was added (only written when something is new)
+            var p = playlists[i]
+            p.stampAdded(now: now)
+            if p != playlists[i] { playlists[i] = p }
+        }
         let snapshot = SaveFile(playlists: playlists, settings: settings, folders: folders,
                                 recent: Array(recent.prefix(50)), resume: resume, searches: Array(searches.prefix(30)),
                                 libraryFolders: libraryFolders)

@@ -127,10 +127,29 @@ struct Playlist: Codable, Identifiable, Hashable {
     var coverHistory: [String] = [] // the last 3 covers before this one ("" = automatic), to go back to
     var kind = ""                   // "" a playlist, or "album" (an album saved from its link, like Spotify's Albums)
     var sourceLink = ""             // the link it was imported from (for "Check for new songs"); "" otherwise
+    var sort = ""                   // how its songs are shown: "" (your own order), "added", "title", "artist", "album"
+    var added: [String: Double] = [:]   // when each song was added (matchKey → seconds; 0 = before times were kept)
+    var addedKnown = true           // false for a save made before times were kept: songs count as added in their order
 
     init(name: String, tracks: [Track] = []) { self.name = name; self.tracks = tracks }
 
-    enum CodingKeys: String, CodingKey { case id, name, tracks, coverUrl, created, lastPlayed, pinned, origin, folder, description, coverHistory, kind, sourceLink }
+    /// Bring `added` up to date with the songs: new ones get the time now, ones that left are dropped.
+    mutating func stampAdded(now: Double = Date().timeIntervalSince1970) {
+        let next = OrderLogic.stamp(keys: tracks.map(\.matchKey), added: added, now: now, tracked: addedKnown)
+        if next != added { added = next }
+        if !addedKnown { addedKnown = true }
+    }
+
+    /// The songs in the order to show (and play) them, following `sort`.
+    var shown: [Track] {
+        let by = OrderLogic.sortOrCustom(sort)
+        if by == "custom" { return tracks }
+        let times = OrderLogic.stamp(keys: tracks.map(\.matchKey), added: added, now: Date().timeIntervalSince1970, tracked: addedKnown)
+        return OrderLogic.order(by: by, keys: tracks.map(\.matchKey), titles: tracks.map(\.title), artists: tracks.map(\.artist),
+                                albums: tracks.map(\.album), added: times).map { tracks[$0] }
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, tracks, coverUrl, created, lastPlayed, pinned, origin, folder, description, coverHistory, kind, sourceLink, sort, added }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
@@ -146,6 +165,14 @@ struct Playlist: Codable, Identifiable, Hashable {
         kind = ((try? c.decode(String.self, forKey: .kind)) ?? "") == "album" ? "album" : ""
         let from = (try? c.decode(String.self, forKey: .sourceLink)) ?? ""
         sourceLink = from.hasPrefix("https://") && from.count <= 500 ? from : ""
+        let by = OrderLogic.sortOrCustom((try? c.decode(String.self, forKey: .sort)) ?? "")
+        sort = by == "custom" ? "" : by
+        if let times = try? c.decode([String: Double].self, forKey: .added) {
+            let keys = Set(tracks.map(\.matchKey))
+            added = times.filter { keys.contains($0.key) && $0.value.isFinite }.mapValues { max(0, $0) }
+        } else {
+            addedKnown = false
+        }
         coverHistory = Array(((try? c.decode([String].self, forKey: .coverHistory)) ?? [])
             .filter { $0.isEmpty || $0.hasPrefix("https://") || $0.hasPrefix("cover:") || $0.hasPrefix("file:") }.prefix(3))
     }
