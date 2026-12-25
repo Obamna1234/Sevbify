@@ -30,7 +30,8 @@ def test_recently_added_shows_the_newest_song_first_and_is_remembered(window):
     stored = next(p for p in window.user_data.playlists if p.name == "Order")
     assert len(stored.added) == len(songs) and stored.added[:-1] == [1000] * len(old) and stored.added[-1] > 1000
     # a rescan rebuilds the playlists from what was saved: the times come back with them
-    window._build_playlists_from_storage({})
+    window.user_data.is_new = False                          # (a first run has no playlists to rebuild)
+    window._build_playlists_from_storage({s.file_path and __import__('core.paths', fromlist=['x']).normalise_path(s.file_path): s for s in songs})
     again = next(p for p in window.playlists if p.name == "Order")
     assert again.added_known and sorted(again.added.values())[:len(old)] == [1000] * len(old)
     window.pl_sort.setCurrentText("Custom order")
