@@ -295,6 +295,40 @@ def wrapped():
     home()
 
 
+def playlist_order():
+    """The playlist's own buttons: the chips, Sort by, Edit playlist (a song taken out, then the Discard question)
+    and Select with one song ticked. Nothing is saved."""
+    lib_root()
+    ui.tap("Chill Evenings", tries=3)
+    shot("playlist_chips", 2)
+    if ui.tap("Sort", tries=3):
+        shot("playlist_sort", 2)
+        ui.tap("Title", tries=2)
+        shot("playlist_sorted", 2)
+        if ui.tap("Sort", tries=3):
+            ui.tap("Custom order", tries=2)
+            time.sleep(1.5)
+    if ui.tap("Edit", tries=3):
+        shot("playlist_edit", 2)
+        ui.tap("Remove Low Tide", tries=2)
+        shot("playlist_edit_removed", 1.5)
+        ui.sh("input keyevent 4")
+        shot("playlist_discard", 1.5)
+        ui.tap("Discard", tries=2)
+        time.sleep(1.5)
+    if ui.tap("Select", tries=3):
+        time.sleep(1)
+        ui.tap("Slow Bloom", tries=2)
+        shot("playlist_select", 1.5)
+        if ui.tap("Move", tries=2):
+            shot("playlist_select_move", 1.5)
+        ui.sh("input keyevent 4")
+        time.sleep(1)
+        ui.sh("input keyevent 4")
+        time.sleep(1)
+    home()
+
+
 def energy():
     lib_root()
     ui.tap("Chill Evenings", tries=3)
@@ -573,6 +607,7 @@ def main():
     step("library", library)
     step("change source link", change_source)
     step("wrapped", wrapped)
+    step("playlist order", playlist_order)
     step("energy", energy)
     step("blend", blend)
     step("podcast", podcast)

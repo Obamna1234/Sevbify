@@ -413,6 +413,39 @@ final class DemoPictures: XCTestCase {
             tap("On this phone")
         }
 
+        step("playlist order") {
+            // The playlist's own buttons: the chips, Sort by, Edit playlist (a song taken out, then the Discard
+            // question) and Select with one song ticked. Nothing is saved.
+            tab("Your Library")
+            toRoot()
+            guard tap("Chill Evenings") else { return }
+            snap("playlist_chips", wait: 2)
+            if tap("Sort") {
+                snap("playlist_sort", wait: 2)
+                tap("Title")
+                snap("playlist_sorted", wait: 2)
+                if tap("Sort") { tap("Custom order"); Thread.sleep(forTimeInterval: 1.5) }
+            }
+            if tap("Edit") {
+                snap("playlist_edit", wait: 2)
+                tap("Remove Low Tide")
+                snap("playlist_edit_removed", wait: 1.5)
+                tap("Close")
+                snap("playlist_discard", wait: 1.5)
+                tap("Discard")
+                Thread.sleep(forTimeInterval: 1.5)
+            }
+            if tap("Select") {
+                Thread.sleep(forTimeInterval: 1)
+                tap("Slow Bloom")
+                snap("playlist_select", wait: 1.5)
+                tap("Close")
+                if app.alerts.firstMatch.waitForExistence(timeout: 2) { tap("Discard") }
+                Thread.sleep(forTimeInterval: 1)
+            }
+            back()
+        }
+
         step("energy") {
             tab("Your Library")
             toRoot()
