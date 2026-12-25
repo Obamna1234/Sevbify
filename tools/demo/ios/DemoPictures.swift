@@ -44,7 +44,8 @@ final class DemoPictures: XCTestCase {
         let starts = NSPredicate(format: "label BEGINSWITH %@", label)
         for kind in [XCUIElement.ElementType.button, .cell, .staticText, .any] {
             let other = app.descendants(matching: kind).matching(starts).firstMatch
-            if other.waitForExistence(timeout: 0.5) { note("found '\(label)' by the start of its name"); return other }
+            // only one that can really be tapped: a row hidden behind the mini player would send the tap to the player
+            if other.waitForExistence(timeout: 0.5), other.isHittable { note("found '\(label)' by the start of its name"); return other }
         }
         return nil
     }
@@ -426,7 +427,9 @@ final class DemoPictures: XCTestCase {
             // question) and Select with one song ticked. Nothing is saved.
             tab("Your Library")
             toRoot()
-            guard tap("Chill Evenings") || tap("Road Trip") else { return }
+            // Road Trip first: it is near the top of the list (a row low on the screen sits behind the mini player)
+            guard tap("Road Trip") || tap("Focus Flow") || tap("Chill Evenings") else { return }
+            guard find("Name and details", timeout: 5) != nil else { note("!! the playlist page with its buttons didn't open"); return }
             snap("playlist_chips", wait: 2)
             if tap("Add") { snap("playlist_add", wait: 2.5); app.swipeDown(); app.swipeDown() }
             if tap("Sort") {
