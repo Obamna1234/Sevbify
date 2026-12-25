@@ -257,8 +257,11 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
                 val at = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "playlist-chips" }?.index
                 selecting = true; selection = emptySet()
                 if (at != null) pageScope.launch {
-                    kotlinx.coroutines.delay(120)
-                    listState.animateScrollToItem(at + 1, -selectBarRoom)
+                    kotlinx.coroutines.delay(150)
+                    // the first song (after the buttons' place and the "Add to this playlist" row), just under the bar,
+                    // whose real height is read from the page (it grows with the phone's text size)
+                    val bar = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.size ?: selectBarRoom
+                    listState.animateScrollToItem(at + 2, -bar)
                 }
             }
         }
