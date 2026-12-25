@@ -139,6 +139,8 @@ def test_an_old_ytdlp_under_a_new_name_is_not_installed(tmp_path):
     import io
     import zipfile
     from core import updates
+    tmp_path = tmp_path / "fix"                    # its own folder: the app's test data folder is tmp_path itself
+    tmp_path.mkdir()
 
     def release(inside):
         buf = io.BytesIO()
