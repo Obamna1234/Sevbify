@@ -428,7 +428,12 @@ final class DemoPictures: XCTestCase {
             tab("Your Library")
             toRoot()
             // Road Trip first: it is near the top of the list (a row low on the screen sits behind the mini player)
-            guard tap("Road Trip") || tap("Focus Flow") || tap("Chill Evenings") else { return }
+            for _ in 0..<4 {                                   // the row can be under the mini player: bring it up
+                if let el = find("Road Trip", timeout: 1), el.isHittable, el.frame.maxY < app.frame.height * 0.78 { break }
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            guard tap("Road Trip") else { snap("playlist_missing", wait: 0.5); return }
             guard find("Name and details", timeout: 5) != nil else { note("!! the playlist page with its buttons didn't open"); return }
             snap("playlist_chips", wait: 2)
             if tap("Add") { snap("playlist_add", wait: 2.5); app.swipeDown(); app.swipeDown() }
