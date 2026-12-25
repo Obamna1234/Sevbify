@@ -83,10 +83,11 @@ fun totalTime(tracks: List<Track>): String {
 fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, source: String,
               onMore: (() -> Unit)? = null, onSave: (() -> Unit)? = null, playlist: com.sevbify.app.Playlist? = null,
               limit: Int = 0, bottom: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
-              scrollToKey: String? = null, extraTop: @Composable () -> Unit = {},
+              scrollToKey: String? = null,
               placeOf: (Int) -> Int = { it },
               chips: (@Composable (select: () -> Unit) -> Unit)? = null,
-              onRemoveRows: ((Set<Int>) -> Unit)? = null, onMoveRows: ((Set<Int>, Int) -> Unit)? = null) {
+              onRemoveRows: ((Set<Int>) -> Unit)? = null, onMoveRows: ((Set<Int>, Int) -> Unit)? = null,
+              extraTop: @Composable () -> Unit = {}) {       // stays last: callers pass it as the trailing block
     var showAll by remember(title) { mutableStateOf(false) }
     var find by remember(source) { mutableStateOf("") }             // "Find in playlist", like Spotify's
     @Suppress("UNUSED_VARIABLE") val tick = Library.changes + Downloads.doneCount
