@@ -29,6 +29,7 @@ from core.models import (  # noqa: F401
     Song, Playlist, SUPPORTED_EXTENSIONS, sanitize_filename, format_time, format_total, remember_details
 )
 from core import paths as core_paths
+from core import playlist_order
 from core.library import scan_folders
 from core.storage import Storage, StoredPlaylist
 from core.play_queue import PlayQueue
@@ -759,6 +760,10 @@ class MainWindow(ShowsMixin, QMainWindow):
                 if not song.exists:
                     remember_details(song, self.user_data.song_info.get(entry))
                 pl.add_song(song)
+            # When each song was added (saved alongside the songs); none saved = from before times were kept.
+            times = getattr(stored, "added", None)
+            pl.added_known = isinstance(times, list) and len(times) == len(pl.songs)
+            pl.added = {playlist_order.song_key(s): t for s, t in zip(pl.songs, times)} if pl.added_known else {}
             pl.generate_cover()
             self.playlists.append(pl)
 
@@ -805,7 +810,8 @@ class MainWindow(ShowsMixin, QMainWindow):
                                         else s.file_path for s in p.songs], p.folder, p.created, p.last_played,
                                p.custom_cover, getattr(p, "origin", ""), getattr(p, "description", ""),
                                bool(getattr(p, "pinned", False)), list(getattr(p, "cover_history", []))[:3],
-                               getattr(p, "source_link", ""), getattr(p, "kind", ""))
+                               getattr(p, "source_link", ""), getattr(p, "kind", ""),
+                               playlist_order.stamp_playlist(p))
                 for p in self.playlists
             ]
             self.user_data.recent = [s.file_path for s in self.pq.recent if s.file_path]
@@ -5870,7 +5876,7 @@ class MainWindow(ShowsMixin, QMainWindow):
         actions.addWidget(self.pl_search_btn)
         from PyQt6.QtWidgets import QComboBox
         self.pl_sort = QComboBox()
-        self.pl_sort.addItems(["Custom order", "Title", "Artist", "Album", "Duration"])
+        self.pl_sort.addItems(["Custom order", "Recently added", "Title", "Artist", "Album", "Duration"])
         self.pl_sort.setToolTip("Sort this view (the playlist's own order isn't changed)")
         self.pl_sort.setCursor(Qt.CursorShape.PointingHandCursor)
         self.pl_sort.setStyleSheet(f"QComboBox {{ background: transparent; color: {theme.SUBDUED}; border: none;"
@@ -6301,7 +6307,9 @@ class MainWindow(ShowsMixin, QMainWindow):
         if q:
             songs = [x for x in songs if q in f"{x.title} {x.artist} {x.album}".casefold()]
         key = self.pl_sort.currentText() if hasattr(self, "pl_sort") else "Custom order"
-        if key == "Title":
+        if key == "Recently added":
+            songs = playlist_order.recently_added(pl, songs)
+        elif key == "Title":
             songs.sort(key=lambda x: x.title.casefold())
         elif key == "Artist":
             songs.sort(key=lambda x: (x.artist.casefold(), x.album.casefold()))

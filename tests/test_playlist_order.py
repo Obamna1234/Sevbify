@@ -64,3 +64,58 @@ def test_ticked_songs_move_and_go_together():
     e.move_many(set(), 0);    assert e.items == [2, 1, 4, 3]
     e.undo();                 assert e.items == [0, 2, 1, 4, 3, 5]
     assert O.EditList(-3).items == []
+
+
+# --- the computer app: times saved with the playlist, and "Recently added" --------------------------------------
+class _Song:
+    def __init__(self, artist, title):
+        self.artist, self.title = artist, title
+
+
+class _List:
+    def __init__(self, songs, added=None, known=True):
+        self.songs, self.added, self.added_known = songs, added or {}, known
+
+
+def test_pc_times_follow_the_songs_and_new_ones_get_now():
+    from core import playlist_order as po
+    a, b, c = _Song("Aya Field", "Static Bloom"), _Song("Marlo Venn", "Low Tide"), _Song("aya field", "STATIC BLOOM")
+    pl = _List([a, b], known=False)                       # a save from before times were kept
+    assert po.stamp_playlist(pl, now=500) == [0, 0] and pl.added_known
+    pl.songs.append(_Song("Paper Kites Club", "Glass River"))
+    assert po.stamp_playlist(pl, now=900) == [0, 0, 900]  # only the new one gets a time
+    pl.songs.remove(b)
+    assert po.stamp_playlist(pl, now=950) == [0, 900] and len(pl.added) == 2
+    assert po.song_key(a) == po.song_key(c)               # capitals don't matter (a waiting song and its file)
+
+
+def test_pc_recently_added_is_newest_first_and_old_songs_keep_the_later_one_first():
+    from core import playlist_order as po
+    s = [_Song("A", str(i)) for i in range(4)]
+    pl = _List(list(s), known=False)
+    assert po.recently_added(pl, list(s), now=100) == [s[3], s[2], s[1], s[0]]
+    new = _Song("B", "new")
+    pl.songs.insert(1, new)                               # wherever it stands, the newest comes first
+    assert po.recently_added(pl, list(pl.songs), now=200) == [new, s[3], s[2], s[1], s[0]]
+    assert po.recently_added(pl, [s[0], new], now=300) == [new, s[0]]      # a filtered view (search in playlist)
+
+
+def test_pc_times_are_saved_and_read_back(tmp_path):
+    import json
+    from core.storage import Storage, StoredPlaylist, UserData
+    store = Storage(str(tmp_path / "data"))
+    data = store.load()
+    pending = lambda t: {"pending": {"title": t, "artist": "Sevbify Test Artist"}}       # noqa: E731
+    data.playlists = [StoredPlaylist("Timed", [pending("One"), pending("Two")], added=[0, 1766650000]),
+                      StoredPlaylist("Old", [pending("One")])]
+    store.save(data)
+    raw = json.load(open(store.path, encoding="utf-8"))
+    assert raw["playlists"][0]["added"] == [0, 1766650000] and "added" not in raw["playlists"][1]
+    back = store.load().playlists
+    assert back[0].added == [0, 1766650000] and back[1].added is None
+    # anything odd in the file means "no times", never a crash or a wrong match
+    for bad in ([1], [1, 2, 3], ["a", "b"], [True, False], [-5, 1], [1e12, 1], "x", {"a": 1}, [float("nan"), 1]):
+        raw["playlists"][0]["added"] = bad
+        json.dump(raw, open(store.path, "w", encoding="utf-8"), allow_nan=True)
+        assert store.load().playlists[0].added is None, bad
+    assert isinstance(UserData(), UserData)

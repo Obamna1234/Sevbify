@@ -199,6 +199,8 @@ class Playlist:
         self.cover_history = []                 # the last 3 covers before this one ("" = song covers), to go back to
         self.source_link = ""                   # the link it was imported from ("Check for new songs"); "" otherwise
         self.kind = ""                          # "" a playlist, or "album" (an album saved from its link)
+        self.added = {}                         # when each song was added (core.playlist_order.song_key → time; 0 = before times were kept)
+        self.added_known = True                 # False for a playlist read from a save made before times were kept
 
     def add_song(self, song: Song):
         self.songs.append(song)

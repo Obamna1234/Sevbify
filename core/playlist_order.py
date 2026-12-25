@@ -22,6 +22,30 @@ def stamp(keys, added, now, tracked):
     return out
 
 
+def song_key(song):
+    """What a song is called when its "added" time is looked up: artist and title, ignoring capitals (so a song that
+    was waiting to be downloaded keeps its time once its file arrives)."""
+    return f"{getattr(song, 'artist', '') or ''}\n{getattr(song, 'title', '') or ''}".casefold()
+
+
+def stamp_playlist(pl, now=None):
+    """Bring the playlist's "added" times up to date with its songs (new ones get the time now, ones that left are
+    dropped) and return them in the songs' order."""
+    import time
+    keys = [song_key(s) for s in pl.songs]
+    pl.added = stamp(keys, getattr(pl, "added", None) or {}, time.time() if now is None else now,
+                     getattr(pl, "added_known", True))
+    pl.added_known = True
+    return [pl.added[k] for k in keys]
+
+
+def recently_added(pl, songs, now=None):
+    """`songs` (some or all of the playlist's) newest first; songs added at the same moment keep the later one first."""
+    stamp_playlist(pl, now)
+    place = {id(s): i for i, s in enumerate(pl.songs)}
+    return sorted(songs, key=lambda s: (-(pl.added.get(song_key(s)) or 0), -place.get(id(s), 0)))
+
+
 def order(by, keys, titles, artists, albums, added):
     """The places of the songs in the order to show them. "added": newest first, the later one first on a tie; the
     others: A to Z ignoring capitals, songs that tie stay in their own order."""

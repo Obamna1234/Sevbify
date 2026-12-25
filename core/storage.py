@@ -82,6 +82,12 @@ def migrate_legacy_data(new_dir: str) -> bool:
     return False
 
 
+def _times_ok(times, count):
+    """A list of `count` sensible times (whole seconds, 0 to the year 2200)."""
+    return (isinstance(times, list) and len(times) == count
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and 0 <= x < 7.3e9 for x in times))
+
+
 @dataclass
 class StoredPlaylist:
     name: str
@@ -98,6 +104,9 @@ class StoredPlaylist:
     cover_history: List[str] = field(default_factory=list)   # the last 3 covers before this one ("" = song covers)
     source_link: str = ""        # the link it was imported from (for "Check for new songs"); "" otherwise
     kind: str = ""               # "" a playlist, or "album" (an album saved from its link)
+    # When each song was added, one whole number of seconds per entry of `tracks` (0 = it was there before times were
+    # kept). None = a save made before times were kept: the songs count as added in the order they stand in.
+    added: Any = None
 
 
 @dataclass
@@ -342,6 +351,7 @@ class Storage:
                  **({"pinned": True} if getattr(p, "pinned", False) else {}),
                  **({"source_link": p.source_link[:500]} if getattr(p, "source_link", "") else {}),
                  **({"kind": "album"} if getattr(p, "kind", "") == "album" else {}),
+                 **({"added": [int(x) for x in p.added]} if _times_ok(getattr(p, "added", None), len(p.tracks)) else {}),
                  **({"cover_history": [to_stored_path(c) if c else "" for c in p.cover_history[:3]]}
                     if getattr(p, "cover_history", None) else {})}
                 for p in data.playlists
@@ -563,6 +573,11 @@ class Storage:
             if not name:
                 continue
             tracks = [_load_track(t) for t in item.get("tracks", []) or []]
+            # the "added" times run alongside the tracks as they were written; a track that can't be read takes its
+            # time with it. Anything odd (wrong length, not numbers) = no times, never a crash.
+            times = item.get("added")
+            times = ([int(x) for x, t in zip(times, tracks) if t is not None]
+                     if _times_ok(times, len(tracks)) else None)
             tracks = [t for t in tracks if t is not None]
             def num(key):
                 try:
@@ -584,7 +599,7 @@ class Storage:
                                             item["source_link"] if (isinstance(item.get("source_link"), str)
                                                                     and item["source_link"].startswith("https://")
                                                                     and len(item["source_link"]) <= 500) else "",
-                                            "album" if item.get("kind") == "album" else ""))
+                                            "album" if item.get("kind") == "album" else "", times))
         data.playlists = playlists
         return data
 
