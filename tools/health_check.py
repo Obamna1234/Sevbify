@@ -245,8 +245,7 @@ def ytdlp_signature():
     """The newest yt-dlp release's checksum list is still signed with the key Sevbify has pinned. If yt-dlp ever
     changes its key, the "fix for YouTube" would be refused by every Sevbify until the pinned key is updated:
     this says so the day it happens."""
-    import urllib.request
-    from core import pgp_verify, updates
+    from core import downloader, pgp_verify, updates
     tag = downloader.engine().ytdlp_latest_tag()
     if not tag:
         raise RuntimeError("couldn't ask GitHub for the newest yt-dlp")

@@ -84,6 +84,8 @@ def test_damaged_input_never_raises():
 
 
 def test_the_fix_is_not_installed_without_yt_dlps_signature(tmp_path):
+    tmp_path = tmp_path / "fix"                          # its own folder: the app's test data folder is tmp_path itself
+    tmp_path.mkdir()
     served = {"SHA2-256SUMS": SUMS, "SHA2-256SUMS.sig": SIG, "yt-dlp": b"not the real program"}
     asked = []
 
