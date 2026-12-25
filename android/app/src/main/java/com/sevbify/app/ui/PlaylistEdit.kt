@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -68,11 +66,14 @@ import com.sevbify.app.tr
 import kotlinx.coroutines.launch
 
 /** The row of small buttons under a playlist's header, like Spotify's: Add, Edit, Name and details, Sort, Select.
- *  It scrolls sideways, so it fits a narrow phone and large text. */
+ *  On a phone too narrow for all five (or with large text) they wrap onto a second line: none is ever off screen. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PlaylistChips(sorted: Boolean, onAdd: () -> Unit, onEdit: () -> Unit, onDetails: () -> Unit, onSort: () -> Unit,
                   onSelect: () -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp)) {
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
         Chip(Icons.Filled.Add, tr("Add"), onClick = onAdd)
         Chip(Icons.Filled.Edit, tr("Edit"), onClick = onEdit)
         Chip(null, tr("Name and details"), onClick = onDetails)
@@ -83,7 +84,7 @@ fun PlaylistChips(sorted: Boolean, onAdd: () -> Unit, onEdit: () -> Unit, onDeta
 
 @Composable
 private fun Chip(icon: ImageVector?, text: String, lit: Boolean = false, onClick: () -> Unit) {
-    Row(Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(18.dp)).background(C.Card).clickable(onClick = onClick)
+    Row(Modifier.clip(RoundedCornerShape(18.dp)).background(C.Card).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) {
             Icon(icon, null, tint = if (lit) C.Green else C.Text, modifier = Modifier.size(16.dp))

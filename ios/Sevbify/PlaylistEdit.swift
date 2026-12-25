@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The row of small buttons under a playlist's header, like Spotify's: Add, Edit, Name and details, Sort, Select.
-/// It scrolls sideways, so it fits a small iPhone and large text.
+/// On an iPhone too narrow for all five (or with large text) they go onto two lines: none is ever off screen.
 struct PlaylistChips: View {
     let sorted: Bool
     let onAdd: () -> Void
@@ -11,15 +11,26 @@ struct PlaylistChips: View {
     let onSelect: () -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                chip("plus", "Add", action: onAdd)
-                chip("pencil", "Edit", action: onEdit)
-                chip("", "Name and details", action: onDetails)
-                chip("arrow.up.arrow.down", "Sort", lit: sorted, action: onSort)
-                chip("checkmark.circle", "Select", action: onSelect)
-            }.padding(.horizontal, 16)
-        }.padding(.bottom, 8)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { first; second; Spacer(minLength: 0) }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) { first; Spacer(minLength: 0) }
+                HStack(spacing: 8) { second; Spacer(minLength: 0) }
+            }
+            // very large text: still reachable, by scrolling sideways
+            ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { first; second } }
+        }.padding(.horizontal, 16).padding(.bottom, 8)
+    }
+
+    @ViewBuilder private var first: some View {
+        chip("plus", "Add", action: onAdd)
+        chip("pencil", "Edit", action: onEdit)
+        chip("", "Name and details", action: onDetails)
+    }
+
+    @ViewBuilder private var second: some View {
+        chip("arrow.up.arrow.down", "Sort", lit: sorted, action: onSort)
+        chip("checkmark.circle", "Select", action: onSelect)
     }
 
     private func chip(_ icon: String, _ title: String, lit: Bool = false, action: @escaping () -> Void) -> some View {

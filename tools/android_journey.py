@@ -616,8 +616,10 @@ def main():
 
         first = edit_order(close=False)
         ui.shot("playlist_edit", wait=0.5)
-        if not first or len(first) < 3 or len(set(first)) != len(first):
+        if not first or len(first) < 3:
             return "fail", f"the Edit playlist screen didn't list the three songs: {first}"
+        if len(set(first)) == 1:
+            return "skipped", "the three songs found have the same name, so their order can't be read"
         ui.tap(f"Remove {first[0]}", tries=2)
         time.sleep(1)
         if order() != first[1:]:
@@ -626,11 +628,10 @@ def main():
         time.sleep(1)
         if order() != first:
             return "fail", f"Undo didn't bring the song back: {order()}"
-        found = ui.nodes()
-        hold = next((n for n in found if n[1] == f"Move {first[-1]}"), None)
-        top = next((n for n in found if n[1] == f"Move {first[0]}"), None)
-        if not hold or not top:
+        handles = sorted((n for n in ui.nodes() if n[1].startswith("Move ")), key=lambda n: n[4])
+        if len(handles) != len(first):
             return "fail", "no handles to drag the songs by"
+        hold, top = handles[-1], handles[0]
         ui.sh(f"input swipe {hold[2]} {hold[3]} {top[2]} {top[3] - 30} 1500")      # the last song, up to the top
         time.sleep(1.5)
         dragged = [first[-1]] + first[:-1]
