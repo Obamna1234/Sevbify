@@ -613,7 +613,15 @@ def main():
         def order():
             return [n[1][len("Remove "):] for n in sorted(ui.nodes(), key=lambda n: n[4]) if n[1].startswith("Remove ")]
 
+        def to_top():
+            for _ in range(8):                    # the buttons are at the top of the page
+                if "edit" in ui.texts():
+                    return
+                ui.sh("input swipe 540 700 540 1900 250")
+                time.sleep(1.2)
+
         def edit_order(close=True):
+            to_top()
             if not ui.tap("Edit", tries=3):
                 return None
             time.sleep(2)
@@ -666,6 +674,7 @@ def main():
         if edit_order() != dragged:
             return "fail", "Discard still changed the playlist"
         # Sort by
+        to_top()
         if not ui.tap("Sort", tries=3):
             return "fail", "no Sort button"
         time.sleep(1.5)
@@ -679,6 +688,7 @@ def main():
         by_title = edit_order()
         if by_title != sorted(dragged, key=lambda t: t.strip().lower()):
             return "fail", f"Sort by Title showed {by_title}"
+        to_top()
         ui.tap("Sort", tries=3)
         time.sleep(1.5)
         ui.tap("Custom order", tries=2)
@@ -686,6 +696,7 @@ def main():
         if edit_order() != dragged:
             return "fail", "Custom order didn't bring your own order back"
         # Select → Move → To the bottom
+        to_top()
         if not ui.tap("Select", tries=3):
             return "fail", "no Select button"
         time.sleep(1.5)
