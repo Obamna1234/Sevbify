@@ -38,7 +38,15 @@ final class DemoPictures: XCTestCase {
         let q = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@ OR label BEGINSWITH %@",
                                                                      label, label, label + ","))
         let el = q.firstMatch
-        return el.waitForExistence(timeout: timeout) ? el : nil
+        if el.waitForExistence(timeout: timeout) { return el }
+        // A library row can read differently (with "Show where songs came from" on, the name is followed by the
+        // origin line, not a comma): any element whose label starts with the name, buttons and cells first.
+        let starts = NSPredicate(format: "label BEGINSWITH %@", label)
+        for kind in [XCUIElement.ElementType.button, .cell, .staticText, .any] {
+            let other = app.descendants(matching: kind).matching(starts).firstMatch
+            if other.waitForExistence(timeout: 0.5) { note("found '\(label)' by the start of its name"); return other }
+        }
+        return nil
     }
 
     @discardableResult
@@ -418,8 +426,9 @@ final class DemoPictures: XCTestCase {
             // question) and Select with one song ticked. Nothing is saved.
             tab("Your Library")
             toRoot()
-            guard tap("Chill Evenings") else { return }
+            guard tap("Chill Evenings") || tap("Road Trip") else { return }
             snap("playlist_chips", wait: 2)
+            if tap("Add") { snap("playlist_add", wait: 2.5); app.swipeDown(); app.swipeDown() }
             if tap("Sort") {
                 snap("playlist_sort", wait: 2)
                 tap("Title")
@@ -428,7 +437,8 @@ final class DemoPictures: XCTestCase {
             }
             if tap("Edit") {
                 snap("playlist_edit", wait: 2)
-                tap("Remove Low Tide")
+                let remove = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove ")).firstMatch
+                if remove.waitForExistence(timeout: 3) { remove.tap() } else { note("!! no take-out circle in Edit playlist") }
                 snap("playlist_edit_removed", wait: 1.5)
                 tap("Close")
                 snap("playlist_discard", wait: 1.5)
@@ -437,7 +447,8 @@ final class DemoPictures: XCTestCase {
             }
             if tap("Select") {
                 Thread.sleep(forTimeInterval: 1)
-                tap("Slow Bloom")
+                let row = app.cells.element(boundBy: 1)
+                if row.waitForExistence(timeout: 3) { row.tap() } else { note("!! no rows in Select") }
                 snap("playlist_select", wait: 1.5)
                 tap("Close")
                 if app.alerts.firstMatch.waitForExistence(timeout: 2) { tap("Discard") }
