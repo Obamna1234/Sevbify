@@ -137,15 +137,19 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
     val pageScope = androidx.compose.runtime.rememberCoroutineScope()
     val selectBarRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 170.dp.roundToPx() }   // the selection bar's height, about
     var askSeen by remember(source) { mutableStateOf(scrollAsk) }
+    var keySeen by remember(source) { mutableStateOf(scrollToKey) }
     LaunchedEffect(scrollToKey, scrollAsk) {
-        if (scrollToKey != null) {
+        // Only when it was just opened or asked for. Merely arriving on (or redrawing) a page whose Find more was left
+        // open must never move the page: that pulled it back down every time you scrolled away.
+        val asked = scrollAsk != askSeen
+        val wanted = scrollToKey != null && (asked || scrollToKey != keySeen)
+        askSeen = scrollAsk
+        keySeen = scrollToKey
+        if (wanted) {
             kotlinx.coroutines.delay(150)
             fun seen() = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == scrollToKey }
             // Asked for from the top of a long playlist (the Add button), it isn't on screen yet: it sits below the
-            // songs, so look from the end of the page upwards, a screenful at a time. Only when it was just asked
-            // for: coming back to a playlist whose Find more was left open must not jump down the page.
-            val asked = scrollAsk != askSeen
-            askSeen = scrollAsk
+            // songs, so look from the end of the page upwards, a screenful at a time.
             var at = listState.layoutInfo.totalItemsCount - 1
             var tries = 0
             while (asked && seen() == null && at >= 0 && tries++ < 60) {

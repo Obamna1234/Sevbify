@@ -604,21 +604,16 @@ def main():
         time.sleep(3)
         if "search for songs" not in ui.texts():
             return "fail", "Add didn't open Find more (no “Search for songs” box on screen)"
-        for _ in range(8):                        # back to the top of the page, where the buttons are
-            if "edit" in ui.texts():
-                break
-            ui.sh("input swipe 540 700 540 1900 250")
-            time.sleep(1.2)
 
         def order():
             return [n[1][len("Remove "):] for n in sorted(ui.nodes(), key=lambda n: n[4]) if n[1].startswith("Remove ")]
 
         def to_top():
-            for _ in range(8):                    # the buttons are at the top of the page
-                if "edit" in ui.texts():
+            for _ in range(10):                   # the buttons are at the top of the page: really on screen, not just known
+                if any(n[0] == "Edit" and 150 < n[3] < 1900 for n in ui.nodes()):
                     return
-                ui.sh("input swipe 540 700 540 1900 250")
-                time.sleep(1.2)
+                ui.sh("input swipe 540 800 540 1800 400")
+                time.sleep(1.5)
 
         def edit_order(close=True):
             to_top()
