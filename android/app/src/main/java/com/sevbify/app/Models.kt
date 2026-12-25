@@ -114,12 +114,18 @@ data class Playlist(
 
     /** The songs in the order to show (and play) them, following [sort]. */
     fun shown(): List<Track> {
-        val by = OrderLogic.sortOrCustom(sort)
-        if (by == "custom") return tracks
+        if (OrderLogic.sortOrCustom(sort) == "custom") return tracks
         val list = tracks.toList()
+        return shownPlaces(list).map { list[it] }
+    }
+
+    /** For each row shown, the song's place in [tracks] (the same order as [shown]). */
+    fun shownPlaces(list: List<Track> = tracks.toList()): List<Int> {
+        val by = OrderLogic.sortOrCustom(sort)
+        if (by == "custom") return list.indices.toList()
         val times = OrderLogic.stamp(list.map { it.matchKey }, added, System.currentTimeMillis(), addedKnown)
         return OrderLogic.order(by, list.map { it.matchKey }, list.map { it.title }, list.map { it.artist },
-                                list.map { it.album }, times).map { list[it] }
+                                list.map { it.album }, times)
     }
 
     /** Change the cover, remembering the one it had (up to 3 back, no time limit) so it can be put back. */

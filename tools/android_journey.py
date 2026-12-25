@@ -237,6 +237,7 @@ def stream(query, must_contain):
 
 
 def main():
+    kept = {}                         # things a later step needs from an earlier one (the playlist that was made)
     # "Update from the last release keeps your library" (tools/android_upgrade.py ran before this, if it could)
     try:
         steps.append(json.load(open(os.path.join(OUT, "upgrade.json"))))
@@ -578,8 +579,120 @@ def main():
         lib = ui.texts()
         if title.lower() not in lib.replace(f"{title} · energetic to calm".lower(), ""):
             return "fail", "the original playlist is gone from Your Library"
+        kept["playlist"] = title
         return "pass", f"made “{title} · Energetic to calm”; “{title}” is still in Your Library"
     run("Sort by energy (a sorted copy)", sort_by_energy, needs=["App opens"])
+
+    def playlist_order():
+        """The playlist's chips (Add, Edit, Name and details, Sort, Select) on the three-song playlist made above:
+        Edit (take a song out, Undo, drag the last song to the top, Save, and leaving with changes asks first),
+        Sort by Title and back to Custom order, Select → Move → To the bottom. The order is read from the Edit
+        screen each time (its rows are named after their songs)."""
+        title = kept.get("playlist", "")
+        back_to_home()
+        ui.tap("Your Library", tries=3)
+        time.sleep(2)
+        if not title or not ui.tap(title, tries=3):
+            return "fail", f"couldn't open the playlist “{title}”"
+        time.sleep(2)
+        shown = ui.texts()
+        ui.shot("playlist_chips", wait=0.5)
+        for chip in ("edit", "name and details", "sort", "select"):
+            if chip not in shown:
+                return "fail", f"no “{chip}” button under the playlist's header"
+
+        def order():
+            return [n[1][len("Remove "):] for n in sorted(ui.nodes(), key=lambda n: n[4]) if n[1].startswith("Remove ")]
+
+        def edit_order(close=True):
+            if not ui.tap("Edit", tries=3):
+                return None
+            time.sleep(2)
+            got = order()
+            if close:
+                ui.tap("Close", tries=2)
+                time.sleep(1.5)
+            return got
+
+        first = edit_order(close=False)
+        ui.shot("playlist_edit", wait=0.5)
+        if not first or len(first) < 3 or len(set(first)) != len(first):
+            return "fail", f"the Edit playlist screen didn't list the three songs: {first}"
+        ui.tap(f"Remove {first[0]}", tries=2)
+        time.sleep(1)
+        if order() != first[1:]:
+            return "fail", f"the circle didn't take the first song out: {order()}"
+        ui.tap("Undo", tries=2)
+        time.sleep(1)
+        if order() != first:
+            return "fail", f"Undo didn't bring the song back: {order()}"
+        found = ui.nodes()
+        hold = next((n for n in found if n[1] == f"Move {first[-1]}"), None)
+        top = next((n for n in found if n[1] == f"Move {first[0]}"), None)
+        if not hold or not top:
+            return "fail", "no handles to drag the songs by"
+        ui.sh(f"input swipe {hold[2]} {hold[3]} {top[2]} {top[3] - 30} 1500")      # the last song, up to the top
+        time.sleep(1.5)
+        dragged = [first[-1]] + first[:-1]
+        if order() != dragged:
+            return "fail", f"dragging the last song to the top gave {order()}, not {dragged}"
+        ui.shot("playlist_edit_dragged", wait=0.5)
+        if not ui.tap("Save", tries=2):
+            return "fail", "no Save on the Edit playlist screen"
+        time.sleep(2)
+        if edit_order() != dragged:
+            return "fail", "the new order wasn't kept after Save"
+        # leaving with a change asks first, and Discard changes nothing
+        edit_order(close=False)
+        ui.tap(f"Remove {dragged[0]}", tries=2)
+        time.sleep(1)
+        ui.sh("input keyevent 4")
+        time.sleep(1.5)
+        if "discard changes?" not in ui.texts():
+            return "fail", "going back with a change didn't ask “Discard changes?”"
+        ui.shot("playlist_edit_discard", wait=0.5)
+        ui.tap("Discard", tries=2)
+        time.sleep(1.5)
+        if edit_order() != dragged:
+            return "fail", "Discard still changed the playlist"
+        # Sort by
+        if not ui.tap("Sort", tries=3):
+            return "fail", "no Sort button"
+        time.sleep(1.5)
+        sheet = ui.texts()
+        ui.shot("playlist_sort", wait=0.5)
+        for want in ("sort by", "custom order", "recently added", "title", "artist", "album"):
+            if want not in sheet:
+                return "fail", f"the Sort by sheet is missing “{want}”"
+        ui.tap("Title", tries=2)
+        time.sleep(2)
+        by_title = edit_order()
+        if by_title != sorted(dragged, key=lambda t: t.strip().lower()):
+            return "fail", f"Sort by Title showed {by_title}"
+        ui.tap("Sort", tries=3)
+        time.sleep(1.5)
+        ui.tap("Custom order", tries=2)
+        time.sleep(2)
+        if edit_order() != dragged:
+            return "fail", "Custom order didn't bring your own order back"
+        # Select → Move → To the bottom
+        if not ui.tap("Select", tries=3):
+            return "fail", "no Select button"
+        time.sleep(1.5)
+        ui.tap(dragged[0], tries=2)
+        time.sleep(1)
+        if "1 selected" not in ui.texts():
+            return "fail", "ticking a song didn't show “1 selected”"
+        ui.shot("playlist_select", wait=0.5)
+        if not ui.tap("Move", tries=2) or not ui.tap("To the bottom", tries=3):
+            return "fail", "no Move → To the bottom"
+        time.sleep(2)
+        moved = dragged[1:] + dragged[:1]
+        got = edit_order()
+        if got != moved:
+            return "fail", f"Move → To the bottom gave {got}, not {moved}"
+        return "pass", "chips shown; Edit: remove + Undo, drag, Save kept, Discard asked; Sort by Title and back; Select → Move"
+    run("Playlist: Sort, Edit and Select", playlist_order, needs=["Sort by energy (a sorted copy)"])
 
     def canvas_switch():
         """Now Playing: the Canvas / Cover switch shows when a song has a Canvas loop, and Cover brings the art back.
