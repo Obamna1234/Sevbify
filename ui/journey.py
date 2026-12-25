@@ -526,6 +526,45 @@ class Journey:
         size = "kept" if same else f"{before.width()}x{before.height()} -> {after.width()}x{after.height()}"
         return "pass", f"zoomed live to 110% (pixel ratio {dpr}) and back; window size {size}"
 
+    def step_recently_added(self):
+        """A playlist's sort box: "Recently added" puts the song added last first, songs from before times were kept
+        stay in reverse of their order, the playlist's own order is untouched, and the times survive a save and a
+        reload of the saved data. Made-up songs, no internet."""
+        from core.online.models import OnlineTrack
+        w = self.w
+        head = {"name": "Journey order", "cover_url": "", "owner": "", "truncated": False, "kind": "playlist",
+                "origin": "jamendo", "source_link": "https://www.jamendo.com/playlist/500000009",
+                "tracks": [OnlineTrack(title=t, artist="Sevbify Test Artist") for t in ("Alder", "Birch", "Cedar")]}
+        pl = w._add_imported(head, show=False)
+        try:
+            w.save_now()
+            for key in list(pl.added):
+                pl.added[key] = 1000                                # ...added some time ago
+            more = dict(head, tracks=[OnlineTrack(title=t, artist="Sevbify Test Artist") for t in ("Alder", "Birch", "Cedar", "Dogwood")])
+            w._apply_new_source(pl, dict(more, source_link="https://www.jamendo.com/playlist/500000010"))
+            own = [x.title for x in pl.songs]
+            w.show_playlist(pl)
+            self.wait(lambda: False, 0.5)
+            names = [w.pl_sort.itemText(i) for i in range(w.pl_sort.count())]
+            w.pl_sort.setCurrentText("Recently added")
+            self.wait(lambda: False, 0.8)
+            shown = [x.title for x in w._pl_view_songs]
+            self.shot("playlist-sorted-by-recently-added")       # an extra picture: the page while it is sorted
+            still = [x.title for x in pl.songs] == own
+            w.save_now()
+            stored = next((p for p in w.user_data.playlists if p.name == pl.name), None)
+            saved = bool(stored and isinstance(stored.added, list) and len(stored.added) == 4
+                         and sorted(stored.added)[:3] == [1000, 1000, 1000] and max(stored.added) > 1000)
+            w.pl_sort.setCurrentText("Custom order")
+            self.wait(lambda: False, 0.5)
+            back = [x.title for x in w._pl_view_songs] == own
+        finally:
+            w.delete_playlists([q for q in (pl,) if any(q is x for x in w.playlists)], ask=False)
+        ok = (names[:2] == ["Custom order", "Recently added"] and shown == ["Dogwood", "Cedar", "Birch", "Alder"]
+              and still and saved and back and own == ["Alder", "Birch", "Cedar", "Dogwood"])
+        detail = f"sort box {names}; Recently added showed {shown}; own order kept {still}; times saved {saved}; Custom order back {back}"
+        return ("pass" if ok else "fail"), detail
+
     def step_playlist(self):
         w = self.w
         before = len(w.playlists)
@@ -562,6 +601,7 @@ class Journey:
         self.run_step("Open Settings", self.step_settings, needs=["App opens"])
         self.run_step("Search when the connection drops", self.step_offline_search, needs=["App opens"])
         self.run_step("Change a playlist's source link", self.step_change_source_link, needs=["App opens"])
+        self.run_step("Playlist: Recently added", self.step_recently_added, needs=["App opens"])
         self.run_step("Your Wrapped: back from the last card", self.step_wrapped_back, needs=["App opens"])
         self.run_step("Zoom instantly", self.step_zoom, needs=["App opens"])
         self.run_step("Leave a song on for next time", self.step_leave_a_song_on, needs=["Your own music plays"])
