@@ -94,6 +94,7 @@ private fun Chip(icon: ImageVector?, text: String, lit: Boolean = false, onClick
 }
 
 /** "Sort by": Custom order, Recently added, Title, Artist, Album. The one in use has a tick. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SortSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = C.Elevated,
