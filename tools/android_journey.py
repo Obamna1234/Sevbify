@@ -701,7 +701,7 @@ def main():
             return "fail", "ticking a song didn't show “1 selected”"
         ui.shot("playlist_select", wait=0.5)
         if not ui.tap("Move", tries=2) or not ui.tap("Bottom", tries=3):
-            return "fail", "no Move → To the bottom"
+            return "fail", "no Move → Bottom"
         time.sleep(2)
         moved = dragged[1:] + dragged[:1]
         got = edit_order()

@@ -115,12 +115,16 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
     // sorted list), they would point at other songs, so they are dropped rather than risk removing the wrong ones.
     val rowKeys = tracks.map { it.matchKey }
     val ticksFor = remember(source) { mutableStateOf(rowKeys) }
-    if (ticksFor.value != rowKeys) { ticksFor.value = rowKeys; if (selection.isNotEmpty()) selection = emptySet(); moving = false }
+    if (ticksFor.value != rowKeys) {
+        ticksFor.value = rowKeys
+        if (selection.isNotEmpty()) { selection = emptySet(); Nav.say(tr("The list changed, so the ticks were cleared.")) }
+        moving = false; askRemove = false
+    }
     var askMove by remember(source) { mutableStateOf(false) }
     if (askMove) {
         androidx.compose.material3.AlertDialog(onDismissRequest = { askMove = false }, containerColor = C.Elevated,
             title = { Text(tr("Move in a sorted playlist?")) }, text = { Text(moveNote, color = C.Sub) },
-            confirmButton = { TextButton(onClick = { askMove = false; moving = true }) { Text(tr("Continue"), color = C.Green) } },
+            confirmButton = { TextButton(onClick = { askMove = false; moving = selection.isNotEmpty() }) { Text(tr("Continue"), color = C.Green) } },
             dismissButton = { TextButton(onClick = { askMove = false }) { Text(tr("Cancel"), color = C.Text) } })
     }
     if (askRemove && onRemoveRows != null) {
@@ -409,7 +413,7 @@ fun PlaylistScreen(id: String) {
               onRemoveRows = { rows -> Library.removeAt(pl, rows.mapNotNull { places.getOrNull(it) }) },
               onMoveRows = { rows, to ->
                   // Moving makes the order your own: what is on screen, with the ticked songs moved, becomes Custom order.
-                  if (pl.tracks.size == all.size) {
+                  if (rows.isNotEmpty() && pl.tracks.size == all.size) {
                       val e = OrderLogic.EditList(shown.size); e.moveMany(rows, to)
                       if (e.changed || OrderLogic.sortOrCustom(pl.sort) != "custom") {
                           val next = e.items.map { shown[it] }

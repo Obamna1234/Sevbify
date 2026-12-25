@@ -32,8 +32,9 @@ def test_only_the_signing_job_is_given_the_android_keys():
 def test_no_workflow_hands_out_every_secret_at_once():
     for name in os.listdir(os.path.join(ROOT, ".github", "workflows")):
         text = "\n".join(line for line in read(name).splitlines() if not line.strip().startswith("#"))
-        for way in ("secrets: inherit", "toJSON(secrets", "tojson(secrets", "secrets[", "secrets.*"):
-            assert way not in text, f"{name} uses {way}"
+        squashed = "".join(text.lower().split())             # GitHub ignores capitals and spaces in these
+        for way in ("secrets:inherit", "tojson(secrets", "secrets[", "secrets.*"):
+            assert way not in squashed, f"{name} uses {way}"
         head = text.split("\njobs:\n", 1)[0]
         assert "secrets." not in head, f"{name} sets a secret for every job at once"
 

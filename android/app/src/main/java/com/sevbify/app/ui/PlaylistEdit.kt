@@ -56,6 +56,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -141,6 +142,9 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
     var grabY by remember { mutableStateOf(0f) }                       // where in the row it was taken hold of
     var listHeight by remember { mutableIntStateOf(0) }
     var askDiscard by remember { mutableStateOf(false) }
+    var armed by remember { mutableStateOf(false) }                    // the finger has really moved: only then may the list roll
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val slop = androidx.compose.ui.platform.LocalViewConfiguration.current.touchSlop
     val density = LocalDensity.current
     // Rows are all the same height (the arithmetic of a drag depends on it); taller when the phone's text is larger.
     val rowDp = (64f * maxOf(1f, density.fontScale * 0.9f)).dp
@@ -154,9 +158,11 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
     androidx.activity.compose.BackHandler { leave() }
 
     // Where the held row would land if let go now.
-    val scrolled = listState.firstVisibleItemIndex * rowPx + listState.firstVisibleItemScrollOffset
     val heldTop = fingerY - grabY                                      // top of the held row, in the list's space
-    val target = if (heldAt < 0) -1 else (((heldTop + scrolled) / rowPx) + 0.5f).toInt().coerceIn(0, (items.size - 1).coerceAtLeast(0))
+    val target = if (heldAt < 0) -1 else {                             // (the scroll position is only read while a row is held)
+        val scrolled = listState.firstVisibleItemIndex * rowPx + listState.firstVisibleItemScrollOffset
+        (((heldTop + scrolled) / rowPx) + 0.5f).toInt().coerceIn(0, (items.size - 1).coerceAtLeast(0))
+    }
 
     // Held near the top or bottom edge: the list rolls by itself, faster the nearer the edge, finger still or not.
     LaunchedEffect(heldAt >= 0) {
@@ -167,7 +173,8 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
                 fingerY > listHeight - edge -> ((fingerY - (listHeight - edge)) / edge).coerceIn(0f, 1f)
                 else -> 0f
             }
-            if (push != 0f) listState.scrollBy(push * rowPx * 0.35f)
+            // never from a mere touch: a tap on the handle of a row near the edge must not send the song anywhere
+            if (push != 0f && armed) listState.scrollBy(push * rowPx * 0.35f)
             kotlinx.coroutines.delay(16)
         }
     }
@@ -192,6 +199,7 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(C.Bg).pointerInput(Unit) { awaitEachGesture { awaitFirstDown() } }   // nothing underneath is touched
+            .semantics { paneTitle = "Edit playlist" }                 // ...nor reached by a screen reader
             .statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = leave) { Icon(Icons.Filled.Close, tr("Close")) }
@@ -219,25 +227,38 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
                         // Looked at before the list sees it: a touch on a handle (the right-hand end of a row) is a
                         // drag and never a scroll; any other touch is left alone.
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        if (down.position.x < size.width - handlePx || heldAt >= 0) return@awaitEachGesture
+                        // the handles are at the end of the row: the right, or the left on a right-to-left phone
+                        val onHandle = if (rtl) down.position.x <= handlePx else down.position.x >= size.width - handlePx
+                        if (!onHandle || heldAt >= 0) return@awaitEachGesture
                         val row = listState.layoutInfo.visibleItemsInfo
                             .firstOrNull { down.position.y >= it.offset && down.position.y < it.offset + it.size } ?: return@awaitEachGesture
                         if (row.index !in edit.items.indices) return@awaitEachGesture
                         down.consume()
                         grabY = down.position.y - row.offset
                         fingerY = down.position.y
+                        armed = false
                         heldAt = row.index
                         var landed = row.index
                         try {
+                            var dropped = false
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    // Lifted = dropped here. Taken away by the system (a home or back swipe, the
+                                    // screen going off: it arrives already consumed) = put back where it was.
+                                    dropped = !change.isConsumed
+                                    change.consume()
+                                    break
+                                }
                                 change.consume()
-                                if (!change.pressed) break
                                 fingerY = change.position.y.coerceIn(0f, size.height.toFloat())
+                                if (kotlin.math.abs(change.position.y - down.position.y) > slop) armed = true
                             }
-                            val at = listState.firstVisibleItemIndex * rowPx + listState.firstVisibleItemScrollOffset
-                            landed = (((fingerY - grabY + at) / rowPx) + 0.5f).toInt().coerceIn(0, (edit.items.size - 1).coerceAtLeast(0))
+                            if (dropped && armed) {
+                                val at = listState.firstVisibleItemIndex * rowPx + listState.firstVisibleItemScrollOffset
+                                landed = (((fingerY - grabY + at) / rowPx) + 0.5f).toInt().coerceIn(0, (edit.items.size - 1).coerceAtLeast(0))
+                            }
                         } finally {
                             val from = heldAt
                             heldAt = -1
