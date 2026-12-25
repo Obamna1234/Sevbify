@@ -134,6 +134,8 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     // Something opened further down the page (Find more): bring it to the top, so what it shows is in view.
     val topRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // clear of the status bar
+    val pageScope = androidx.compose.runtime.rememberCoroutineScope()
+    val selectBarRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 170.dp.roundToPx() }   // the selection bar's height, about
     var askSeen by remember(source) { mutableStateOf(scrollAsk) }
     LaunchedEffect(scrollToKey, scrollAsk) {
         if (scrollToKey != null) {
@@ -244,7 +246,18 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
                 }
             }
         }
-        if (chips != null && !selecting) item(key = "playlist-chips") { chips { selecting = true; selection = emptySet() } }
+        if (chips != null && !selecting) item(key = "playlist-chips") {
+            chips {
+                // Select: the bar of buttons takes the top of the screen, so bring the songs up under it (otherwise
+                // on a small phone only the cover is left in view and there is nothing to tick).
+                val at = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "playlist-chips" }?.index
+                selecting = true; selection = emptySet()
+                if (at != null) pageScope.launch {
+                    kotlinx.coroutines.delay(120)
+                    listState.animateScrollToItem(at + 1, -selectBarRoom)
+                }
+            }
+        }
         if (playlist != null) {
             item {
                 Row(Modifier.fillMaxWidth().clickable { Nav.switch(Tab.SEARCH) }.padding(horizontal = 16.dp, vertical = 8.dp),
