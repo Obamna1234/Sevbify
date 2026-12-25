@@ -164,7 +164,7 @@ def check_download(url, sha256, fetch):
 def parse_release_url(url):
     """(signatures URL, tag, file name) for a GitHub release download link, or raise SignatureError."""
     import re
-    m = re.fullmatch(r"(https://github\.com/Obamna1234/Sevbify/releases/download/)([^/?#]+)/([^/?#]+)", url or "")
+    m = re.fullmatch(r"(https://github\.com/Obamna1234/Sevbify/releases/download/)([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+)", url or "")
     if not m:
         raise SignatureError("That isn't a Sevbify release download, so it wasn't installed.")
     return m.group(1) + m.group(2) + "/" + SIGNATURES_NAME, m.group(2), m.group(3)

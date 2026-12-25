@@ -65,13 +65,14 @@ def test_ytdlp_update_is_checked_against_the_official_checksum(tmp_path):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("__main__.py", "print('pretend yt-dlp')")
+        z.writestr("yt_dlp/version.py", "__version__ = '2026.10.26'\n")
     good = buf.getvalue()
     sums = f"{hashlib.sha256(good).hexdigest()}  yt-dlp\n{'0' * 64}  yt-dlp.exe\n".encode()
 
     def fetch(body):
         return lambda url: sums if url.endswith("SHA2-256SUMS") else body
 
-    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch(good), dest_dir=str(tmp_path), signed=lambda data, sig: True)
+    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch(good), dest_dir=str(tmp_path), signed=lambda data, sig: True, running="2026.01.01")
     assert ok and (tmp_path / "yt-dlp").read_bytes() == good
     from core import sevby_engine
     assert sevby_engine.ytdlp_update_ok(tmp_path)              # used at the next start
@@ -81,11 +82,11 @@ def test_ytdlp_update_is_checked_against_the_official_checksum(tmp_path):
     ok, msg = updates.download_verified_ytdlp(
         "2026.10.26", fetch=lambda url: (f"{hashlib.sha256(b'not a zip').hexdigest()}  yt-dlp\n".encode()
                                          if url.endswith("SHA2-256SUMS") else b"not a zip"), dest_dir=str(tmp_path),
-        signed=lambda data, sig: True)
+        signed=lambda data, sig: True, running="2026.01.01")
     assert not ok and not (tmp_path / "yt-dlp").exists()
-    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch(b"tampered"), dest_dir=str(tmp_path), signed=lambda data, sig: True)
+    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch(b"tampered"), dest_dir=str(tmp_path), signed=lambda data, sig: True, running="2026.01.01")
     assert not ok and "checksum" in msg and not (tmp_path / "yt-dlp").exists()
-    ok, msg = updates.download_verified_ytdlp("../../evil", fetch=fetch(good), dest_dir=str(tmp_path), signed=lambda data, sig: True)
+    ok, msg = updates.download_verified_ytdlp("../../evil", fetch=fetch(good), dest_dir=str(tmp_path), signed=lambda data, sig: True, running="2026.01.01")
     assert not ok
 
 
@@ -118,13 +119,49 @@ def test_a_half_finished_ytdlp_update_left_behind_doesnt_block_the_next_one(tmp_
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("__main__.py", "print('yt-dlp')")
+        z.writestr("yt_dlp/version.py", "__version__ = '2026.10.26'\n")
     good = buf.getvalue()
     sums = f"{hashlib.sha256(good).hexdigest()}  yt-dlp\n".encode()
     (tmp_path / "yt-dlp.part").write_bytes(b"half")
 
     def fetch(url):
         return sums if url.endswith("SHA2-256SUMS") else good
-    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch, dest_dir=str(tmp_path), signed=lambda data, sig: True)
+    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch, dest_dir=str(tmp_path), signed=lambda data, sig: True, running="2026.01.01")
     assert ok, msg
     assert (tmp_path / "yt-dlp").read_bytes() == good
     assert not [p for p in tmp_path.iterdir() if p.name.endswith(".part")]
+
+
+def test_an_old_ytdlp_under_a_new_name_is_not_installed(tmp_path):
+    """yt-dlp's signature shows yt-dlp made the file, not which release it is. A genuinely signed OLD yt-dlp put up
+    as a new release must not be installed: the file has to be the version asked for, and not older than ours."""
+    import hashlib
+    import io
+    import zipfile
+    from core import updates
+
+    def release(inside):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("__main__.py", "print('yt-dlp')")
+            if inside is not None:
+                z.writestr("yt_dlp/version.py", inside)
+        data = buf.getvalue()
+        sums = f"{hashlib.sha256(data).hexdigest()}  yt-dlp\n".encode()
+        return lambda url: sums if url.endswith("SHA2-256SUMS") else data
+
+    def get(tag, inside, running):
+        return updates.download_verified_ytdlp(tag, fetch=release(inside), dest_dir=str(tmp_path),
+                                               signed=lambda data, sig: True, running=running)
+    ok, msg = get("2027.01.01", "__version__ = '2025.01.15'\n", "2026.01.01")      # an old file, a new name
+    assert not ok and "wasn't the yt-dlp version it claimed" in msg
+    for inside in (None, "", "__version__ = version()\n", "# __version__ = '2027.01.01'\n", "x" * 100000):
+        ok, msg = get("2027.01.01", inside, "2026.01.01")
+        assert not ok and "claimed" in msg, inside
+    ok, msg = get("2025.01.15", "__version__ = '2025.01.15'\n", "2026.01.01")      # honestly old: still not wanted
+    assert not ok and "older than the one Sevbify already has" in msg
+    assert not list(tmp_path.iterdir())                                             # nothing was written
+    ok, msg = get("2027.01.01", "__version__ = '2027.01.01'\n", "2026.01.01")
+    assert ok, msg
+    ok, msg = get("2027.01.01", "__version__ = '2027.01.01'\n", "2027.01.01")      # the same again is harmless
+    assert ok, msg

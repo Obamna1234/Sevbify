@@ -37,7 +37,24 @@ def _get(url, timeout=60):
         return r.read(200 * 1024 * 1024)       # never more than a program can be
 
 
-def download_verified_ytdlp(tag, fetch=None, dest_dir=None, signed=None):
+def ytdlp_version_inside(data):
+    """The version a yt-dlp release file says it is (read from the file, never run), or ""."""
+    import io
+    import re
+    import zipfile
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            info = z.getinfo("yt_dlp/version.py")
+            if info.file_size > 64 * 1024:
+                return ""
+            text = z.read(info).decode("utf-8", "replace")
+    except Exception:
+        return ""
+    m = re.search(r"""^__version__\s*=\s*['"]([0-9]{4}\.[0-9]{2}\.[0-9]{2}(?:\.[0-9]+)?)['"]""", text, re.M)
+    return m.group(1) if m else ""
+
+
+def download_verified_ytdlp(tag, fetch=None, dest_dir=None, signed=None, running=None):
     """Download the official yt-dlp release file and check it against the SHA-256 that yt-dlp publishes with
     the release (SHA2-256SUMS) before it's ever used. A file that doesn't match is thrown away.
     Returns (ok, message)."""
@@ -76,6 +93,14 @@ def download_verified_ytdlp(tag, fetch=None, dest_dir=None, signed=None):
     if not zipfile.is_zipfile(io.BytesIO(data)):
         return False, "The download wasn't a valid yt-dlp file, so it wasn't installed."
     e = downloader.engine()
+    # yt-dlp's signature shows yt-dlp made this file, not WHICH release it is: an old (genuinely signed) yt-dlp
+    # put up under a new name would pass. So the file itself must say it is the version asked for, and that
+    # must not be older than the yt-dlp already in use.
+    inside = ytdlp_version_inside(data)
+    if e.ver_tuple(inside) != e.ver_tuple(tag) or not inside:
+        return False, "The download wasn't the yt-dlp version it claimed to be, so it wasn't installed."
+    if e.ver_tuple(tag) < e.ver_tuple(running if running is not None else e.ytdlp_version()):
+        return False, "That yt-dlp is older than the one Sevbify already has, so it wasn't installed."
     folder = dest_dir or str(e.YTDLP_UPDATE_DIR)
     os.makedirs(folder, mode=0o700, exist_ok=True)
     import tempfile

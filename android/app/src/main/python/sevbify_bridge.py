@@ -1007,7 +1007,7 @@ def check_updates(current, plat="android", fresh=False, include_pre=None):
 
 
 @_call
-def update_signed(url, sha256):
+def update_signed(url, sha256, latest="", current=""):
     """Before the phone installs a downloaded update: is that file signed with Sevbify's own release key
     (core/update_sign.py, the same check the computer app makes)? {"ok": True} or {"ok": False, "reason"}.
     GitHub's checksum alone only shows the download isn't damaged; this shows Sevbify's release build made it."""
@@ -1020,9 +1020,16 @@ def update_signed(url, sha256):
         req = urllib.request.Request(link, headers={"User-Agent": "Sevbify"})
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.read(update_sign.MAX_SIGNATURES_BYTES + 1)
+    from core import app_update
     try:
-        update_sign.check_download(str(url), str(sha256), fetch)
-    except update_sign.SignatureError as e:
+        tag = update_sign.check_download(str(url), str(sha256), fetch)
+        # The signature shows Sevbify made the file, not that it is the release on offer: an old signed app under
+        # a new release's name is refused here (the file's own tag must be the one offered, and newer than this app).
+        if latest and tag.lstrip("vV") != str(latest).lstrip("vV"):
+            return {"ok": False, "reason": "That download isn't the version that was offered, so it wasn't installed."}
+        if current:
+            app_update.refuse_older(tag, str(current))
+    except (update_sign.SignatureError, app_update.UpdateError) as e:
         return {"ok": False, "reason": str(e)}
     return {"ok": True}
 

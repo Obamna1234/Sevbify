@@ -298,6 +298,13 @@ def test_bridge_refuses_a_phone_update_that_sevbifys_release_key_did_not_sign(br
     monkeypatch.setattr(urllib.request, "urlopen", fake_open)
     assert call(bridge, "update_signed", url, sha) == {"ok": True}
     assert asked == ["https://github.com/Obamna1234/Sevbify/releases/download/v9.9.9/Sevbify-update-signatures.json"]
+    # it must be the release that was offered, and newer than the app asking (an old signed app is not an update)
+    assert call(bridge, "update_signed", url, sha, "9.9.9", "5.0.0-beta.55") == {"ok": True}
+    wrong = call(bridge, "update_signed", url, sha, "10.0.0", "5.0.0-beta.55")
+    assert wrong["ok"] is False and "isn't the version that was offered" in wrong["reason"]
+    for running in ("9.9.9", "10.0.0"):
+        old = call(bridge, "update_signed", url, sha, "9.9.9", running)
+        assert old["ok"] is False and "isn't newer" in old["reason"], running
     other = call(bridge, "update_signed", url, hashlib.sha256(b"a different apk").hexdigest())
     assert other["ok"] is False and "release key" in other["reason"]
     elsewhere = call(bridge, "update_signed", "https://example.com/Sevbify-Android.apk", sha)

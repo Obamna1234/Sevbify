@@ -1,7 +1,7 @@
 """Windows shortcuts for the ready-made app (it comes as a zip, without an installer).
 
 `create_windows_shortcuts()` puts "Sevbify" on the Desktop and in the Start menu, pointing at Sevbify.exe
-and showing its logo. Uses Windows' own shortcut maker (WScript.Shell through PowerShell); no UI code here.
+and showing its logo. Uses Windows' own shortcut maker directly (make_link); PowerShell only if that fails. No UI code here.
 """
 import os
 import ntpath

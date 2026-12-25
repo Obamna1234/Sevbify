@@ -220,3 +220,25 @@ def test_an_older_release_is_not_an_update():
     for tag in ("", "latest", "v9.9.9; rm -rf", "v9", "../v9.9.9", "v9.9.9-beta"):
         with pytest.raises(app_update.UpdateError):
             app_update.refuse_older(tag, current="5.0.0-beta.55")
+
+
+def test_release_links_with_odd_characters_are_refused():
+    """The signed words are tag, name and checksum on separate lines: a name or tag with a line break (or anything
+    but plain letters, digits, dot, dash, underscore) is never accepted, so one can't be passed off as the other."""
+    from core import update_sign
+    base = "https://github.com/Obamna1234/Sevbify/releases/download/"
+    assert update_sign.parse_release_url(base + "v5.0.0-beta.56/Sevbify-Android.apk")[1:] == ("v5.0.0-beta.56", "Sevbify-Android.apk")
+    for bad in ("v1\na/b", "v1/a\nb", "v1/a b", "v1/a%0Ab", "v1/../x", "v1//x", "v 1/x", "v1/x?y", "v1/x#y"):
+        with pytest.raises(update_sign.SignatureError):
+            update_sign.parse_release_url(base + bad)
+
+
+def test_the_computer_app_does_not_download_an_older_release(tmp_path):
+    from core import app_update
+
+    def opener(*a, **k):
+        raise AssertionError("an older release must not even be downloaded")
+    url = "https://github.com/Obamna1234/Sevbify/releases/download/v5.0.0-beta.48/Sevbify-Windows.zip"
+    with pytest.raises(app_update.UpdateError, match="isn't newer"):
+        app_update.prepare(url, str(tmp_path), opener=opener, current="5.0.0-beta.55")
+    assert not (tmp_path / "update").exists()

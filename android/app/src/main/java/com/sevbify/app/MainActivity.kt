@@ -164,13 +164,10 @@ class MainActivity : ComponentActivity() {
 
     /** Is this link to one of Sevbify's own private files (its data folder, or its own file provider)? */
     private fun ownPrivateFile(uri: android.net.Uri): Boolean {
-        if (uri.scheme == "content") return (uri.authority ?: "").startsWith(packageName)
-        if (uri.scheme != "file") return false
-        val p = uri.path ?: return true
-        // the real path too (no "..", no links), so /sdcard/../data/... is refused as well
-        val real = runCatching { java.io.File(p).canonicalPath }.getOrDefault(p)
-        return p.contains("/../") || listOf(p, real).any { x -> x.startsWith(applicationInfo.dataDir) ||
-            x.contains("/data/data/") || x.contains("/data/user/") || x.contains("/Android/data/$packageName") }
+        // the real path (no "..", no links), so /sdcard/../data/... is judged by where it really is
+        val real = if (uri.scheme == "file") runCatching { java.io.File(uri.path ?: "").canonicalPath }.getOrNull() else ""
+        val shared = runCatching { android.os.Environment.getExternalStorageDirectory().canonicalPath }.getOrDefault("/storage/emulated/0")
+        return !OpenLogic.mayOpen(uri.scheme, uri.encodedAuthority, real, packageName, listOf(shared, "/storage/", "/sdcard", "/mnt/"))
     }
 
     /** Play one audio file handed to Sevbify from another app. Reads its tags off the UI thread; the player

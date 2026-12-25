@@ -13,3 +13,13 @@ def only(location):
     """The ffmpeg options to put right before `-i location`."""
     web = str(location).lower().startswith(("http://", "https://"))
     return ["-protocol_whitelist", WEB if web else LOCAL]
+
+
+def before_inputs(args):
+    """The same ffmpeg arguments with the allow-list put before every "-i" that hasn't one already."""
+    out = []
+    for i, a in enumerate(args):
+        if a == "-i" and i + 1 < len(args) and "-protocol_whitelist" not in args[max(0, i - 2):i]:
+            out += only(args[i + 1])
+        out.append(a)
+    return out

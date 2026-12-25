@@ -21,12 +21,27 @@ _engine = None
 ALLOW_BROWSER_COOKIES = False     # Settings: may YouTube downloads use the sign-in saved in Chrome? (private: no)
 
 
+def _only_given_files(e):
+    """The engine's ffmpeg calls (covers, tags, lengths) all work on files already on this computer: each one
+    may open only that file, so a crafted "song" can't make ffmpeg fetch something else (core/ffsafe.py)."""
+    from core import ffsafe
+    run = e._run_ff
+    if getattr(run, "_sevbify_safe", False):
+        return
+
+    def safe(args):
+        return run(ffsafe.before_inputs(args))
+    safe._sevbify_safe = True
+    e._run_ff = safe
+
+
 def engine():
     """The SEVBY engine module, imported the first time it is needed (it pulls in yt-dlp)."""
     global _engine
     if _engine is None:
         from core import sevby_engine
         _engine = sevby_engine
+        _only_given_files(_engine)
         _engine._FREE_UA = "Sevbify/5.0"          # the engine's own label carries a link; just the app name instead
         try:
             _ensure_ffmpeg(_engine)

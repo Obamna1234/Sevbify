@@ -37,9 +37,7 @@ def measure(location, ffmpeg, headers=None, seconds=SECONDS, timeout=60):
                       if k and v and "\n" not in f"{k}{v}" and "\r" not in f"{k}{v}")
         if hdr:
             cmd += ["-headers", hdr]
-        cmd += ["-protocol_whitelist", "https,http,tls,tcp,crypto"]
     else:
-        cmd += ["-protocol_whitelist", "file"]
         location = "file:" + str(location)          # a plain file (never "concat:", "subfile:", ...)
     from core import ffsafe
     cmd += ["-t", str(int(seconds)), *ffsafe.only(location), "-i", str(location), "-vn", "-sn", "-af", "ebur128", "-f", "null", "-"]

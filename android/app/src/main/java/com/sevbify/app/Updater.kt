@@ -84,7 +84,10 @@ object Updater {
                 if (hex != sha) { out.delete(); throw CoreError("it didn't match GitHub's checksum") }
                 // Signed by Sevbify's own release key too (the same check the computer app makes): a file that only
                 // matches the download page's checksum is not enough to install.
-                val signed = Bridge.obj("update_signed", url, hex)
+                // It must also be the release that was offered and newer than this app (no going back to an old one).
+                val signed = try {
+                    Bridge.obj("update_signed", url, hex, r.optString("latest"), Library.coreVersion)
+                } catch (e: Throwable) { out.delete(); throw e }
                 if (!signed.optBoolean("ok")) {
                     out.delete()
                     throw CoreError(signed.optString("reason").ifEmpty { "it isn't signed with Sevbify's release key" })
