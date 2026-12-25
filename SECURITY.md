@@ -14,6 +14,17 @@ fixed, use GitHub's **Report a vulnerability** button on the Security tab.
 - Every download is checked against GitHub's SHA-256 before it's installed. Archives are checked for unsafe paths
   and links before they're unpacked. The Android app is signed with the same key every time (the key is not in
   this repository).
+- Every update, on the computer and on Android, must also be signed with Sevbify's own release key (Ed25519; the
+  public half is in `core/update_sign.py`). A file that only matches the download page's checksum is not
+  installed. The update must be the release that was offered and newer than the app you have: an older release
+  is never installed as an "update".
+- The optional "fix for YouTube" (a newer yt-dlp) is installed only if yt-dlp's checksum list is signed with
+  yt-dlp's own release key (pinned in `core/pgp_verify.py`), the file matches that list, and the file is the
+  version asked for and not older than the one in use.
+- Files handed to Sevbify by another Android app ("Open with", "Share") are opened only from shared storage or
+  from another app's provider, never from Sevbify's own private files.
+- ffmpeg is only allowed to open the file or link Sevbify gave it.
+- The packages Sevbify ships are checked daily against the public list of known security problems.
 
 ## Pairing a phone with a computer
 
