@@ -190,6 +190,11 @@ jobs:
           if [ -f deno.exe ]; then EXTRA="$EXTRA --add-binary deno.exe${SEP}."; fi
           # (Git Bash on Windows says "deno" exists when deno.exe does, so only check it elsewhere.)
           if [ "${{ runner.os }}" != "Windows" ] && [ -f deno ]; then EXTRA="$EXTRA --add-binary deno${SEP}."; fi
+          # Windows: the exe says what it is (product, description, version) under Properties > Details.
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            python tools/win_version_file.py > version_info.txt
+            EXTRA="$EXTRA --version-file version_info.txt"
+          fi
           pyinstaller --noconfirm --windowed --name Sevbify --icon "$ICON" --collect-all yt_dlp --collect-all yt_dlp_ejs --collect-all curl_cffi \
             --add-binary "${FF}${SEP}." --add-data "assets${SEP}assets" --add-data "VERSION${SEP}." \
             --add-data "core/i18n/translations.txt${SEP}core/i18n" $EXTRA app.py

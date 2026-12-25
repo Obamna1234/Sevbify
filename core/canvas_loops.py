@@ -20,6 +20,8 @@ import os
 import re
 import shutil
 import subprocess
+
+from core import ffsafe
 import tempfile
 import threading
 import time
@@ -107,7 +109,7 @@ def is_still(path, ffmpeg=None, run=subprocess.run):
     if not ffmpeg or not os.path.isfile(path):
         return False
     try:
-        done = run([ffmpeg, "-hide_banner", "-nostats", "-i", path, "-vf", "freezedetect=n=0.003:d=1", "-an",
+        done = run([ffmpeg, "-hide_banner", "-nostats", *ffsafe.only(path), "-i", path, "-vf", "freezedetect=n=0.003:d=1", "-an",
                     "-f", "null", "-"], capture_output=True, timeout=60,
                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:
@@ -159,7 +161,7 @@ def cut_clip(url, out_path, duration_s=0, ytdlp=None, ffmpeg=None):
         if not raw:
             raise RuntimeError("nothing was downloaded")
         part = out_path + ".part.mp4"
-        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", raw, "-t", str(CLIP_SECONDS), "-an",
+        subprocess.run([ffmpeg, "-y", "-loglevel", "error", *ffsafe.only(raw), "-i", raw, "-t", str(CLIP_SECONDS), "-an",
                         "-vf", "scale=-2:'min(720,ih)',fps=30", "-c:v", "libx264", "-preset", "veryfast",
                         "-crf", "28", "-pix_fmt", "yuv420p", "-movflags", "+faststart", part],
                        check=True, timeout=180, capture_output=True,

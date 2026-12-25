@@ -1,5 +1,7 @@
 """Logo/icon files, Windows shortcuts (with a pretend PowerShell) and the VLC trimming used by the build."""
 import os
+
+import pytest
 import subprocess
 import sys
 from pathlib import Path
@@ -75,3 +77,22 @@ def test_vlc_trim_keeps_audio_and_removes_video(tmp_path):
                     "plugins/access/libhttps_plugin.dll", "plugins/audio_filter/libequalizer_plugin.dll",
                     "plugins/audio_output/libmmdevice_plugin.dll", "plugins/misc/libgnutls_plugin.dll",
                     "plugins/demux/libes_plugin.dll"}
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows writes the shortcut itself")
+def test_windows_writes_the_shortcut_itself_without_powershell(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    from core import shortcuts
+    paths = [str(tmp_path / "Desktop" / "Sevbify.lnk"), str(tmp_path / "Start menu" / "Sevbify O'Neil.lnk")]
+    monkeypatch.setattr(shortcuts, "shortcut_paths", lambda: paths)
+
+    def never(*a, **k):
+        raise AssertionError("PowerShell was started")
+    monkeypatch.setattr(subprocess, "run", never)
+    ok, msg = shortcuts.create_windows_shortcuts(sys.executable)
+    assert ok, msg
+    for p in paths:
+        data = open(p, "rb").read()
+        assert data[:8] == bytes.fromhex("4c00000001140200")          # a real Windows shortcut file
+        assert os.path.basename(sys.executable).encode("utf-16-le") in data or os.path.basename(sys.executable).encode() in data

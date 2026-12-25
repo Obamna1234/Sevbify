@@ -273,3 +273,34 @@ def test_bridge_source_link_pick_also_refuses_a_source_already_in_use_however_it
     for others in ("[]", "not json", "5", "null", '{"a": 1}'):
         free = call(bridge, "source_link_pick", sc, "playlist", "https://www.deezer.com/playlist/101", others)
         assert free["ok"] and free["link"] == sc, others
+
+
+def test_bridge_refuses_a_phone_update_that_sevbifys_release_key_did_not_sign(bridge, monkeypatch):
+    import hashlib
+    import io
+    import urllib.request
+    from core import update_sign
+    seed = "11" * 32
+    monkeypatch.setattr(update_sign, "PUBLIC_KEY_HEX", update_sign.public_from_seed(seed))
+    url = "https://github.com/Obamna1234/Sevbify/releases/download/v9.9.9/Sevbify-Android.apk"
+    sha = hashlib.sha256(b"the apk").hexdigest()
+    signed = json.dumps({"tag": "v9.9.9", "files": {"Sevbify-Android.apk": {
+        "sha256": sha, "signature": update_sign.sign(seed, "v9.9.9", "Sevbify-Android.apk", sha)}}}).encode()
+    asked = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake_open(req, timeout=0):
+        asked.append(req.full_url)
+        return Resp(signed)
+    monkeypatch.setattr(urllib.request, "urlopen", fake_open)
+    assert call(bridge, "update_signed", url, sha) == {"ok": True}
+    assert asked == ["https://github.com/Obamna1234/Sevbify/releases/download/v9.9.9/Sevbify-update-signatures.json"]
+    other = call(bridge, "update_signed", url, hashlib.sha256(b"a different apk").hexdigest())
+    assert other["ok"] is False and "release key" in other["reason"]
+    elsewhere = call(bridge, "update_signed", "https://example.com/Sevbify-Android.apk", sha)
+    assert elsewhere["ok"] is False
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: Resp(b""))
+    assert call(bridge, "update_signed", url, sha)["ok"] is False          # no signature list: not installed

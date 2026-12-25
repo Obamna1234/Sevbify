@@ -241,7 +241,25 @@ check("Lyrics (LRCLIB)", lyrics)
 check("Support the artist (MusicBrainz)", support_links, blocked_ok=True)
 check("song.link (Share; now wants a key, Share uses search links)", song_link, info_only=True)
 check("Canvas from a music video (YouTube)", canvas_from_music_video)
+def ytdlp_signature():
+    """The newest yt-dlp release's checksum list is still signed with the key Sevbify has pinned. If yt-dlp ever
+    changes its key, the "fix for YouTube" would be refused by every Sevbify until the pinned key is updated:
+    this says so the day it happens."""
+    import urllib.request
+    from core import pgp_verify, updates
+    tag = downloader.engine().ytdlp_latest_tag()
+    if not tag:
+        raise RuntimeError("couldn't ask GitHub for the newest yt-dlp")
+    base = f"https://github.com/yt-dlp/yt-dlp/releases/download/{tag}/"
+    sums, sig = updates._get(base + "SHA2-256SUMS", timeout=30), updates._get(base + "SHA2-256SUMS.sig", timeout=30)
+    if not pgp_verify.verify(sums, sig):
+        raise RuntimeError(f"yt-dlp {tag}: the checksum list is NOT signed with the pinned key "
+                           f"({pgp_verify.YTDLP_FINGERPRINT}); check yt-dlp's public.key before changing anything")
+    return f"yt-dlp {tag}: checksum list signed with the pinned key"
+
+
 check("yt-dlp", ytdlp_current)
+check("yt-dlp's release signature", ytdlp_signature)
 
 summary = os.environ.get("GITHUB_STEP_SUMMARY")
 if summary:

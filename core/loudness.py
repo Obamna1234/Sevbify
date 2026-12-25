@@ -41,7 +41,8 @@ def measure(location, ffmpeg, headers=None, seconds=SECONDS, timeout=60):
     else:
         cmd += ["-protocol_whitelist", "file"]
         location = "file:" + str(location)          # a plain file (never "concat:", "subfile:", ...)
-    cmd += ["-t", str(int(seconds)), "-i", str(location), "-vn", "-sn", "-af", "ebur128", "-f", "null", "-"]
+    from core import ffsafe
+    cmd += ["-t", str(int(seconds)), *ffsafe.only(location), "-i", str(location), "-vn", "-sn", "-af", "ebur128", "-f", "null", "-"]
     try:
         kw = {}
         if hasattr(subprocess, "CREATE_NO_WINDOW"):

@@ -1007,6 +1007,27 @@ def check_updates(current, plat="android", fresh=False, include_pre=None):
 
 
 @_call
+def update_signed(url, sha256):
+    """Before the phone installs a downloaded update: is that file signed with Sevbify's own release key
+    (core/update_sign.py, the same check the computer app makes)? {"ok": True} or {"ok": False, "reason"}.
+    GitHub's checksum alone only shows the download isn't damaged; this shows Sevbify's release build made it."""
+    import urllib.request
+    from core import update_sign
+
+    def fetch(link):
+        if not link.startswith("https://github.com/Obamna1234/Sevbify/releases/download/"):
+            raise ValueError("not a Sevbify release file")
+        req = urllib.request.Request(link, headers={"User-Agent": "Sevbify"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read(update_sign.MAX_SIGNATURES_BYTES + 1)
+    try:
+        update_sign.check_download(str(url), str(sha256), fetch)
+    except update_sign.SignatureError as e:
+        return {"ok": False, "reason": str(e)}
+    return {"ok": True}
+
+
+@_call
 def lyrics(artist, title, album="", duration_ms=0):
     """Lyrics for a song from LRCLIB ({"lines": [[ms, text]], "plain", "source", "synced"}), or None."""
     from core import lyrics as L

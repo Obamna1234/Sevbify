@@ -142,12 +142,6 @@ class MainActivity : ComponentActivity() {
                     // A pairing QR code scanned with the phone's camera: ask first ("Pair with <computer>?").
                     val code = PairLink.parse(uri.toString())
                     if (code != null) { PairLink.pendingCode = code } else com.sevbify.app.ui.Nav.say("That pairing code isn't valid")
-                } else if (uri.scheme == "file" && (uri.path ?: "").let { p ->
-                        // the real path too (no "..", no links), so /sdcard/../data/... is refused as well
-                        val real = runCatching { java.io.File(p).canonicalPath }.getOrDefault(p)
-                        p.contains("/../") || listOf(p, real).any { x -> x.startsWith(applicationInfo.dataDir) ||
-                            x.contains("/data/data/") || x.contains("/data/user/") || x.contains("/Android/data/$packageName") } }) {
-                    // Another app asking Sevbify to open one of Sevbify's own private files: never.
                 } else playUri(uri)
             }
             Intent.ACTION_SEND -> {
@@ -168,9 +162,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Is this link to one of Sevbify's own private files (its data folder, or its own file provider)? */
+    private fun ownPrivateFile(uri: android.net.Uri): Boolean {
+        if (uri.scheme == "content") return (uri.authority ?: "").startsWith(packageName)
+        if (uri.scheme != "file") return false
+        val p = uri.path ?: return true
+        // the real path too (no "..", no links), so /sdcard/../data/... is refused as well
+        val real = runCatching { java.io.File(p).canonicalPath }.getOrDefault(p)
+        return p.contains("/../") || listOf(p, real).any { x -> x.startsWith(applicationInfo.dataDir) ||
+            x.contains("/data/data/") || x.contains("/data/user/") || x.contains("/Android/data/$packageName") }
+    }
+
     /** Play one audio file handed to Sevbify from another app. Reads its tags off the UI thread; the player
      *  starts it as soon as it's connected (see Player.pendingPlay) if the app was cold-started by this. */
     private fun playUri(uri: android.net.Uri) {
+        // Another app asking Sevbify to open one of Sevbify's own private files ("Open with" or "Share"): never.
+        if (ownPrivateFile(uri)) return
         lifecycleScope.launch {
             try {
                 val t = withContext(Dispatchers.IO) { LocalMusic.trackFromUri(this@MainActivity, uri) }

@@ -49,7 +49,8 @@ def shrink_speech(path, kbps=SPEECH_KBPS, ffmpeg=None, run=subprocess.run):
     before = _length(path)
     out = os.path.splitext(path)[0] + ".opus"
     part = out + ".part.opus"
-    cmd = [ffmpeg or _ffmpeg(), "-v", "error", "-y", "-i", path, "-vn", "-map_metadata", "0", "-c:a", "libopus",
+    from core import ffsafe
+    cmd = [ffmpeg or _ffmpeg(), "-v", "error", "-y", *ffsafe.only(path), "-i", path, "-vn", "-map_metadata", "0", "-c:a", "libopus",
            "-b:a", f"{int(kbps)}k", "-ac", "1", "-application", "voip", part]
     kw = {"stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE, "timeout": 3600}
     if sys.platform.startswith("win"):

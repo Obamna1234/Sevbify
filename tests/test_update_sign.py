@@ -124,3 +124,99 @@ def test_phones_still_on_beta_51_or_older_are_offered_the_usual_apk_not_the_32_b
     assert sevby_engine.app_pick_release(rel, include_pre=True, plat="android")["url"].endswith("/Sevbify-Android.apk")
     for plat in ("windows", "linux", "ios"):
         assert not sevby_engine.app_pick_release(rel, include_pre=True, plat=plat)["url"].endswith(".apk")
+
+
+# --- 25 Dec 2026 (security audit): the phones check the same signature, without a crypto library ----------------
+RFC8032 = [   # RFC 8032, section 7.1: public key, message, signature
+    ("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a", "",
+     "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"),
+    ("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c", "72",
+     "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"),
+    ("fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025", "af82",
+     "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a"),
+]
+
+
+@pytest.mark.parametrize("public,msg,sig", RFC8032)
+def test_the_plain_python_check_passes_the_standard_examples_and_refuses_anything_changed(public, msg, sig):
+    v = update_sign._verifier(public, pure=True)
+    msg, sig = bytes.fromhex(msg), bytes.fromhex(sig)
+    v.verify(msg, sig)                                           # no error = accepted
+    for i in range(64):
+        bad = bytearray(sig)
+        bad[i] ^= 1
+        with pytest.raises(ValueError):
+            v.verify(msg, bytes(bad))
+    with pytest.raises(ValueError):
+        v.verify(msg + b"x", sig)
+    with pytest.raises(ValueError):
+        v.verify(msg, sig[:63])
+    other = RFC8032[0][0] if public != RFC8032[0][0] else RFC8032[1][0]
+    with pytest.raises(ValueError):
+        update_sign._verifier(other, pure=True).verify(msg, sig)
+
+
+def test_the_plain_python_check_and_the_library_agree(test_key):
+    sha = hashlib.sha256(b"an apk").hexdigest()
+    good = update_sign.sign(test_key, "v9.9.9", "Sevbify-Android.apk", sha)
+    import base64
+    raw = base64.b64decode(good)
+    for pure in (True, False):
+        v = update_sign._verifier(pure=pure)
+        v.verify(update_sign.message("v9.9.9", "Sevbify-Android.apk", sha), raw)
+        for wrong in (update_sign.message("v9.9.8", "Sevbify-Android.apk", sha),
+                      update_sign.message("v9.9.9", "Sevbify-CarStereo-32bit.apk", sha),
+                      update_sign.message("v9.9.9", "Sevbify-Android.apk", "0" * 64)):
+            with pytest.raises(ValueError):
+                v.verify(wrong, raw)
+
+
+def test_sevbifys_real_key_is_usable_by_the_plain_python_check():
+    update_sign._verifier(pure=True)                              # the pinned key is a valid point
+    with pytest.raises(ValueError):
+        update_sign._verifier(pure=True).verify(b"x", b"\x00" * 64)
+
+
+def test_a_phone_update_must_be_signed_for_that_release_that_file_and_those_exact_bytes(test_key, monkeypatch):
+    apk_url = "https://github.com/Obamna1234/Sevbify/releases/download/v9.9.9/Sevbify-Android.apk"
+    sha = hashlib.sha256(b"the apk").hexdigest()
+    signed = json.dumps({"tag": "v9.9.9", "files": {"Sevbify-Android.apk": {
+        "sha256": sha, "signature": update_sign.sign(test_key, "v9.9.9", "Sevbify-Android.apk", sha)}}}).encode()
+    asked = []
+
+    def fetch(url):
+        asked.append(url)
+        return signed
+    real = update_sign._verifier
+    for pure in (True, False):                                    # the phone's way and the computer's way
+        monkeypatch.setattr(update_sign, "_verifier", lambda public_hex=None, _p=pure: real(public_hex, pure=_p))
+        assert update_sign.check_download(apk_url, sha, fetch) == "v9.9.9"
+        assert asked[-1] == SIG
+        for url, digest, served in (
+                (apk_url, hashlib.sha256(b"another apk").hexdigest(), signed),             # other bytes
+                (apk_url.replace("Android", "CarStereo-32bit"), sha, signed),               # another file
+                (apk_url.replace("v9.9.9", "v9.9.8"), sha, signed),                         # another release
+                (apk_url, sha, b""), (apk_url, sha, b"{}"), (apk_url, sha, b"x" * 70_000),  # no / empty / huge list
+                (apk_url, sha, signed.replace(b"v9.9.9", b"v9.9.7"))):
+            with pytest.raises(update_sign.SignatureError):
+                update_sign.check_download(url, digest, lambda u: served)
+        with pytest.raises(update_sign.SignatureError):
+            update_sign.check_download("https://example.com/Sevbify-Android.apk", sha, fetch)
+
+        def down(url):
+            raise OSError("no connection")
+        with pytest.raises(update_sign.SignatureError):
+            update_sign.check_download(apk_url, sha, down)
+
+
+def test_an_older_release_is_not_an_update():
+    app_update.refuse_older("v9.9.9", current="5.0.0-beta.55")
+    app_update.refuse_older("v5.0.0-beta.56", current="5.0.0-beta.55")
+    app_update.refuse_older("v5.0.0", current="5.0.0-beta.55")
+    for tag in ("v5.0.0-beta.55", "v5.0.0-beta.10", "v4.9.3", "5.0.0-beta.54"):
+        with pytest.raises(app_update.UpdateError) as e:
+            app_update.refuse_older(tag, current="5.0.0-beta.55")
+        assert "isn't newer" in str(e.value)
+    for tag in ("", "latest", "v9.9.9; rm -rf", "v9", "../v9.9.9", "v9.9.9-beta"):
+        with pytest.raises(app_update.UpdateError):
+            app_update.refuse_older(tag, current="5.0.0-beta.55")

@@ -90,11 +90,27 @@ def launch_detached(cmd):
     subprocess.Popen(cmd, **kw)
 
 
-def prepare(url, data_dir, sha256="", size=0, opener=None):
+def refuse_older(tag, current=None):
+    """An "update" must be newer than the Sevbify that is running. An older release is genuinely signed too, so
+    without this, someone who controlled the list of releases could put back a version with known faults.
+    (Going back on purpose uses the copy kept on this computer, not a download.)"""
+    from core import downloader
+    from core.version import app_version
+    running = current or app_version()
+    offered = str(tag or "").lstrip("vV")
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+){1,3}(-[a-z]+\.[0-9]+)?", offered):
+        raise UpdateError("That release has an unexpected version name, so it wasn't installed.")
+    if downloader.engine().app_ver_cmp(offered, running) <= 0:
+        raise UpdateError(f"That download is Sevbify {offered}, which isn't newer than this one ({running}), "
+                          "so it wasn't installed.")
+
+
+def prepare(url, data_dir, sha256="", size=0, opener=None, current=None):
     """Download an update, check it's signed with Sevbify's release key (core/update_sign.py), and unpack it into
     the data folder. Returns the new app's path. Nothing unsigned is ever unpacked or installed."""
     from core import update_sign
     sig_url, tag, name = update_sign.parse_release_url(url)
+    refuse_older(tag, current)
     folder = os.path.join(data_dir, "update")
     archive = download(url, folder, sha256, size, opener=opener)
     try:

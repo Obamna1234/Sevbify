@@ -82,6 +82,13 @@ object Updater {
                 if (size > 0 && got != size) { out.delete(); throw CoreError("the download didn't finish") }
                 val hex = md.digest().joinToString("") { "%02x".format(it) }
                 if (hex != sha) { out.delete(); throw CoreError("it didn't match GitHub's checksum") }
+                // Signed by Sevbify's own release key too (the same check the computer app makes): a file that only
+                // matches the download page's checksum is not enough to install.
+                val signed = Bridge.obj("update_signed", url, hex)
+                if (!signed.optBoolean("ok")) {
+                    out.delete()
+                    throw CoreError(signed.optString("reason").ifEmpty { "it isn't signed with Sevbify's release key" })
+                }
                 out
             }
             progress = -1f; status = ""

@@ -37,7 +37,7 @@ def _get(url, timeout=60):
         return r.read(200 * 1024 * 1024)       # never more than a program can be
 
 
-def download_verified_ytdlp(tag, fetch=None, dest_dir=None):
+def download_verified_ytdlp(tag, fetch=None, dest_dir=None, signed=None):
     """Download the official yt-dlp release file and check it against the SHA-256 that yt-dlp publishes with
     the release (SHA2-256SUMS) before it's ever used. A file that doesn't match is thrown away.
     Returns (ok, message)."""
@@ -49,7 +49,19 @@ def download_verified_ytdlp(tag, fetch=None, dest_dir=None):
         return False, "GitHub gave an unexpected yt-dlp version name."
     base = f"https://github.com/yt-dlp/yt-dlp/releases/download/{tag}/"
     try:
-        sums = fetch(base + "SHA2-256SUMS").decode("utf-8", "replace")
+        sums_raw = fetch(base + "SHA2-256SUMS")
+        # The checksum list comes from the same page as the file, so by itself it only shows the download isn't
+        # damaged. yt-dlp also signs that list; the signature shows the list was made with yt-dlp's own key
+        # (pinned in core/pgp_verify.py), so a tampered release page is refused.
+        from core import pgp_verify
+        try:
+            signature = fetch(base + "SHA2-256SUMS.sig")
+        except Exception:
+            signature = b""
+        if len(sums_raw) > 64 * 1024 or not (signed or pgp_verify.verify)(sums_raw, signature):
+            return False, ("yt-dlp's checksum list isn't signed with yt-dlp's release key, so the update wasn't "
+                           "installed. Nothing was changed.")
+        sums = sums_raw.decode("utf-8", "replace")
         expected = next((line.split()[0].lower() for line in sums.splitlines()
                          if line.split()[-1:] == ["yt-dlp"]), "")
         if not re.fullmatch(r"[0-9a-f]{64}", expected):

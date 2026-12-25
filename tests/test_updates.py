@@ -71,7 +71,7 @@ def test_ytdlp_update_is_checked_against_the_official_checksum(tmp_path):
     def fetch(body):
         return lambda url: sums if url.endswith("SHA2-256SUMS") else body
 
-    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch(good), dest_dir=str(tmp_path))
+    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch(good), dest_dir=str(tmp_path), signed=lambda data, sig: True)
     assert ok and (tmp_path / "yt-dlp").read_bytes() == good
     from core import sevby_engine
     assert sevby_engine.ytdlp_update_ok(tmp_path)              # used at the next start
@@ -80,11 +80,12 @@ def test_ytdlp_update_is_checked_against_the_official_checksum(tmp_path):
     (tmp_path / "yt-dlp").unlink()
     ok, msg = updates.download_verified_ytdlp(
         "2026.10.26", fetch=lambda url: (f"{hashlib.sha256(b'not a zip').hexdigest()}  yt-dlp\n".encode()
-                                         if url.endswith("SHA2-256SUMS") else b"not a zip"), dest_dir=str(tmp_path))
+                                         if url.endswith("SHA2-256SUMS") else b"not a zip"), dest_dir=str(tmp_path),
+        signed=lambda data, sig: True)
     assert not ok and not (tmp_path / "yt-dlp").exists()
-    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch(b"tampered"), dest_dir=str(tmp_path))
+    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch(b"tampered"), dest_dir=str(tmp_path), signed=lambda data, sig: True)
     assert not ok and "checksum" in msg and not (tmp_path / "yt-dlp").exists()
-    ok, msg = updates.download_verified_ytdlp("../../evil", fetch=fetch(good), dest_dir=str(tmp_path))
+    ok, msg = updates.download_verified_ytdlp("../../evil", fetch=fetch(good), dest_dir=str(tmp_path), signed=lambda data, sig: True)
     assert not ok
 
 
@@ -123,7 +124,7 @@ def test_a_half_finished_ytdlp_update_left_behind_doesnt_block_the_next_one(tmp_
 
     def fetch(url):
         return sums if url.endswith("SHA2-256SUMS") else good
-    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch, dest_dir=str(tmp_path))
+    ok, msg = updates.download_verified_ytdlp("2026.10.26", fetch=fetch, dest_dir=str(tmp_path), signed=lambda data, sig: True)
     assert ok, msg
     assert (tmp_path / "yt-dlp").read_bytes() == good
     assert not [p for p in tmp_path.iterdir() if p.name.endswith(".part")]
