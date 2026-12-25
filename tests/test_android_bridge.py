@@ -296,18 +296,20 @@ def test_bridge_refuses_a_phone_update_that_sevbifys_release_key_did_not_sign(br
         asked.append(req.full_url)
         return Resp(signed)
     monkeypatch.setattr(urllib.request, "urlopen", fake_open)
-    assert call(bridge, "update_signed", url, sha) == {"ok": True}
+    assert call(bridge, "update_signed", url, sha, "9.9.9", "5.0.0-beta.55") == {"ok": True}
     assert asked == ["https://github.com/Obamna1234/Sevbify/releases/download/v9.9.9/Sevbify-update-signatures.json"]
     # it must be the release that was offered, and newer than the app asking (an old signed app is not an update)
     assert call(bridge, "update_signed", url, sha, "9.9.9", "5.0.0-beta.55") == {"ok": True}
+    for latest, running in (("", "5.0.0-beta.55"), ("9.9.9", "")):            # both are needed: nothing is skipped
+        assert call(bridge, "update_signed", url, sha, latest, running)["ok"] is False
     wrong = call(bridge, "update_signed", url, sha, "10.0.0", "5.0.0-beta.55")
     assert wrong["ok"] is False and "isn't the version that was offered" in wrong["reason"]
     for running in ("9.9.9", "10.0.0"):
         old = call(bridge, "update_signed", url, sha, "9.9.9", running)
         assert old["ok"] is False and "isn't newer" in old["reason"], running
-    other = call(bridge, "update_signed", url, hashlib.sha256(b"a different apk").hexdigest())
+    other = call(bridge, "update_signed", url, hashlib.sha256(b"a different apk").hexdigest(), "9.9.9", "5.0.0-beta.55")
     assert other["ok"] is False and "release key" in other["reason"]
-    elsewhere = call(bridge, "update_signed", "https://example.com/Sevbify-Android.apk", sha)
+    elsewhere = call(bridge, "update_signed", "https://example.com/Sevbify-Android.apk", sha, "9.9.9", "5.0.0-beta.55")
     assert elsewhere["ok"] is False
     monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: Resp(b""))
-    assert call(bridge, "update_signed", url, sha)["ok"] is False          # no signature list: not installed
+    assert call(bridge, "update_signed", url, sha, "9.9.9", "5.0.0-beta.55")["ok"] is False          # no signature list: not installed

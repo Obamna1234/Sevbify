@@ -1025,10 +1025,9 @@ def update_signed(url, sha256, latest="", current=""):
         tag = update_sign.check_download(str(url), str(sha256), fetch)
         # The signature shows Sevbify made the file, not that it is the release on offer: an old signed app under
         # a new release's name is refused here (the file's own tag must be the one offered, and newer than this app).
-        if latest and tag.lstrip("vV") != str(latest).lstrip("vV"):
+        if not latest or not current or tag.lstrip("vV") != str(latest).lstrip("vV"):
             return {"ok": False, "reason": "That download isn't the version that was offered, so it wasn't installed."}
-        if current:
-            app_update.refuse_older(tag, str(current))
+        app_update.refuse_older(tag, str(current))
     except (update_sign.SignatureError, app_update.UpdateError) as e:
         return {"ok": False, "reason": str(e)}
     return {"ok": True}

@@ -25,3 +25,8 @@ def test_the_engines_ffmpeg_calls_get_it(monkeypatch):
     downloader._only_given_files(e)                               # twice is the same as once
     assert e._run_ff(["-i", "song.mp3"]) == "ran"
     assert seen == [[*ffsafe.only("song.mp3"), "-i", "song.mp3"]]
+
+
+def test_the_real_engine_is_wrapped():
+    from core import downloader
+    assert getattr(downloader.engine()._run_ff, "_sevbify_safe", False)

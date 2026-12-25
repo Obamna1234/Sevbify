@@ -23,7 +23,8 @@ fixed, use GitHub's **Report a vulnerability** button on the Security tab.
   version asked for and not older than the one in use.
 - Files handed to Sevbify by another Android app ("Open with", "Share") are opened only from shared storage or
   from another app's provider, never from Sevbify's own private files.
-- ffmpeg is only allowed to open the file or link Sevbify gave it.
+- When Sevbify itself runs ffmpeg (covers, tags, loudness, Canvas loops), ffmpeg may only open the file or link
+  it was given. (yt-dlp starts ffmpeg by its own rules.)
 - The packages Sevbify ships are checked daily against the public list of known security problems.
 
 ## Pairing a phone with a computer

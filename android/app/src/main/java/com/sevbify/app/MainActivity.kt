@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
         // the real path (no "..", no links), so /sdcard/../data/... is judged by where it really is
         val real = if (uri.scheme == "file") runCatching { java.io.File(uri.path ?: "").canonicalPath }.getOrNull() else ""
         val shared = runCatching { android.os.Environment.getExternalStorageDirectory().canonicalPath }.getOrDefault("/storage/emulated/0")
-        return !OpenLogic.mayOpen(uri.scheme, uri.encodedAuthority, real, packageName, listOf(shared, "/storage/", "/sdcard", "/mnt/"))
+        return !OpenLogic.mayOpen(uri.scheme, uri.encodedAuthority, real, packageName, listOf(shared, "/storage/", "/sdcard", "/mnt/media_rw/", "/mnt/user/"))
     }
 
     /** Play one audio file handed to Sevbify from another app. Reads its tags off the UI thread; the player
