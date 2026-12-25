@@ -172,6 +172,10 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
         }
     }
 
+    // A lazy list follows its first visible ROW when rows change places (so a song dropped at the very top would
+    // slip out of sight above it). Before an order change, tell it to stay at the same PLACE instead.
+    fun stay() = listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+
     fun save() {
         // The playlist must still be what was being edited (an import or "Check for new songs" may have changed it).
         val still = pl.shown()
@@ -200,10 +204,10 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (wasSorted) tr("Saving keeps this order as the playlist's Custom order.") else songCount(items.size),
                  style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            IconButton(onClick = { if (heldAt < 0) { edit.undo(); drawn++ } }, enabled = edit.canUndo) {
+            IconButton(onClick = { if (heldAt < 0) { stay(); edit.undo(); drawn++ } }, enabled = edit.canUndo) {
                 Icon(Icons.AutoMirrored.Filled.Undo, tr("Undo"), tint = if (edit.canUndo) C.Text else C.Dim)
             }
-            IconButton(onClick = { if (heldAt < 0) { edit.redo(); drawn++ } }, enabled = edit.canRedo) {
+            IconButton(onClick = { if (heldAt < 0) { stay(); edit.redo(); drawn++ } }, enabled = edit.canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, tr("Redo"), tint = if (edit.canRedo) C.Text else C.Dim)
             }
         }
@@ -237,7 +241,7 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
                         } finally {
                             val from = heldAt
                             heldAt = -1
-                            if (from in edit.items.indices && landed != from) { edit.move(from, landed); drawn++ }
+                            if (from in edit.items.indices && landed != from) { stay(); edit.move(from, landed); drawn++ }
                         }
                     }
                 }) {

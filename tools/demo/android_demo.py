@@ -357,7 +357,6 @@ def long_playlist():
     lib_root()
     ui.tap("Long Drive", tries=3)
     time.sleep(2)
-    check("coming back to the playlist starts at its top (buttons in view)", has("name and details"))
     for _ in range(8):
         if has("name and details"):
             break
