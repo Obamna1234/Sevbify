@@ -509,10 +509,10 @@ struct PlaylistPage: View {
                           kind: pl.description.isEmpty ? "Playlist" : pl.description, playlist: pl,
                           chips: { add in AnyView(PlaylistChips(
                               sorted: OrderLogic.sortOrCustom(pl.sort) != "custom", onAdd: add,
-                              onEdit: { if !pl.tracks.isEmpty { editing = true } },
+                              onEdit: { if pl.tracks.isEmpty { Player.shared.status = "No songs to edit yet" } else { editing = true } },
                               onDetails: { newName = pl.name; renaming = true },
                               onSort: { sortOpen = true },
-                              onSelect: { if !pl.tracks.isEmpty { selecting = true } })) })
+                              onSelect: { if pl.tracks.isEmpty { Player.shared.status = "No songs to select yet" } else { selecting = true } })) })
                     .darkSheet(isPresented: $sortOpen, title: "Sort by") {
                         let now = OrderLogic.sortOrCustom(pl.sort)
                         return OrderLogic.sorts.map { by in

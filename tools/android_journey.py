@@ -597,9 +597,18 @@ def main():
         time.sleep(2)
         shown = ui.texts()
         ui.shot("playlist_chips", wait=0.5)
-        for chip in ("edit", "name and details", "sort", "select"):
+        for chip in ("add", "edit", "name and details", "sort", "select"):
             if chip not in shown:
                 return "fail", f"no “{chip}” button under the playlist's header"
+        ui.tap("Add", tries=2)
+        time.sleep(3)
+        if "search for songs" not in ui.texts():
+            return "fail", "Add didn't open Find more (no “Search for songs” box on screen)"
+        for _ in range(8):                        # back to the top of the page, where the buttons are
+            if "edit" in ui.texts():
+                break
+            ui.sh("input swipe 540 700 540 1900 250")
+            time.sleep(1.2)
 
         def order():
             return [n[1][len("Remove "):] for n in sorted(ui.nodes(), key=lambda n: n[4]) if n[1].startswith("Remove ")]
@@ -685,7 +694,7 @@ def main():
         if "1 selected" not in ui.texts():
             return "fail", "ticking a song didn't show “1 selected”"
         ui.shot("playlist_select", wait=0.5)
-        if not ui.tap("Move", tries=2) or not ui.tap("To the bottom", tries=3):
+        if not ui.tap("Move", tries=2) or not ui.tap("Bottom", tries=3):
             return "fail", "no Move → To the bottom"
         time.sleep(2)
         moved = dragged[1:] + dragged[:1]

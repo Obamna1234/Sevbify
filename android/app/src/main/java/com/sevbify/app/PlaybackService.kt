@@ -147,7 +147,7 @@ class PlaybackService : MediaLibraryService() {
             id == "recent" -> Library.recent.toList() to "Recently played"
             id == "songs" -> Library.localSongs to "Your Songs"
             id.startsWith("pl:") -> Library.playlists.firstOrNull { it.id == id.removePrefix("pl:") }
-                ?.let { it.tracks.toList() to it.name } ?: (emptyList<Track>() to "")
+                ?.let { it.shown().toList() to it.name } ?: (emptyList<Track>() to "")
             else -> emptyList<Track>() to ""
         }
 

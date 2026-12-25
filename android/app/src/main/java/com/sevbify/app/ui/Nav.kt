@@ -60,6 +60,8 @@ object Nav {
     var shareFor by mutableStateOf<Track?>(null)               // the share sheet
     var hideNoteOpen by mutableStateOf(false)
     var wrappedOpen by mutableStateOf(false)
+    /** The playlist open in "Edit playlist" (drawn over the whole app), or null. */
+    var editing by mutableStateOf<com.sevbify.app.Playlist?>(null)
     var sleepOpen by mutableStateOf(false)                      // Sleep timer choices                    // Your Wrapped (listening stats)                   // first Hide song: where to undo it
     var coverFor by mutableStateOf<com.sevbify.app.Playlist?>(null)
     var changeSourceFor by mutableStateOf<com.sevbify.app.Playlist?>(null)  // Change source link…

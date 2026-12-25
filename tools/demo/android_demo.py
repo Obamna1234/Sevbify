@@ -26,6 +26,8 @@ PLAYLISTS = [
                    "Neon Rain", "Level Up"]),
     ("Chill Evenings", ["Low Tide", "Slow Bloom", "Night Garden", "Soft Light", "Moon Garden", "Paper Planes"]),
     ("Focus Flow", ["Polar Signal", "Cold Air", "Paper Satellites", "Static Hearts"]),
+    # longer than one screen: for the checks that only go wrong on a long list (dragging, the Add button)
+    ("Long Drive", list(dict.fromkeys(s[0] for s in SONGS))),
 ]
 DEEZER = "https://www.deezer.com/playlist/1234567"
 
@@ -326,7 +328,76 @@ def playlist_order():
         time.sleep(1)
         ui.sh("input keyevent 4")
         time.sleep(1)
+    long_playlist()
     home()
+
+
+def long_playlist():
+    """On a playlist longer than the screen: "Add" brings Find more into view; in Edit, a song dragged to the very
+    top lands there, one dragged down five places lands there, and one held at the bottom edge makes the list roll.
+    Each check writes OK or !! (nothing is saved)."""
+    def rows():
+        return [n[1][len("Remove "):] for n in sorted(ui.nodes(), key=lambda n: n[4]) if n[1].startswith("Remove ")]
+
+    def handles():
+        return sorted((n for n in ui.nodes() if n[1].startswith("Move ")), key=lambda n: n[4])
+
+    def check(what, ok, detail=""):
+        ui.note(("OK " if ok else "!! ") + what + (": " + str(detail) if detail and not ok else ""))
+
+    lib_root()
+    if not ui.tap("Long Drive", tries=3):
+        ui.note("!! no Long Drive playlist")
+        return
+    time.sleep(2)
+    ui.tap("Add", tries=2)
+    time.sleep(3)
+    check("Add on a long playlist brings Find more into view", has("search for songs"))
+    shot("playlist_add_long", 1)
+    lib_root()
+    ui.tap("Long Drive", tries=3)
+    time.sleep(2)
+    if not ui.tap("Edit", tries=3):
+        ui.note("!! no Edit on the long playlist")
+        return
+    time.sleep(2)
+    v, h = rows(), handles()
+    if len(v) < 8 or len(h) != len(v):
+        ui.note(f"!! the long playlist shows {len(v)} rows and {len(h)} handles")
+        return
+    # the second song, dragged above the first (and beyond the top of the list)
+    ui.sh(f"input swipe {h[1][2]} {h[1][3]} {h[0][2]} {h[0][3] - 120} 1200")
+    time.sleep(1.5)
+    want = [v[1], v[0]] + v[2:]
+    got = rows()
+    check("a song dragged to the very top lands first", got[:6] == want[:6], got[:6])
+    shot("playlist_long_drag_top", 0.5)
+    # the first song, dragged down five places
+    v, h = rows(), handles()
+    ui.sh(f"input swipe {h[0][2]} {h[0][3]} {h[5][2]} {h[5][3] + 10} 1500")
+    time.sleep(1.5)
+    want = v[1:6] + [v[0]] + v[6:]
+    got = rows()
+    check("a song dragged down five places lands there", got[:8] == want[:8], got[:8])
+    # held at the bottom edge: the list rolls on by itself
+    v, h = rows(), handles()
+    low = h[-1][3]
+    ui.sh(f"input motionevent DOWN {h[2][2]} {h[2][3]}")
+    for step in range(1, 9):
+        ui.sh(f"input motionevent MOVE {h[2][2]} {h[2][3] + (low - h[2][3]) * step // 8}")
+    time.sleep(2.5)
+    shot("playlist_long_drag_edge", 0)
+    ui.sh(f"input motionevent UP {h[2][2]} {low}")
+    time.sleep(1.5)
+    got = rows()
+    check("held at the bottom edge, the list rolled", bool(got) and got[0] != v[0], got[:3])
+    check("the held song left its old place", v[2] not in got[:3], got[:4])
+    shot("playlist_long_after_edge", 0.5)
+    ui.tap("Close", tries=2)
+    time.sleep(1.5)
+    check("leaving after dragging asks Discard changes?", has("discard changes?"))
+    ui.tap("Discard", tries=2)
+    time.sleep(1.5)
 
 
 def energy():

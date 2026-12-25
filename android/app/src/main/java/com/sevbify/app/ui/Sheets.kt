@@ -250,7 +250,7 @@ private fun PlaylistMenuSheet(pl: com.sevbify.app.Playlist) {
                 Text(pl.name, style = MaterialTheme.typography.titleMedium)
             }
             HorizontalDivider(color = C.Highlight)
-            SheetItem(Icons.AutoMirrored.Filled.QueueMusic, tr("Add to queue")) { close(); pl.tracks.forEach { Player.addToQueue(it) } }
+            SheetItem(Icons.AutoMirrored.Filled.QueueMusic, tr("Add to queue")) { close(); pl.shown().toList().forEach { Player.addToQueue(it) } }
             if (com.sevbify.app.PairLink.connected) {
                 val mine = pl.tracks.mapNotNull { t -> if (t.localUri.isNotEmpty()) t else Library.localFor(t) }
                 SheetItem(Icons.Filled.Computer, "Send to ${com.sevbify.app.PairLink.computer?.name ?: "computer"}",

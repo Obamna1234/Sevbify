@@ -83,7 +83,7 @@ fun totalTime(tracks: List<Track>): String {
 fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, source: String,
               onMore: (() -> Unit)? = null, onSave: (() -> Unit)? = null, playlist: com.sevbify.app.Playlist? = null,
               limit: Int = 0, bottom: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
-              scrollToKey: String? = null,
+              scrollToKey: String? = null, scrollAsk: Int = 0, moveNote: String = "",
               placeOf: (Int) -> Int = { it },
               chips: (@Composable (select: () -> Unit) -> Unit)? = null,
               onRemoveRows: ((Set<Int>) -> Unit)? = null, onMoveRows: ((Set<Int>, Int) -> Unit)? = null,
@@ -111,7 +111,18 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
     var askRemove by remember(source) { mutableStateOf(false) }
     val stop = { selecting = false; moving = false; selection = emptySet() }
     androidx.activity.compose.BackHandler(enabled = selecting) { if (moving) moving = false else stop() }
-    if (selection.any { it >= tracks.size }) selection = selection.filter { it < tracks.size }.toSet()   // the list got shorter
+    // Ticks are row numbers: if the songs on the page change underneath (an import finishing, a new song landing in a
+    // sorted list), they would point at other songs, so they are dropped rather than risk removing the wrong ones.
+    val rowKeys = tracks.map { it.matchKey }
+    val ticksFor = remember(source) { mutableStateOf(rowKeys) }
+    if (ticksFor.value != rowKeys) { ticksFor.value = rowKeys; if (selection.isNotEmpty()) selection = emptySet(); moving = false }
+    var askMove by remember(source) { mutableStateOf(false) }
+    if (askMove) {
+        androidx.compose.material3.AlertDialog(onDismissRequest = { askMove = false }, containerColor = C.Elevated,
+            title = { Text(tr("Move in a sorted playlist?")) }, text = { Text(moveNote, color = C.Sub) },
+            confirmButton = { TextButton(onClick = { askMove = false; moving = true }) { Text(tr("Continue"), color = C.Green) } },
+            dismissButton = { TextButton(onClick = { askMove = false }) { Text(tr("Cancel"), color = C.Text) } })
+    }
     if (askRemove && onRemoveRows != null) {
         val n = selection.size
         androidx.compose.material3.AlertDialog(onDismissRequest = { askRemove = false }, containerColor = C.Elevated,
@@ -123,11 +134,20 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     // Something opened further down the page (Find more): bring it to the top, so what it shows is in view.
     val topRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // clear of the status bar
-    LaunchedEffect(scrollToKey) {
+    LaunchedEffect(scrollToKey, scrollAsk) {
         if (scrollToKey != null) {
             kotlinx.coroutines.delay(150)
-            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == scrollToKey }
-                ?.let { listState.animateScrollToItem(it.index, -topRoom) }
+            fun seen() = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == scrollToKey }
+            // Asked for from the top of a long playlist (the Add button), it isn't on screen yet: it sits below the
+            // songs, so look from the end of the page upwards, a screenful at a time.
+            var at = listState.layoutInfo.totalItemsCount - 1
+            var tries = 0
+            while (seen() == null && at >= 0 && tries++ < 60) {
+                listState.scrollToItem(at)
+                kotlinx.coroutines.delay(30)
+                at -= listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
+            }
+            seen()?.let { listState.animateScrollToItem(it.index, -topRoom) }
         }
     }
     FastScrollBox(listState) {
@@ -146,7 +166,8 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
                                 selecting = false; selection = emptySet() },
                     onAddTo = { Nav.addTo = selection.sorted().map { tracks[it] }; selecting = false; selection = emptySet() },
                     onCancel = { stop() },
-                    moving = moving, onMove = if (onMoveRows != null) ({ moving = !moving }) else null,
+                    moving = moving,
+                    onMove = if (onMoveRows != null) ({ if (!moving && moveNote.isNotEmpty()) askMove = true else moving = !moving }) else null,
                     onMoveTo = { to -> onMoveRows?.invoke(selection, to); stop() },
                     onRemove = if (onRemoveRows != null) ({ askRemove = true }) else null)
             }
@@ -342,11 +363,12 @@ fun PlaylistScreen(id: String) {
     // The songs in the order the playlist is set to show them ("Sort by"); `places` says where each row's song
     // stands in the playlist itself, so removing and the song menu still act on the right one.
     var sortOpen by remember(pl.id) { mutableStateOf(false) }
-    var editing by remember(pl.id) { mutableStateOf(false) }
+    var findAsk by remember(pl.id) { mutableStateOf(0) }       // each tap on "Add" asks again for Find more to be brought up
     val all = pl.tracks.toList()
-    val places = pl.shownPlaces(all)
+    val places = remember(pl.id, pl.sort, Library.changes, all.size) { pl.shownPlaces(all) }    // sorting once per change, not per redraw
+        .let { if (it.size == all.size) it else all.indices.toList() }
     val shown = places.map { all[it] }
-    if (editing) { EditPlaylistScreen(pl) { editing = false }; return }
+    val sorted = OrderLogic.sortOrCustom(pl.sort) != "custom"
     if (sortOpen) SortSheet(pl.sort, onPick = { by ->
         sortOpen = false
         val next = if (by == "custom") "" else by
@@ -355,8 +377,8 @@ fun PlaylistScreen(id: String) {
     SongsPage(pl.name, subtitle, playlistCover(pl), shown, pl.name, onMore = { Nav.playlistMenu = pl }, playlist = pl,
               placeOf = { places.getOrElse(it) { -1 } },
               chips = { select ->
-                  PlaylistChips(sorted = OrderLogic.sortOrCustom(pl.sort) != "custom",
-                      onAdd = { findOpen = true }, onEdit = { if (pl.tracks.isEmpty()) Nav.say(tr("No songs to edit yet")) else editing = true },
+                  PlaylistChips(sorted = sorted,
+                      onAdd = { findOpen = true; findAsk++ }, onEdit = { if (pl.tracks.isEmpty()) Nav.say(tr("No songs to edit yet")) else Nav.editing = pl },
                       onDetails = { askName(pl.name) { Library.rename(pl, it) } },
                       onSort = { sortOpen = true }, onSelect = { if (pl.tracks.isEmpty()) Nav.say(tr("No songs to select yet")) else select() })
               },
@@ -371,7 +393,8 @@ fun PlaylistScreen(id: String) {
                       }
                   }
               },
-              scrollToKey = if (findOpen) "find-more" else null,
+              moveNote = if (sorted) tr("Moving songs makes the order on screen this playlist's Custom order. The Custom order it has now will be replaced.") else "",
+              scrollToKey = if (findOpen) "find-more" else null, scrollAsk = findAsk,
               bottom = {
                   item(key = "find-more") {
                       if (!findOpen) {
@@ -740,15 +763,17 @@ private fun SelectionBar(count: Int, total: Int, onAll: () -> Unit, onNone: () -
             if (moving) {
                 Text(tr("Tap the song they should go above, or:"), style = MaterialTheme.typography.bodySmall,
                      modifier = Modifier.padding(start = 8.dp, top = 6.dp))
+                // short words and narrow padding: three buttons must fit a small phone with large text
+                val tight = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.OutlinedButton(onClick = { onMoveTo(0) }, modifier = Modifier.weight(1f)) {
-                        Text(tr("To the top"), color = C.Text, maxLines = 1)
+                    androidx.compose.material3.OutlinedButton(onClick = { onMoveTo(0) }, modifier = Modifier.weight(1f), contentPadding = tight) {
+                        Text(tr("Top"), color = C.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    androidx.compose.material3.OutlinedButton(onClick = { onMoveTo(total) }, modifier = Modifier.weight(1f)) {
-                        Text(tr("To the bottom"), color = C.Text, maxLines = 1)
+                    androidx.compose.material3.OutlinedButton(onClick = { onMoveTo(total) }, modifier = Modifier.weight(1f), contentPadding = tight) {
+                        Text(tr("Bottom"), color = C.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    androidx.compose.material3.OutlinedButton(onClick = onMove, modifier = Modifier.weight(1f)) {
-                        Text(tr("Cancel"), color = C.Text, maxLines = 1)
+                    androidx.compose.material3.OutlinedButton(onClick = onMove, modifier = Modifier.weight(1f), contentPadding = tight) {
+                        Text(tr("Cancel"), color = C.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             } else {

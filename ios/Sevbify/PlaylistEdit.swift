@@ -104,7 +104,7 @@ struct EditPlaylistView: View {
     private var tools: some View {
         HStack(spacing: 4) {
             Text(wasSorted ? "Saving keeps this order as the playlist's Custom order." : songCount(edit.items.count))
-                .font(.caption).foregroundColor(C.dim).lineLimit(2)
+                .font(.caption).foregroundColor(C.dim).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             Button { edit.undo() } label: { Image(systemName: "arrow.uturn.backward").frame(width: 40, height: 40) }
                 .disabled(!edit.canUndo).accessibilityLabel("Undo")
@@ -156,7 +156,7 @@ struct EditPlaylistView: View {
                     Button { leave() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close").tint(.white)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }.disabled(!edit.changed).tint(C.green)
+                    Button("Save") { save() }.disabled(!(edit.changed || wasSorted)).tint(C.green)     // a sorted view can be kept as it is
                 }
             }
             .alert("Discard changes?", isPresented: $askDiscard) {

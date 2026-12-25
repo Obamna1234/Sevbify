@@ -2,7 +2,8 @@ package com.sevbify.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,14 +44,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,12 +61,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import com.sevbify.app.Track
 import com.sevbify.app.Library
 import com.sevbify.app.OrderLogic
 import com.sevbify.app.Playlist
 import com.sevbify.app.tr
-import kotlinx.coroutines.launch
 
 /** The row of small buttons under a playlist's header, like Spotify's: Add, Edit, Name and details, Sort, Select.
  *  On a phone too narrow for all five (or with large text) they wrap onto a second line: none is ever off screen. */
@@ -119,25 +123,54 @@ fun SortSheet(current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) 
 }
 
 /** Edit playlist, like Spotify's: drag a song by its handle, take one out with the circle, Undo and Redo, Save.
- *  Nothing touches the real playlist until Save; leaving with changes asks first. */
+ *  Nothing touches the real playlist until Save; leaving with changes asks first. Drawn over the whole app
+ *  (AppRoot), so the tab bar can't take you away from unsaved changes.
+ *
+ *  Dragging: the list itself is NOT reordered while a row is held (a lazy list follows its first row when rows
+ *  swap, which made the held row vanish on a long playlist). The held row is drawn on top, following the finger;
+ *  the rows it passes slide one place aside; the move is made once, when the finger lifts. One gesture handler on
+ *  the list (not on the row), so scrolling a held row's own place off screen can't end the drag. */
 @Composable
 fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
     val base = remember(pl.id) { pl.shown().toList() }                 // the songs as they stood when editing began
     val wasSorted = remember(pl.id) { OrderLogic.sortOrCustom(pl.sort) != "custom" }
     val edit = remember(pl.id) { OrderLogic.EditList(base.size) }
     var drawn by remember { mutableIntStateOf(0) }                     // EditList isn't Compose state: count its changes
-    var preview by remember { mutableStateOf<List<Int>?>(null) }       // the order while a row is being dragged
-    var dragged by remember { mutableIntStateOf(-1) }                  // which song (its place in `base`) is held
-    var lift by remember { mutableStateOf(0f) }                        // how far the held row is from its slot
+    var heldAt by remember { mutableIntStateOf(-1) }                   // the row being dragged (its place in the list), or -1
+    var fingerY by remember { mutableStateOf(0f) }                     // where the finger is, in the list's own space
+    var grabY by remember { mutableStateOf(0f) }                       // where in the row it was taken hold of
+    var listHeight by remember { mutableIntStateOf(0) }
     var askDiscard by remember { mutableStateOf(false) }
-    var scrolledAt by remember { mutableStateOf(0L) }
-    val rowPx = with(LocalDensity.current) { 64.dp.toPx() }
+    val density = LocalDensity.current
+    // Rows are all the same height (the arithmetic of a drag depends on it); taller when the phone's text is larger.
+    val rowDp = (64f * maxOf(1f, density.fontScale * 0.9f)).dp
+    val rowPx = with(density) { rowDp.toPx() }
+    val handlePx = with(density) { 64.dp.toPx() }
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     @Suppress("UNUSED_EXPRESSION") drawn
-    val items = preview ?: edit.items
+    val items = edit.items
+    val canSave = edit.changed || wasSorted                            // a sorted view can be kept as it is
     val leave = { if (edit.changed) askDiscard = true else onClose() }
     androidx.activity.compose.BackHandler { leave() }
+
+    // Where the held row would land if let go now.
+    val scrolled = listState.firstVisibleItemIndex * rowPx + listState.firstVisibleItemScrollOffset
+    val heldTop = fingerY - grabY                                      // top of the held row, in the list's space
+    val target = if (heldAt < 0) -1 else (((heldTop + scrolled) / rowPx) + 0.5f).toInt().coerceIn(0, (items.size - 1).coerceAtLeast(0))
+
+    // Held near the top or bottom edge: the list rolls by itself, faster the nearer the edge, finger still or not.
+    LaunchedEffect(heldAt >= 0) {
+        while (heldAt >= 0) {
+            val edge = rowPx * 1.2f
+            val push = when {
+                fingerY < edge -> -((edge - fingerY) / edge).coerceIn(0f, 1f)
+                fingerY > listHeight - edge -> ((fingerY - (listHeight - edge)) / edge).coerceIn(0f, 1f)
+                else -> 0f
+            }
+            if (push != 0f) listState.scrollBy(push * rowPx * 0.35f)
+            kotlinx.coroutines.delay(16)
+        }
+    }
 
     fun save() {
         // The playlist must still be what was being edited (an import or "Check for new songs" may have changed it).
@@ -154,87 +187,79 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
         onClose()
     }
 
-    Column(Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(C.Bg).pointerInput(Unit) { awaitEachGesture { awaitFirstDown() } }   // nothing underneath is touched
+            .statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = leave) { Icon(Icons.Filled.Close, tr("Close")) }
             Text(tr("Edit playlist"), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
                  maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            TextButton(onClick = { save() }, enabled = edit.changed) {
-                Text(tr("Save"), color = if (edit.changed) C.Green else C.Dim, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { if (heldAt < 0) save() }, enabled = canSave) {
+                Text(tr("Save"), color = if (canSave) C.Green else C.Dim, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (wasSorted) tr("Saving keeps this order as the playlist's Custom order.") else songCount(items.size),
                  style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            IconButton(onClick = { edit.undo(); drawn++ }, enabled = edit.canUndo) {
+            IconButton(onClick = { if (heldAt < 0) { edit.undo(); drawn++ } }, enabled = edit.canUndo) {
                 Icon(Icons.AutoMirrored.Filled.Undo, tr("Undo"), tint = if (edit.canUndo) C.Text else C.Dim)
             }
-            IconButton(onClick = { edit.redo(); drawn++ }, enabled = edit.canRedo) {
+            IconButton(onClick = { if (heldAt < 0) { edit.redo(); drawn++ } }, enabled = edit.canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, tr("Redo"), tint = if (edit.canRedo) C.Text else C.Dim)
             }
         }
         if (items.isEmpty()) Muted(tr("No songs left. Save to empty the playlist, or Undo."))
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            items(items.size, key = { items[it] }) { n ->
-                val song = items[n]
-                val t = base[song]
-                val held = dragged == song
-                Row(Modifier.fillMaxWidth().height(64.dp).zIndex(if (held) 1f else 0f)
-                        .graphicsLayer { translationY = if (held) lift else 0f }
-                        .background(if (held) C.Highlight else C.Bg).padding(start = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { if (preview == null) { edit.remove(edit.items.indexOf(song)); drawn++ } }) {
-                        Icon(Icons.Outlined.RemoveCircleOutline, "Remove ${t.title}", tint = C.Sub)
+        Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape)
+                .onSizeChanged { listHeight = it.height }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        // Looked at before the list sees it: a touch on a handle (the right-hand end of a row) is a
+                        // drag and never a scroll; any other touch is left alone.
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        if (down.position.x < size.width - handlePx || heldAt >= 0) return@awaitEachGesture
+                        val row = listState.layoutInfo.visibleItemsInfo
+                            .firstOrNull { down.position.y >= it.offset && down.position.y < it.offset + it.size } ?: return@awaitEachGesture
+                        if (row.index !in edit.items.indices) return@awaitEachGesture
+                        down.consume()
+                        grabY = down.position.y - row.offset
+                        fingerY = down.position.y
+                        heldAt = row.index
+                        var landed = row.index
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                change.consume()
+                                if (!change.pressed) break
+                                fingerY = change.position.y.coerceIn(0f, size.height.toFloat())
+                            }
+                            val at = listState.firstVisibleItemIndex * rowPx + listState.firstVisibleItemScrollOffset
+                            landed = (((fingerY - grabY + at) / rowPx) + 0.5f).toInt().coerceIn(0, (edit.items.size - 1).coerceAtLeast(0))
+                        } finally {
+                            val from = heldAt
+                            heldAt = -1
+                            if (from in edit.items.indices && landed != from) { edit.move(from, landed); drawn++ }
+                        }
                     }
-                    Cover(t.art, 44.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-                        Text(t.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                }) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                items(items.size, key = { items[it] }) { n ->
+                    // While a row is held: it leaves a gap, and the rows between its place and where it would land
+                    // slide one place over to show where that is.
+                    val shift = when {
+                        heldAt < 0 || n == heldAt -> 0f
+                        heldAt < n && n <= target -> -rowPx
+                        target <= n && n < heldAt -> rowPx
+                        else -> 0f
                     }
-                    Box(Modifier.size(56.dp).semantics { contentDescription = "Move ${t.title}" }
-                            .pointerInput(song) {
-                                detectDragGestures(
-                                    onDragStart = { preview = edit.items; dragged = song; lift = 0f },
-                                    onDragCancel = { preview = null; dragged = -1; lift = 0f },
-                                    onDragEnd = {
-                                        val from = edit.items.indexOf(song)
-                                        val to = preview?.indexOf(song) ?: from
-                                        preview = null; dragged = -1; lift = 0f
-                                        if (from >= 0 && to >= 0 && to != from) { edit.move(from, to); drawn++ }
-                                    },
-                                    onDrag = { change, amount ->
-                                        change.consume()
-                                        lift += amount.y
-                                        var list = preview ?: edit.items
-                                        var at = list.indexOf(song)
-                                        // Each half row passed: swap places with the neighbour (the slot moves, the
-                                        // finger doesn't, so the lift is taken back by one row).
-                                        var went = 0
-                                        while (lift > rowPx / 2 && at in 0 until list.size - 1) {
-                                            list = list.toMutableList().also { it.add(at + 1, it.removeAt(at)) }; at++; lift -= rowPx; went = 1
-                                        }
-                                        while (lift < -rowPx / 2 && at > 0) {
-                                            list = list.toMutableList().also { it.add(at - 1, it.removeAt(at)) }; at--; lift += rowPx; went = -1
-                                        }
-                                        if (at == 0) lift = lift.coerceAtLeast(-rowPx / 2)
-                                        if (at == list.size - 1) lift = lift.coerceAtMost(rowPx / 2)
-                                        preview = list
-                                        // Near the edge of what is on screen: bring the next rows into view.
-                                        val seen = listState.layoutInfo.visibleItemsInfo
-                                        val first = seen.firstOrNull()?.index ?: 0
-                                        val last = seen.lastOrNull()?.index ?: 0
-                                        val now = System.currentTimeMillis()
-                                        if (went != 0 && now - scrolledAt > 150 &&
-                                            ((went > 0 && at >= last - 1 && last < list.size - 1) || (went < 0 && at <= first + 1 && first > 0))) {
-                                            // one row at a time, and the held row keeps its place under the finger
-                                            scrolledAt = now
-                                            scope.launch { lift += listState.scrollBy(went * rowPx) }
-                                        }
-                                    })
-                            }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.DragHandle, null, tint = if (held) C.Text else C.Sub)
+                    Box(Modifier.graphicsLayer { translationY = shift; alpha = if (n == heldAt) 0f else 1f }) {
+                        EditRow(base[items[n]], rowDp, held = false,
+                                onRemove = { if (heldAt < 0) { val at = edit.items.indexOf(items[n]); if (at >= 0) { edit.remove(at); drawn++ } } })
                     }
+                }
+            }
+            if (heldAt in items.indices) {
+                Box(Modifier.offset { IntOffset(0, heldTop.coerceIn(-rowPx / 2, listHeight - rowPx / 2).toInt()) }) {
+                    EditRow(base[items[heldAt]], rowDp, held = true, onRemove = {})
                 }
             }
         }
@@ -245,5 +270,23 @@ fun EditPlaylistScreen(pl: Playlist, onClose: () -> Unit) {
             text = { Text(tr("If you go back now, the changes you made to this playlist won't be saved."), color = C.Sub) },
             confirmButton = { TextButton(onClick = { askDiscard = false; onClose() }) { Text(tr("Discard"), color = C.Red) } },
             dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(tr("Keep editing"), color = C.Text) } })
+    }
+}
+
+/** One song in Edit playlist: the take-out circle, cover, name and artist, and the handle to drag it by. */
+@Composable
+private fun EditRow(t: Track, height: androidx.compose.ui.unit.Dp, held: Boolean, onRemove: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(height).background(if (held) C.Highlight else C.Bg).padding(start = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onRemove) { Icon(Icons.Outlined.RemoveCircleOutline, "Remove ${t.title}", tint = C.Sub) }
+        Cover(t.art, 44.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+            Text(t.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+        }
+        Box(Modifier.size(56.dp).semantics { contentDescription = "Move ${t.title}" }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.DragHandle, null, tint = if (held) C.Text else C.Sub)
+        }
     }
 }

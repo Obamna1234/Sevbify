@@ -505,7 +505,7 @@ jobs:
           name: android-to-sign
           path: to-sign
       - name: They are Sevbify at this version, and nothing else is there
-        run: JAVA_HOME="$JAVA_HOME_17_X64" bash android/check-before-signing.sh to-sign "$(cat VERSION)"
+        run: JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}" bash android/check-before-signing.sh to-sign "$(cat VERSION)"
       - name: Sign (original key for Android 8, new key for Android 9+)
         env:
           OLD_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -515,7 +515,8 @@ jobs:
           NEW_KEY_ALIAS: ${{ secrets.SEVBIFY_NEWKEY_ALIAS }}
         run: |
           set -euo pipefail
-          export JAVA_HOME="$JAVA_HOME_17_X64" PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          export PATH="$JAVA_HOME/bin:$PATH"
           if [ -z "$OLD_KEYSTORE_B64" ] || [ -z "$OLD_KEYSTORE_PASSWORD" ] || [ -z "$NEWKEY_B64" ] || [ -z "$NEW_KEYSTORE_PASSWORD" ]; then
             # Without the new key the app would ship with only the exposed original key: never.
             echo "::error title=Android signing::A signing secret is missing in the 'release' environment (ANDROID_KEYSTORE_*, SEVBIFY_NEWKEY_*)."
@@ -528,7 +529,8 @@ jobs:
           OLD_KEYSTORE="$keys/old.jks" OLD_KEY_ALIAS=sevbify NEW_KEYSTORE="$keys/new.jks" \
             NEW_KEY_ALIAS="${NEW_KEY_ALIAS:-sevbify2026}" LINEAGE_OUT="$keys/signing.lineage" bash android/sign-rotated.sh to-sign
           rm -rf "$keys"
-          # Signed with exactly two keys, and neither is Android's debug key.
+          # The debug key must be gone. (That the two keys are the RIGHT ones is proven before publishing: the
+          # Release job compares them with the last release's.)
           signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
           for apk in to-sign/*.apk; do
             "$signer" verify --print-certs --min-sdk-version 26 "$apk" > certs.txt

@@ -356,6 +356,7 @@ private fun Dialogs() {
     PairDialogs()
     FeatureTourDialog()
     if (Nav.wrappedOpen) WrappedDialog { Nav.wrappedOpen = false }
+    Nav.editing?.let { pl -> androidx.compose.runtime.key(pl.id) { EditPlaylistScreen(pl) { Nav.editing = null } } }
     if (Nav.sleepOpen) AlertDialog(onDismissRequest = { Nav.sleepOpen = false }, containerColor = C.Elevated,
         title = { Text("Sleep timer") },
         text = { Column {
