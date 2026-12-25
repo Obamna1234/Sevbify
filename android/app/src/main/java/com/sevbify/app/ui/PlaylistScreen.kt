@@ -134,15 +134,19 @@ fun SongsPage(title: String, kind: String, cover: String, tracks: List<Track>, s
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     // Something opened further down the page (Find more): bring it to the top, so what it shows is in view.
     val topRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // clear of the status bar
+    var askSeen by remember(source) { mutableStateOf(scrollAsk) }
     LaunchedEffect(scrollToKey, scrollAsk) {
         if (scrollToKey != null) {
             kotlinx.coroutines.delay(150)
             fun seen() = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == scrollToKey }
             // Asked for from the top of a long playlist (the Add button), it isn't on screen yet: it sits below the
-            // songs, so look from the end of the page upwards, a screenful at a time.
+            // songs, so look from the end of the page upwards, a screenful at a time. Only when it was just asked
+            // for: coming back to a playlist whose Find more was left open must not jump down the page.
+            val asked = scrollAsk != askSeen
+            askSeen = scrollAsk
             var at = listState.layoutInfo.totalItemsCount - 1
             var tries = 0
-            while (seen() == null && at >= 0 && tries++ < 60) {
+            while (asked && seen() == null && at >= 0 && tries++ < 60) {
                 listState.scrollToItem(at)
                 kotlinx.coroutines.delay(30)
                 at -= listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)

@@ -320,6 +320,8 @@ def playlist_order():
         time.sleep(1.5)
     if ui.tap("Select", tries=3):
         time.sleep(1)
+        ui.sh("input swipe 540 1500 540 900 300")          # the songs sit below the cover: bring them up
+        time.sleep(1)
         ui.tap("Slow Bloom", tries=2)
         shot("playlist_select", 1.5)
         if ui.tap("Move", tries=2):
@@ -357,6 +359,12 @@ def long_playlist():
     lib_root()
     ui.tap("Long Drive", tries=3)
     time.sleep(2)
+    check("coming back to the playlist starts at its top (buttons in view)", has("name and details"))
+    for _ in range(8):
+        if has("name and details"):
+            break
+        ui.sh("input swipe 540 700 540 1900 250")
+        time.sleep(1.2)
     if not ui.tap("Edit", tries=3):
         ui.note("!! no Edit on the long playlist")
         return
