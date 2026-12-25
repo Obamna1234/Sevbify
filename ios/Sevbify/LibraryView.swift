@@ -307,6 +307,8 @@ struct SongsPage: View {
     let source: String
     var kind = "Playlist"
     var playlist: Playlist? = nil
+    /// A playlist's row of buttons (Add, Edit, …), given what "Add" does here (open Find more).
+    var chips: ((_ add: @escaping () -> Void) -> AnyView)? = nil
     @EnvironmentObject var player: Player
     @EnvironmentObject var lib: Library
     @EnvironmentObject var downloads: Downloads
@@ -387,6 +389,7 @@ struct SongsPage: View {
                             .background(Circle().fill(C.green))
                     }.accessibilityLabel("Play")
                 }.padding(16)
+                if let chips { chips { findOpen = true } }
                 if playlist != nil, tracks.count > 5 || !inList.isEmpty {       // never hide the box while it is filtering
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundColor(C.text)
@@ -494,12 +497,32 @@ struct PlaylistPage: View {
     @State private var menuOpen = false
     @State private var folderOpen = false
     @State private var askDelete = false
+    @State private var sortOpen = false
+    @State private var editing = false
+    @State private var selecting = false
 
     var body: some View {
         Group {
             if let pl = lib.playlist(id) {
-                SongsPage(title: pl.name, cover: pl.covers.first ?? "", tracks: pl.tracks, source: pl.name,
-                          kind: pl.description.isEmpty ? "Playlist" : pl.description, playlist: pl)
+                // The songs in the order the playlist is set to show them ("Sort by").
+                SongsPage(title: pl.name, cover: pl.covers.first ?? "", tracks: pl.shown, source: pl.name,
+                          kind: pl.description.isEmpty ? "Playlist" : pl.description, playlist: pl,
+                          chips: { add in AnyView(PlaylistChips(
+                              sorted: OrderLogic.sortOrCustom(pl.sort) != "custom", onAdd: add,
+                              onEdit: { if !pl.tracks.isEmpty { editing = true } },
+                              onDetails: { newName = pl.name; renaming = true },
+                              onSort: { sortOpen = true },
+                              onSelect: { if !pl.tracks.isEmpty { selecting = true } })) })
+                    .darkSheet(isPresented: $sortOpen, title: "Sort by") {
+                        let now = OrderLogic.sortOrCustom(pl.sort)
+                        return OrderLogic.sorts.map { by in
+                            SheetRow(icon: by == now ? "checkmark" : "circle", title: OrderLogic.sortNames[by] ?? by) {
+                                lib.update(id) { $0.sort = by == "custom" ? "" : by }
+                            }
+                        }
+                    }
+                    .fullScreenCover(isPresented: $editing) { EditPlaylistView(id: id).environmentObject(lib) }
+                    .fullScreenCover(isPresented: $selecting) { EditPlaylistView(id: id, selecting: true).environmentObject(lib) }
                     .toolbar {
                         Button { menuOpen = true } label: { Image(systemName: "ellipsis") }.accessibilityLabel("Playlist menu").tint(.white)
                     }

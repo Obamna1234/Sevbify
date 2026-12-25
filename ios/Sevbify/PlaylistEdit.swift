@@ -1,0 +1,167 @@
+import SwiftUI
+
+/// The row of small buttons under a playlist's header, like Spotify's: Add, Edit, Name and details, Sort, Select.
+/// It scrolls sideways, so it fits a small iPhone and large text.
+struct PlaylistChips: View {
+    let sorted: Bool
+    let onAdd: () -> Void
+    let onEdit: () -> Void
+    let onDetails: () -> Void
+    let onSort: () -> Void
+    let onSelect: () -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip("plus", "Add", action: onAdd)
+                chip("pencil", "Edit", action: onEdit)
+                chip("", "Name and details", action: onDetails)
+                chip("arrow.up.arrow.down", "Sort", lit: sorted, action: onSort)
+                chip("checkmark.circle", "Select", action: onSelect)
+            }.padding(.horizontal, 16)
+        }.padding(.bottom, 8)
+    }
+
+    private func chip(_ icon: String, _ title: String, lit: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if !icon.isEmpty { Image(systemName: icon).font(.footnote) }
+                Text(title).font(.subheadline).lineLimit(1).fixedSize()
+            }
+            .foregroundColor(lit ? C.green : C.text)
+            .padding(.horizontal, 12).padding(.vertical, 8).background(C.card).clipShape(Capsule())
+        }.buttonStyle(.plain)
+    }
+}
+
+/// Edit playlist, like Spotify's: drag a song by its handle, take one out with the circle, Undo and Redo, Save.
+/// With `selecting`, songs are ticked instead and moved or removed together. Nothing touches the real playlist until
+/// Save; leaving with changes asks first.
+struct EditPlaylistView: View {
+    let id: String
+    var selecting = false
+    @EnvironmentObject var lib: Library
+    @Environment(\.dismiss) private var dismiss
+    @State private var base: [Track] = []                       // the songs as they stood when editing began
+    @State private var edit = OrderLogic.EditList(count: 0)
+    @State private var ticked: Set<Int> = []                    // the ticked songs (their places in `base`)
+    @State private var wasSorted = false
+    @State private var loaded = false
+    @State private var askDiscard = false
+
+    private var tickedRows: Set<Int> { Set(edit.items.indices.filter { ticked.contains(edit.items[$0]) }) }
+
+    private func leave() { if edit.changed { askDiscard = true } else { dismiss() } }
+
+    private func save() {
+        // The playlist must still be what was being edited (an import or "Check for new songs" may have changed it).
+        guard let now = lib.playlist(id)?.shown, now.map(\.matchKey) == base.map(\.matchKey) else {
+            Player.shared.status = "This playlist changed while you were editing, so nothing was saved."
+            dismiss(); return
+        }
+        let next = edit.items.map { now[$0] }
+        lib.update(id) { $0.tracks = next; $0.sort = "" }       // the order you made is now its Custom order
+        dismiss()
+    }
+
+    private func row(_ song: Int) -> some View {
+        let t = base[song]
+        let on = ticked.contains(song)
+        return HStack(spacing: 12) {
+            if selecting {
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundColor(on ? C.green : C.dim)
+            } else {
+                Button {
+                    if let at = edit.items.firstIndex(of: song) { edit.remove(at: at) }
+                } label: { Image(systemName: "minus.circle").font(.title3).foregroundColor(C.dim) }
+                    .buttonStyle(.borderless).accessibilityLabel("Remove \(t.title)")
+            }
+            Cover(url: t.art, size: 44)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t.title).lineLimit(1).foregroundColor(C.text)
+                Text(t.artist).font(.subheadline).foregroundColor(C.dim).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { if selecting { if on { ticked.remove(song) } else { ticked.insert(song) } } }
+        .accessibilityElement(children: selecting ? .combine : .contain)
+        .accessibilityAddTraits(selecting && on ? .isSelected : [])
+        .listRowBackground(C.bg)
+    }
+
+    private var tools: some View {
+        HStack(spacing: 4) {
+            Text(wasSorted ? "Saving keeps this order as the playlist's Custom order." : songCount(edit.items.count))
+                .font(.caption).foregroundColor(C.dim).lineLimit(2)
+            Spacer(minLength: 8)
+            Button { edit.undo() } label: { Image(systemName: "arrow.uturn.backward").frame(width: 40, height: 40) }
+                .disabled(!edit.canUndo).accessibilityLabel("Undo")
+            Button { edit.redo() } label: { Image(systemName: "arrow.uturn.forward").frame(width: 40, height: 40) }
+                .disabled(!edit.canRedo).accessibilityLabel("Redo")
+        }.tint(C.text).padding(.horizontal, 16)
+    }
+
+    private var selectBar: some View {
+        HStack(spacing: 8) {
+            bar("arrow.up.to.line", "To the top") { edit.moveMany(tickedRows, to: 0) }
+            bar("arrow.down.to.line", "To the bottom") { edit.moveMany(tickedRows, to: edit.items.count) }
+            bar("trash", "Remove") { edit.removeMany(tickedRows); ticked = [] }
+        }.padding(.horizontal, 12).padding(.vertical, 8).background(C.elevated)
+    }
+
+    private func bar(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: icon)
+                Text(title).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+            }.frame(maxWidth: .infinity).padding(.vertical, 6)
+        }.buttonStyle(.plain).foregroundColor(ticked.isEmpty ? C.dim.opacity(0.5) : C.text).disabled(ticked.isEmpty)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                tools
+                if edit.items.isEmpty {
+                    Text("No songs left. Save to empty the playlist, or Undo.").foregroundColor(C.dim).padding(16)
+                }
+                List {
+                    ForEach(edit.items, id: \.self) { song in row(song) }
+                        .onMove { from, to in
+                            // SwiftUI gives the place before the row is lifted out; the rule wants it after.
+                            if let f = from.first { edit.move(from: f, to: to > f ? to - 1 : to) }
+                        }
+                }
+                .listStyle(.plain).scrollContentBackground(.hidden)
+                .environment(\.editMode, .constant(selecting ? .inactive : .active))
+                if selecting { selectBar }
+            }
+            .background(C.bg.ignoresSafeArea())
+            .navigationTitle(selecting ? (ticked.count == 1 ? "1 selected" : "\(ticked.count) selected") : "Edit playlist")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { leave() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close").tint(.white)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }.disabled(!edit.changed).tint(C.green)
+                }
+            }
+            .alert("Discard changes?", isPresented: $askDiscard) {
+                Button("Discard", role: .destructive) { dismiss() }
+                Button("Keep editing", role: .cancel) {}
+            } message: { Text("If you go back now, the changes you made to this playlist won't be saved.") }
+        }
+        .interactiveDismissDisabled(edit.changed)
+        .preferredColorScheme(.dark)
+        .onAppear {
+            if loaded { return }
+            loaded = true
+            let pl = lib.playlist(id)
+            base = pl?.shown ?? []
+            wasSorted = OrderLogic.sortOrCustom(pl?.sort ?? "") != "custom"
+            edit = OrderLogic.EditList(count: base.count)
+        }
+    }
+}
