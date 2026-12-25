@@ -290,6 +290,49 @@ final class DemoPictures: XCTestCase {
             }
         }
 
+        step("playlist order") {
+            // The playlist's own buttons: the chips, Sort by, Edit playlist (a song taken out, then the Discard
+            // question) and Select with one song ticked. Nothing is saved.
+            tab("Your Library")
+            toRoot()
+            // Road Trip first: it is near the top of the list (a row low on the screen sits behind the mini player)
+            for _ in 0..<4 {                                   // the row can be under the mini player: bring it up
+                if let el = find("Road Trip", timeout: 1), el.isHittable, el.frame.maxY < app.frame.height * 0.78 { break }
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            guard tap("Road Trip") else { snap("playlist_missing", wait: 0.5); return }
+            guard find("Name and details", timeout: 5) != nil else { note("!! the playlist page with its buttons didn't open"); return }
+            snap("playlist_chips", wait: 2)
+            if tap("Add") { snap("playlist_add", wait: 2.5); app.swipeDown(); app.swipeDown() }
+            if tap("Sort") {
+                snap("playlist_sort", wait: 2)
+                tap("Title")
+                snap("playlist_sorted", wait: 2)
+                if tap("Sort") { tap("Custom order"); Thread.sleep(forTimeInterval: 1.5) }
+            }
+            if tap("Edit") {
+                snap("playlist_edit", wait: 2)
+                let remove = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove ")).firstMatch
+                if remove.waitForExistence(timeout: 3) { remove.tap() } else { note("!! no take-out circle in Edit playlist") }
+                snap("playlist_edit_removed", wait: 1.5)
+                tap("Close")
+                snap("playlist_discard", wait: 1.5)
+                tap("Discard")
+                Thread.sleep(forTimeInterval: 1.5)
+            }
+            if tap("Select") {
+                Thread.sleep(forTimeInterval: 1)
+                let row = app.cells.element(boundBy: 1)
+                if row.waitForExistence(timeout: 3) { row.tap() } else { note("!! no rows in Select") }
+                snap("playlist_select", wait: 1.5)
+                tap("Close")
+                if app.alerts.firstMatch.waitForExistence(timeout: 2) { tap("Discard") }
+                Thread.sleep(forTimeInterval: 1)
+            }
+            back()
+        }
+
         step("search") {
             tab("Search")
             snap("search_a")
@@ -420,49 +463,6 @@ final class DemoPictures: XCTestCase {
             tap("On this phone")
             snap("offline_a")
             tap("On this phone")
-        }
-
-        step("playlist order") {
-            // The playlist's own buttons: the chips, Sort by, Edit playlist (a song taken out, then the Discard
-            // question) and Select with one song ticked. Nothing is saved.
-            tab("Your Library")
-            toRoot()
-            // Road Trip first: it is near the top of the list (a row low on the screen sits behind the mini player)
-            for _ in 0..<4 {                                   // the row can be under the mini player: bring it up
-                if let el = find("Road Trip", timeout: 1), el.isHittable, el.frame.maxY < app.frame.height * 0.78 { break }
-                app.swipeUp()
-                Thread.sleep(forTimeInterval: 0.5)
-            }
-            guard tap("Road Trip") else { snap("playlist_missing", wait: 0.5); return }
-            guard find("Name and details", timeout: 5) != nil else { note("!! the playlist page with its buttons didn't open"); return }
-            snap("playlist_chips", wait: 2)
-            if tap("Add") { snap("playlist_add", wait: 2.5); app.swipeDown(); app.swipeDown() }
-            if tap("Sort") {
-                snap("playlist_sort", wait: 2)
-                tap("Title")
-                snap("playlist_sorted", wait: 2)
-                if tap("Sort") { tap("Custom order"); Thread.sleep(forTimeInterval: 1.5) }
-            }
-            if tap("Edit") {
-                snap("playlist_edit", wait: 2)
-                let remove = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove ")).firstMatch
-                if remove.waitForExistence(timeout: 3) { remove.tap() } else { note("!! no take-out circle in Edit playlist") }
-                snap("playlist_edit_removed", wait: 1.5)
-                tap("Close")
-                snap("playlist_discard", wait: 1.5)
-                tap("Discard")
-                Thread.sleep(forTimeInterval: 1.5)
-            }
-            if tap("Select") {
-                Thread.sleep(forTimeInterval: 1)
-                let row = app.cells.element(boundBy: 1)
-                if row.waitForExistence(timeout: 3) { row.tap() } else { note("!! no rows in Select") }
-                snap("playlist_select", wait: 1.5)
-                tap("Close")
-                if app.alerts.firstMatch.waitForExistence(timeout: 2) { tap("Discard") }
-                Thread.sleep(forTimeInterval: 1)
-            }
-            back()
         }
 
         step("energy") {
