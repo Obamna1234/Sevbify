@@ -1,0 +1,203 @@
+== first start
+picture first_notice
+tap 'Got it'
+picture welcome
+tap 'Quick tour'
+picture tour_1
+tap 'Next'
+picture tour_2
+tap 'Video'
+picture tour_video_start
+picture tour_video_playing
+tap 'Close'
+== playlists
+tap 'Create'
+tap 'Import Playlist'
+import 'Playlist'
+picture shared_link
+tap 'Import'
+picture playlist_saved
+tap 'Create'
+tap 'Import Playlist'
+import 'Playlist'
+tap 'Import'
+tap 'Create'
+tap 'Import Playlist'
+import 'Playlist'
+tap 'Import'
+== playlist order
+tap 'Road Trip'
+picture playlist_chips
+tap 'Add'
+picture playlist_add
+tap 'Sort'
+picture playlist_sort
+tap 'Title'
+picture playlist_sorted
+tap 'Sort'
+tap 'Custom order'
+tap 'Edit'
+picture playlist_edit
+picture playlist_edit_removed
+tap 'Close'
+picture playlist_discard
+tap 'Discard'
+tap 'Select'
+picture playlist_select
+tap 'Close'
+== search
+picture search_a
+picture search_b
+== now playing
+tap 'Road Trip'
+picture nowplaying_a
+tap 'Play'
+picture playing_playlist
+picture nowplaying_b
+== saved
+!! couldn't find 'Add to Liked Songs'
+tap 'Saved in…'
+picture saved_b
+tap 'Done'
+== listen
+tap 'Next'
+tap 'Next'
+tap 'Next'
+tap 'Next'
+tap 'Next'
+tap 'Next'
+== discover
+picture home
+!! no Made for you yet
+== import
+tap 'Create'
+tap 'Import Playlist'
+import 'Playlist'
+picture import_a
+tap 'Find'
+picture import_a_found
+tap 'Import'
+picture import_b
+== import profile
+tap 'Create'
+closing a note: A fix for YouTube may be available
+tap 'Create'
+tap 'Import Profile'
+import 'Profile'
+picture import_profile_a
+tap 'Find playlists'
+picture import_profile_choose
+tap 'Import 6 playlists'
+picture import_profile_bar
+picture import_profile_progress
+picture import_profile_summary
+tap 'Done'
+== import other kinds
+tap 'Create'
+tap 'Import Album'
+import 'Album'
+picture import_album
+tap 'Create'
+tap 'Import Song link'
+import 'Song link'
+picture import_song
+tap 'Create'
+tap 'Import Files'
+import 'Files'
+picture import_files
+tap 'Create'
+tap 'Import Song link'
+import 'Song link'
+tap 'Find'
+picture import_bad_link
+== share
+!! couldn't find 'Neon Nights'
+== pick playlists
+picture library_list
+tap 'Show as grid'
+picture library_grid
+tap 'Show as list'
+tap 'Sort: Recents'
+picture library_sort
+tap 'Albums'
+picture library_albums
+tap 'Show everything'
+tap 'Choose playlists'
+!! couldn't find 'Road Trip'
+!! couldn't find 'Focus Flow'
+picture pick_b
+tap 'More'
+picture pick_more
+tap 'Add to folder'
+picture pick_folder
+tap 'Delete'
+picture pick_delete
+!! couldn't find 'Cancel'
+tap 'Stop choosing'
+!! couldn't find 'Focus Flow'
+== origins
+tap 'Settings'
+tap 'Content and display'
+picture origins_setting
+picture origins_setting_on
+picture origins_a
+== offline
+tap 'On this phone'
+picture offline_a
+tap 'On this phone'
+== energy
+!! couldn't find 'Chill Evenings'
+!! couldn't find 'Playlist menu'
+== blend
+tap 'Create'
+tap 'Import Playlist'
+import 'Playlist'
+picture blend_a
+tap 'Import'
+picture blend_b
+tap 'Create'
+picture create_sheet
+== podcast
+tap the Podcasts row
+picture podcast_browse
+picture podcast_search
+tap 'The Quiet Hour'
+picture podcast_a
+tap 'Follow'
+picture podcast_followed
+picture podcast_b
+== search rows
+picture search_rows
+tap 'Summer Static (Deluxe)'
+picture search_album
+== find more
+picture find_more_library
+tap 'Road Trip'
+tap 'Find more'
+picture find_more
+tap 'Add'
+picture find_more_added
+== pair and profile
+tap 'Settings'
+picture settings
+tap 'Your computer'
+picture pair_a
+tap 'Settings'
+tap 'Privacy and profile'
+picture profile_b
+tap 'Settings'
+tap 'Help and troubleshooting'
+picture settings_help
+tap 'Settings'
+tap 'Playback'
+tap 'Equaliser'
+picture equaliser
+== preview
+picture preview_menu
+!! couldn't find 'Preview (30 s)'
+== change source link
+tap 'Neon Nights'
+!! couldn't find 'Playlist menu'
+== wrapped
+!! couldn't find 'Profile and settings'
+done

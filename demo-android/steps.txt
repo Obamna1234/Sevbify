@@ -1,0 +1,274 @@
+== first start
+answered 'Close app' to: Pixel Launcher isn't responding
+picture welcome
+tap 'Quick tour' at 689,2079
+picture tour_1
+tap 'Next' at 934,2254
+picture tour_2
+tap 'Video' at 140,327
+picture tour_video_start
+picture tour_video_playing
+tap 'Close' at 975,220
+== playlists
+picture car_tip
+tap 'Later' at 273,1601
+picture shared_link
+tap 'Import' at 540,837
+picture playlist_saved
+tap 'Import' at 540,837
+tap 'Import' at 540,837
+tap 'Import' at 540,837
+tap 'Home' at 135,2241
+== show origins
+tap 'Home' at 135,2241
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Settings and privacy' at 339,1124
+tap 'Content and display' at 340,1063
+picture origins_setting
+picture origins_setting_on
+tap 'Home' at 135,2241
+== search
+tap 'Search' at 405,2241
+picture search_a
+tap 'What do you want to listen to?' at 457,357
+picture search_b
+== now playing
+tap 'Home' at 135,2241
+tap 'Your Library' at 675,2241
+tap 'Road Trip' at 330,1096
+picture nowplaying_a
+tap 'Play' at 969,1120
+picture playing_playlist
+open now playing via 'Neon Harbor'
+picture nowplaying_b
+== saved
+tap 'Home' at 135,2241
+!! couldn't find 'Add to Liked Songs'
+tap 'Saved in…' at 854,2100
+picture saved_b
+tap 'Done' at 540,2233
+== listen
+== discover
+tap 'Home' at 135,2241
+picture home
+!! no Made for you yet (it needs more listening than this run has)
+== import
+picture import_a
+tap 'Import' at 540,975
+picture import_b
+tap 'Home' at 135,2241
+== preview
+tap 'Your Library' at 675,2241
+answered 'Not now' to: A fix for YouTube may be available
+tap 'Neon Nights' at 362,1306
+tap 'More' at 1006,1819
+picture preview_menu
+tap 'Preview (30 s)' at 292,898
+picture preview_a
+picture preview_b
+tap 'Close' at 844,500
+tap 'Home' at 135,2241
+== library
+tap 'Your Library' at 675,2241
+picture origins_a
+tap 'On this phone' at 1055,377
+picture offline_a
+tap 'On this phone' at 292,377
+tap 'Road Trip' at 330,1306
+picture offline_b
+tap 'Home' at 135,2241
+== change source link
+tap 'Your Library' at 675,2241
+tap 'Neon Nights' at 362,1306
+tap 'More' at 210,1121
+tap 'Change source link' at 335,825
+picture change_source_a
+tap 'https://…' at 179,2084
+tap 'Check link' at 878,2254
+picture change_source_refused
+tap 'Cancel' at 619,2254
+tap 'Home' at 135,2241
+== wrapped
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Your Wrapped' at 280,987
+picture wrapped_a
+tap 'All time' at 776,250
+picture wrapped_last
+tap 'Home' at 135,2241
+== playlist order
+tap 'Your Library' at 675,2241
+tap 'Chill Evenings' at 373,1516
+picture playlist_chips
+tap 'Sort' at 947,1411
+picture playlist_sort
+tap 'Title' at 540,1992
+picture playlist_sorted
+tap 'Sort' at 947,1411
+tap 'Custom order' at 540,1735
+tap 'Edit' at 373,1411
+picture playlist_edit
+tap 'Remove Low Tide' at 74,472
+picture playlist_edit_removed
+picture playlist_discard
+tap 'Discard' at 802,1376
+tap 'Select' at 183,1518
+tap 'Slow Bloom' at 436,762
+picture playlist_select
+tap 'Move' at 275,468
+picture playlist_select_move
+tap 'Your Library' at 675,2241
+tap 'Long Drive' at 343,1936
+tap 'Add' at 165,1411
+OK Add on a long playlist brings Find more into view
+picture playlist_add_long
+tap 'Your Library' at 675,2241
+tap 'Long Drive' at 343,1096
+tap 'Edit' at 373,581
+OK a song dragged to the very top lands first
+picture playlist_long_drag_top
+OK a song dragged down five places lands there
+picture playlist_long_drag_edge
+OK held at the bottom edge, the list rolled
+OK the held song left its old place
+picture playlist_long_after_edge
+tap 'Close' at 74,199
+OK leaving after dragging asks Discard changes?
+tap 'Discard' at 802,1376
+tap 'Home' at 135,2241
+== energy
+tap 'Your Library' at 675,2241
+tap 'Chill Evenings' at 373,1306
+tap 'More' at 210,265
+tap 'Sort by energy…' at 309,962
+picture energy_a
+tap 'Create sorted playlist' at 540,2125
+picture energy_ask
+tap 'Measure now' at 754,1484
+picture energy_running
+tap 'Your Library' at 675,2241
+tap 'Chill Evenings · Energetic to calm' at 554,1096
+picture energy_b
+tap 'Home' at 135,2241
+== blend
+picture blend_a
+tap 'Import' at 224,199
+picture blend_b
+tap 'Home' at 135,2241
+tap 'Create' at 945,2241
+picture create_sheet
+== podcast
+tap 'Search' at 405,2241
+tap 'Clear' at 984,220
+tap 'Podcasts' at 649,367
+picture podcast_search
+tap 'The Quiet Hour' at 167,1005
+picture podcast_a
+tap 'Follow' at 159,742
+picture podcast_followed
+tap 'Home' at 135,2241
+tap 'Your Library' at 675,2241
+tap 'Podcasts' at 583,377
+picture podcast_b
+tap 'Podcasts' at 255,377
+tap 'Home' at 135,2241
+== pair and profile
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Settings and privacy' at 339,1124
+tap 'Your computer' at 291,1676
+picture pair_a
+tap 'Home' at 135,2241
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Settings and privacy' at 339,1124
+tap 'Privacy and profile' at 324,1957
+picture profile_a
+picture profile_b
+tap 'Home' at 135,2241
+== search rows
+tap 'Search' at 405,2241
+tap 'What do you want to listen to?' at 457,357
+tap 'All' at 105,367
+picture search_rows
+tap 'Summer Static (Deluxe)' at 617,1235
+picture search_album
+!! couldn't find 'Neon Nights'
+tap 'Home' at 135,2241
+== find more
+tap 'Your Library' at 675,2241
+tap 'Road Trip' at 330,1936
+tap 'Find more' at 944,1342
+picture find_more_open
+tap 'Search for songs' at 242,388
+picture find_more_typing
+picture find_more
+tap 'Add' at 951,721
+picture find_more_added
+tap 'Home' at 135,2241
+== import profile
+tap 'Home' at 135,2241
+tap 'Create' at 945,2241
+picture import_menu
+tap 'Profile' at 284,1054
+picture import_profile_a
+tap 'Paste the link here' at 254,532
+tap 'Find playlists' at 540,713
+picture import_profile_b
+tap 'Import 6 playlists' at 540,1913
+picture import_progress
+picture import_summary
+tap 'Done' at 540,849
+tap 'Your Library' at 675,2241
+picture import_profile_library
+tap 'Home' at 135,2241
+== bad link
+tap 'Home' at 135,2241
+tap 'Create' at 945,2241
+tap 'Playlist' at 290,1280
+tap 'Paste the link here' at 254,573
+tap 'Find' at 540,754
+picture import_problem
+tap 'Home' at 135,2241
+== settings pages
+tap 'Home' at 135,2241
+tap 'Home' at 135,2241
+tap 'Settings' at 84,231
+tap 'Settings and privacy' at 339,1124
+picture settings
+tap 'Help and troubleshooting' at 390,1667
+picture settings_help
+tap 'Playback' at 234,731
+tap 'Equaliser' at 126,319
+picture equaliser
+picture equaliser_dragged
+tap 'Data-saving and offline' at 370,1344
+picture settings_sources
+tap 'Home' at 135,2241
+== share
+tap 'Home' at 135,2241
+tap 'Your Library' at 675,2241
+tap 'Neon Nights' at 362,2002
+tap 'Play' at 969,1120
+open now playing via 'Finding the full song…'
+tap 'Share' at 838,2242
+picture share
+tap 'Home' at 135,2241
+== pick
+tap 'Home' at 135,2241
+tap 'Your Library' at 675,2241
+tap 'Choose playlists' at 880,225
+picture pick_a
+!! couldn't find 'Cold Mornings'
+tap 'Arcade Hours' at 370,748
+picture pick_b
+tap 'More' at 972,1967
+picture pick_more
+tap 'Add to folder' at 324,1967
+picture pick_folder
+tap 'Delete' at 756,1967
+picture pick_delete
+tap 'Cancel' at 615,1398
+tap 'Stop choosing' at 105,225
+done
