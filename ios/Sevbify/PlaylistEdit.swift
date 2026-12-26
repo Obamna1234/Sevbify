@@ -184,8 +184,8 @@ struct EditPlaylistView: View {
                     Button("Save") { save() }.disabled(!(edit.changed || wasSorted)).tint(C.green)     // a sorted view can be kept as it is
                 }
             }
-            .overlay { if askDiscard { discardQuestion } }
         }
+        .overlay { if askDiscard { discardQuestion } }          // over the title bar too
         .interactiveDismissDisabled(edit.changed)
         .preferredColorScheme(.dark)
         .onAppear {
