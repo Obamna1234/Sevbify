@@ -1,0 +1,24 @@
+2026-12-26 02:08:52.261 Sevbify[14782:45631] Sevbify credits failed: HTTP 503 from musicbrainz.org
+r_song(_net(), str(artist)[:200], str(title)[:300])
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/1C0414C1-CCDB-4C36-89D7-B75EAF3715D7/Sevbify.app/app/core/credits.py", line 50, in for_song
+    rec = _recording(net, artist, title)
+  File "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/1C0414C1-CCDB-4C36-89D7-B75EAF3715D7/Sevbify.app/app/core/credits.py", line 23, in _recording
+    data = net.get_json(MB + "recording", {"query": f'recording:"{title}" AND artist:"{artist}"', "fmt": "json",
+                                           "limit": 10}, ttl=WEEK)
+  File "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/1C0414C1-CCDB-4C36-89D7-B75EAF3715D7/Sevbify.app/app/core/online/net.py", line 257, in get_json
+    data = json.loads(self._fetch(full).decode("utf-8"))
+                      ~~~~~~~~~~~^^^^^^
+  File "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/1C0414C1-CCDB-4C36-89D7-B75EAF3715D7/Sevbify.app/app/core/online/net.py", line 233, in _fetch
+    raise ServiceError(f"HTTP {e.code} from {urllib.parse.urlparse(url).hostname}") from e
+core.online.net.ServiceError: HTTP 503 from musicbrainz.org
+2026-12-26 02:08:55.794 Sevbify[14782:45632] Sevbify canvas_source failed: YouTube is blocking this connection for now (try again later or on another network)
+/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/1C0414C1-CCDB-4C36-89D7-B75EAF3715D7/Sevbify.app/app_packages/yt_dlp/YoutubeDL.py", line 1746, in wrapper
+    self.report_error(str(e), e.format_traceback())
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/1C0414C1-CCDB-4C36-89D7-B75EAF3715D7/Sevbify.app/app_packages/yt_dlp/YoutubeDL.py", line 1162, in report_error
+    self.trouble(f'{self._format_err("ERROR:", self.Styles.ERROR)} {message}', *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/1C0414C1-CCDB-4C36-89D7-B75EAF3715D7/Sevbify.app/app_packages/yt_dlp/YoutubeDL.py", line 1100, in trouble
+    raise DownloadError(message, exc_info if exc_info and exc_info[0] else sys.exc_info())
+yt_dlp.utils.DownloadError: ERROR: [youtube] Eaj-V2KIxRk: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
