@@ -1,0 +1,160 @@
+tap 'Maybe later' at 996,1852
+screenshot android-journey/01_app_opens.png
+[journey] PASS     App opens: on screen: Settings, All, Music, Podcasts, Audiobooks, ♪, Your Songs, Popular right now, Christmas Time Is Here, Vince Guaraldi Trio, All I Want for Christmas Is You, Mariah Carey, Blue Christmas, Elvis Presley, Welcome to Sevbify. Search for a song, make a playlist with Create (+), or import one from Spotify under Your Library. Songs on your phone show up in Your Songs., Home, Home, Search, Search, Your Library, Your Library, Create, Create
+tap 'Home' at 135,2178
+tap 'Search' at 405,2178
+!! couldn't find 'Clear'
+tap 'What do you want to listen to?' at 456,284
+tap first song 'Candlepower'
+!! couldn't find 'Play full songs'
+tap 'Home' at 135,2178
+tap 'Home' at 135,2178
+tap 'Settings' at 84,158
+tap 'Settings and privacy' at 338,1051
+!! couldn't find 'Help and troubleshooting'
+tap 'Help and troubleshooting' at 390,1604
+tap 'Home' at 135,2178
+screenshot android-journey/02_stream_a_song_bandcamp.png
+[journey] BLOCKED  Stream a song (Bandcamp): the website refused this cloud computer; never playing within 90 s (state=0, title=null) | connected=true  playing=false  playWhenReady=false  state=IDLE  out=This phone&#10;02:18:25  full song not found: YouTube is blocking this connection for now (try again later or on another network) / Candlepower / Chris Zabriskie / Home / Search / Your Library / Create
+tap 'Home' at 135,2178
+tap 'Search' at 405,2178
+tap 'Clear' at 984,147
+answered 'Not now' to: A fix for YouTube may be available
+!! couldn't find 'What do you want to listen to?'
+tap first song 'Monkeys Spinning Monkeys'
+!! couldn't find 'Play full songs'
+screenshot android-journey/03_stream_a_song_youtube.png
+[journey] PASS     Stream a song (YouTube): playing “Monkeys Spinning Monkeys, Kevin MacLeod, Monkeys Spinning Monkeys”, position moved 5997 ms in 6 s
+screenshot android-journey/04_pause_and_resume.png
+[journey] PASS     Pause and resume: paused: state=2, held=True; resumed: playing “Monkeys Spinning Monkeys, Kevin MacLeod, Monkeys Spinning Monkeys”, position moved 6097 ms in 4 s
+screenshot android-journey/05_next_song_from_another_app_car_bluetooth.png
+[journey] PASS     Next song from another app (car / Bluetooth): 'Monkeys Spinning Monkeys, Kevin MacLeod, Monkeys Spinning Monkeys' → 'Monkeys Spinning Monkeys, Kevin MacLeod, 25 Years (Volume 2)'; playing “Monkeys Spinning Monkeys, Kevin MacLeod, 25 Years (Volume 2)”, position moved 6101 ms in 5 s
+screenshot android-journey/06_comes_back.png
+tap 'Play' at 980,2037
+answered 'OK' to: YouTube isn't working right now
+screenshot android-journey/07_close_sevbify_and_open_it_again_the_song_is_still_there.png
+[journey] PASS     Close Sevbify and open it again: the song is still there: 'Monkeys Spinning Monkeys' shown again, silent until asked; Play carried on with it: playing “Monkeys Spinning Monkeys, Kevin MacLeod, 25 Years (Volume 2)”, position moved 6223 ms in 4 s
+screenshot android-journey/08_the_song_from_last_time_is_shown_again_not_playing.png
+[journey] SKIPPED  The song from last time is shown again, not playing: this build doesn't let the test write into the app's folder: run-as: package not debuggable: com.obamna1234.sevbify
+
+screenshot android-journey/09_data_used_while_streaming.png
+[journey] SKIPPED  Data used while streaming: measured on the newer emulator only (keeps the Android 8 run short)
+tap 'Home' at 135,2178
+tap 'Search' at 405,2178
+!! couldn't find 'Clear'
+tap 'What do you want to listen to?' at 456,284
+tap 'Preview (30 s)' at 291,835
+screenshot android-journey/10_preview_card.png
+tap 'Close' at 844,462
+screenshot android-journey/11_preview_a_song_30_s.png
+[journey] PASS     Preview a song (30 s): card shown, your song paused (state 0) and carried on after Close (state 0)
+tap 'Home' at 135,2178
+tap 'Add to Liked Songs' at 854,2037
+tap 'Saved in…' at 854,2037
+screenshot android-journey/12_saved_in.png
+tap 'Done' at 540,1429
+screenshot android-journey/13_saved_in_like_spotify_s.png
+[journey] PASS     Saved in (like Spotify's ✓): ⊕ saved it to Liked Songs; ✓ opened Saved in with Liked Songs ticked; Done closed it
+tap 'Home' at 135,2178
+tap 'Search' at 405,2178
+tap 'Clear' at 984,147
+!! couldn't find 'What do you want to listen to?'
+tap 'Add to playlist' at 293,561
+tap 'New playlist' at 273,2037
+tap 'Home' at 135,2178
+tap 'Search' at 405,2178
+tap 'Clear' at 984,147
+!! couldn't find 'What do you want to listen to?'
+tap 'Add to playlist' at 293,561
+tap 'My Playlist' at 340,2001
+tap 'Home' at 135,2178
+tap 'Search' at 405,2178
+tap 'Clear' at 984,147
+!! couldn't find 'What do you want to listen to?'
+tap 'Add to playlist' at 293,561
+tap 'My Playlist' at 340,2001
+tap 'Home' at 135,2178
+tap 'Your Library' at 675,2178
+tap 'My Playlist' at 371,1233
+tap 'More' at 210,1048
+tap 'Sort by energy…' at 309,899
+screenshot android-journey/14_sort_by_energy.png
+tap 'Create sorted playlist' at 540,2062
+tap 'Measure now' at 755,1416
+tap 'Your Library' at 675,2178
+tap 'Home' at 135,2178
+tap 'Your Library' at 675,2178
+screenshot android-journey/15_sort_by_energy_a_sorted_copy.png
+[journey] PASS     Sort by energy (a sorted copy): made “My Playlist #2 · Energetic to calm”; “My Playlist #2” is still in Your Library
+tap 'Home' at 135,2178
+tap 'Your Library' at 675,2178
+tap 'My Playlist #2' at 371,1443
+screenshot android-journey/16_playlist_chips.png
+tap 'Add' at 165,1191
+tap 'Edit' at 373,312
+screenshot android-journey/17_playlist_edit.png
+tap 'Remove Radio Martini' at 74,399
+tap 'Undo' at 880,252
+screenshot android-journey/18_playlist_edit_dragged.png
+tap 'Save' at 993,127
+tap 'Edit' at 373,312
+tap 'Close' at 74,126
+tap 'Edit' at 373,312
+tap 'Remove Scheming Weasel (Faster)' at 74,399
+screenshot android-journey/19_playlist_edit_discard.png
+tap 'Discard' at 802,1308
+tap 'Edit' at 373,312
+tap 'Close' at 74,126
+tap 'Sort' at 947,312
+screenshot android-journey/20_playlist_sort.png
+tap 'Title' at 540,1929
+tap 'Edit' at 373,312
+tap 'Close' at 74,126
+tap 'Sort' at 947,312
+tap 'Custom order' at 540,1672
+tap 'Edit' at 373,312
+tap 'Close' at 74,126
+tap 'Select' at 183,419
+tap 'Scheming Weasel (Faster)' at 571,531
+screenshot android-journey/21_playlist_select.png
+tap 'Move' at 275,395
+tap 'Bottom' at 540,452
+tap 'Edit' at 373,1052
+tap 'Close' at 74,126
+screenshot android-journey/22_playlist_sort_edit_and_select.png
+[journey] PASS     Playlist: Sort, Edit and Select: chips shown; Edit: remove + Undo, drag, Save kept, Discard asked; Sort by Title and back; Select → Move
+tap 'Home' at 135,2178
+screenshot android-journey/23_canvas_cover_switch.png
+[journey] BLOCKED  Canvas / Cover switch: nothing playing
+answered 'OK' to: YouTube isn't working right now
+tap 'Home' at 135,2178
+tap 'Podcasts' at 589,158
+tap 'Play' at 969,667
+screenshot android-journey/24_play_a_podcast_episode.png
+[journey] PASS     Play a podcast episode: The Daily: playing “A Start-Up Brought Prehistoric Wolves Back to Life. Or Did It?, The Daily, The Daily”, position moved 6100 ms in 6 s
+tap 'Home' at 135,2178
+tap 'Home' at 135,2178
+tap 'Settings' at 84,158
+tap 'Settings and privacy' at 338,1051
+tap 'Playback' at 234,658
+screenshot android-journey/25_open_settings.png
+[journey] PASS     Open Settings: Settings → Playback shown
+tap 'Home' at 135,2178
+tap 'Search' at 405,2178
+screenshot android-journey/26_search_when_the_connection_drops.png
+[journey] SKIPPED  Search when the connection drops: this Android didn't let the test turn its network off (Wi-Fi/airplane commands had no effect), so not checked here
+tap 'Home' at 135,2178
+tap 'Settings' at 84,158
+tap 'Your Wrapped' at 280,914
+tap 'All time' at 774,177
+screenshot android-journey/27_wrapped_last.png
+screenshot android-journey/28_your_wrapped_back_from_the_last_card.png
+[journey] PASS     Your Wrapped: back from the last card: left tap on the last card went back and stayed (read while held, took 1.2 s): True; button bottom 2217 of screen height 2400 (on screen: True); Back closed it: True
+tap 'Home' at 135,2178
+tap 'Pair' at 821,1418
+screenshot android-journey/29_pair_receive_question.png
+tap 'Accept' at 773,1396
+screenshot android-journey/30_pair_with_a_computer_and_receive_a_song.png
+[journey] PASS     Pair with a computer and receive a song: paired as “Android SDK built for x86_64” over the network, received “CI tone.wav” in Music/Sevbify (no self-test line)
+screenshot android-journey/31_random_tapping_crash_test.png
+[journey] PASS     Random tapping (crash test): 3000 random taps, swipes and key presses, no crash or freeze
