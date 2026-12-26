@@ -327,7 +327,7 @@ final class DemoPictures: XCTestCase {
                 if row.waitForExistence(timeout: 3) { row.tap() } else { note("!! no rows in Select") }
                 snap("playlist_select", wait: 1.5)
                 tap("Close")
-                if app.alerts.firstMatch.waitForExistence(timeout: 2) { tap("Discard") }
+                if find("Discard", timeout: 2) != nil { tap("Discard") }
                 Thread.sleep(forTimeInterval: 1)
             }
             back()

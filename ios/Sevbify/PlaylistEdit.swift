@@ -72,6 +72,7 @@ struct EditPlaylistView: View {
         }
         let next = edit.items.map { now[$0] }
         lib.update(id) { $0.tracks = next; $0.sort = "" }       // the order you made is now its Custom order
+        Player.shared.status = "Saved"
         dismiss()
     }
 
@@ -130,6 +131,30 @@ struct EditPlaylistView: View {
         }.buttonStyle(.plain).foregroundColor(ticked.isEmpty ? C.dim.opacity(0.5) : C.text).disabled(ticked.isEmpty)
     }
 
+    /// "Discard changes?" drawn by Sevbify, not as Apple's pop-up: Apple always prints the safe button in heavy
+    /// type, which the owner found too loud. Same words and colours as on Android, both buttons in ordinary weight.
+    private var discardQuestion: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture { askDiscard = false }
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Discard changes?").font(.title3.weight(.semibold)).foregroundColor(C.text)
+                    .accessibilityAddTraits(.isHeader)
+                Text("If you go back now, the changes you made to this playlist won't be saved.")
+                    .font(.subheadline).foregroundColor(C.dim).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 24) {
+                    Spacer(minLength: 0)
+                    Button("Keep editing") { askDiscard = false }.foregroundColor(C.text)
+                    Button("Discard") { askDiscard = false; dismiss() }.foregroundColor(.red)
+                }.font(.body).padding(.top, 6)
+            }
+            .padding(22).frame(maxWidth: 320)
+            .background(C.elevated).clipShape(RoundedRectangle(cornerRadius: 18))
+            .padding(.horizontal, 28)
+            .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -159,10 +184,7 @@ struct EditPlaylistView: View {
                     Button("Save") { save() }.disabled(!(edit.changed || wasSorted)).tint(C.green)     // a sorted view can be kept as it is
                 }
             }
-            .alert("Discard changes?", isPresented: $askDiscard) {
-                Button("Discard", role: .destructive) { dismiss() }
-                Button("Keep editing", role: .cancel) {}
-            } message: { Text("If you go back now, the changes you made to this playlist won't be saved.") }
+            .overlay { if askDiscard { discardQuestion } }
         }
         .interactiveDismissDisabled(edit.changed)
         .preferredColorScheme(.dark)
