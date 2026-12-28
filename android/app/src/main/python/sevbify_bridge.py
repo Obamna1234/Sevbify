@@ -1007,20 +1007,18 @@ def check_updates(current, plat="android", fresh=False, include_pre=None):
 
 
 @_call
-def outside_link(url, fallback=""):
-    """Before the phone's player is given a link that came from a podcast feed: walk it (the link and every redirect
-    after it must be on the open internet, core.online.net.settle_link) and return the address to play.
-    `fallback` is the link as the feed wrote it when `url` is its https form: tried when the https form can't be
-    reached (some old shows only have http), never when the link leads into the home network."""
+def checked_stream(url):
+    """The address the phone's player is given for a link that came from outside (a podcast episode from a feed, an
+    audiobook chapter, a preview, a link from an imported file): an address on this phone (127.0.0.1) served by the
+    core's relay, which fetches the sound itself with every connection and redirect checked to be on the open
+    internet, and refuses anything that is a list of other addresses instead of sound (core.stream_relay). The
+    player never talks to the site, so nothing the site answers can send it to a device on your own network."""
+    from core import stream_relay
     from core.online import net
-    try:
-        return {"url": net.settle_link(str(url)), "plain": False}
-    except net.OwnNetworkError:
-        raise
-    except net.ServiceError:
-        if not fallback or str(fallback) == str(url):
-            raise
-        return {"url": net.settle_link(str(fallback)), "plain": True}
+    via = stream_relay.checked_address(str(url or ""))
+    if not via:
+        raise net.OwnNetworkError("That link points to a device on your own network, so Sevbify didn't open it.")
+    return {"url": via}
 
 
 @_call

@@ -135,7 +135,7 @@ struct PreviewView: View {
         player.pause()
         var link = track.previewUrl
         if link.isEmpty { link = (try? await Bridge.call("preview_url", [track.artist, track.title])) as? String ?? "" }
-        guard link.hasPrefix("https://"), let url = URL(string: link) else { missing = true; return }   // secure links only
+        guard link.hasPrefix("https://"), let url = try? await Player.checkedStream(link) else { missing = true; return }   // secure links only, through the checked relay
         clip.replaceCurrentItem(with: AVPlayerItem(url: url))
         clip.play()
     }

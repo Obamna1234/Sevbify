@@ -89,7 +89,11 @@ fun PreviewDialog(t: Track) {
             if (url.isEmpty()) { missing = true; return@LaunchedEffect }
         }
         if (!url.startsWith("https://")) { missing = true; return@LaunchedEffect }   // only a secure web link plays
-        exo.setMediaItem(MediaItem.fromUri(url))
+        val safe = try { com.sevbify.app.Player.checkedStream(url) } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            missing = true; return@LaunchedEffect
+        }
+        exo.setMediaItem(MediaItem.fromUri(safe))
         exo.prepare()
         exo.play()
         while (true) {

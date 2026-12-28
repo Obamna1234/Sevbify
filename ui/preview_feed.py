@@ -219,6 +219,11 @@ class PreviewFeed(QFrame):
     def _start(self, location, start_ms):
         if self._closed:
             return
+        from core import stream_relay
+        location = stream_relay.for_player(location)        # a web link: through Sevbify's checked relay
+        if not location:
+            self.go(1)
+            return
         self.player.set_media(self.win.vlc_instance.media_new(location))
         self.player.play()
         self._started = start_ms

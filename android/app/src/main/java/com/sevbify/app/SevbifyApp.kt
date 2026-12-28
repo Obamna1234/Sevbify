@@ -8,7 +8,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /** Starts the shared Python core once, loads your library, and connects the player. */
-class SevbifyApp : Application() {
+class SevbifyApp : Application(), coil.ImageLoaderFactory {
+    /** Every picture the app loads goes through a connection check (NetGuard): a cover's link from a feed or an
+     *  imported file can't make the phone contact a device on your own network. */
+    override fun newImageLoader(): coil.ImageLoader =
+        coil.ImageLoader.Builder(this).okHttpClient { NetGuard.client() }.build()
+
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override fun onCreate() {

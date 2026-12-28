@@ -487,17 +487,12 @@ final class Player: ObservableObject {
             return (AVURLAsset(url: url), false)
         }
         guard lib.settings.online else { throw NoSource(errorDescription: "you're offline and it isn't downloaded") }
-        if !t.streamUrl.isEmpty, t.source == "podcast" {
-            // A feed can be written by anyone: the link and every redirect after it are checked to be on the open
-            // internet before the player gets it (it would otherwise follow a redirect to a device at home).
-            let o = try await Bridge.object("outside_link", [httpsFirst(t.streamUrl), t.streamUrl])
-            guard let s = o["url"] as? String, let url = URL(string: s) else {
-                throw NoSource(errorDescription: "its link couldn't be checked")
-            }
-            return (AVURLAsset(url: url), false)                                    // podcast episode
-        }
-        if !t.streamUrl.isEmpty, let url = URL(string: httpsFirst(t.streamUrl)) {
-            return (AVURLAsset(url: url), false)                                    // audiobook chapter
+        if !t.streamUrl.isEmpty {
+            // A link from outside (an episode from a feed, a chapter, a link from an imported file) is never given to
+            // the player as it is: the player would follow whatever the site answers, also to a device on your own
+            // network. It is played THROUGH Sevbify's core: an address on this iPhone (127.0.0.1), where the core
+            // fetches the sound with every connection and redirect checked.
+            return (AVURLAsset(url: try await Player.checkedStream(httpsFirst(t.streamUrl))), false)
         }
         if t.source == "youtube", !t.pageUrl.isEmpty {
             let o = try await Bridge.object("youtube_stream", [t.pageUrl, false])
@@ -520,6 +515,16 @@ final class Player: ObservableObject {
         guard let s = o["url"] as? String, let url = URL(string: s) else { throw NoSource(errorDescription: "no link") }
         let headers = (o["headers"] as? [String: String]) ?? [:]
         return AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
+    }
+
+    /// The address on this iPhone (served by the core's checked relay) to play an outside link from. Throws if the
+    /// link isn't on the open internet.
+    static func checkedStream(_ link: String) async throws -> URL {
+        let o = try await Bridge.object("checked_stream", [link])
+        guard let s = o["url"] as? String, let url = URL(string: s) else {
+            throw NoSource(errorDescription: "its link couldn't be checked")
+        }
+        return url
     }
 
     private func httpsFirst(_ s: String) -> String { s.hasPrefix("http://") ? "https://" + s.dropFirst(7) : s }

@@ -121,7 +121,9 @@ class PlaybackService : MediaLibraryService() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
                                                  .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                                              PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        session = MediaLibrarySession.Builder(this, player, CarLibrary()).setSessionActivity(open).build()
+        session = MediaLibrarySession.Builder(this, player, CarLibrary()).setSessionActivity(open)
+            .setBitmapLoader(GuardedBitmaps(this))        // notification / lock screen / car pictures: checked like the rest
+            .build()
         running = java.lang.ref.WeakReference(this)
     }
 

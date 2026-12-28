@@ -313,3 +313,18 @@ def test_bridge_refuses_a_phone_update_that_sevbifys_release_key_did_not_sign(br
     assert elsewhere["ok"] is False
     monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: Resp(b""))
     assert call(bridge, "update_signed", url, sha, "9.9.9", "5.0.0-beta.55")["ok"] is False          # no signature list: not installed
+
+
+def test_the_phones_player_is_given_the_checked_relays_address_and_a_home_link_is_refused(bridge):
+    """An episode, chapter or preview link is played through the core's relay on the phone itself (127.0.0.1); a link
+    that isn't on the open internet gets no address at all."""
+    from core import stream_relay
+    try:
+        got = call(bridge, "checked_stream", "https://cdn.example.net/ep1.mp3")
+        assert got["url"].startswith("http://127.0.0.1:") and "example" not in got["url"]
+        assert stream_relay.is_ours(got["url"])
+        for bad in ("http://192.168.1.1/a.mp3", "http://router.lan/a", "file:///data/data/x", "", "http://fritz.box/x", "http://a@10.0.0.1/"):
+            res = json.loads(bridge.checked_stream(bad))
+            assert res["ok"] is False and "own network" in res["error"], (bad, res)
+    finally:
+        stream_relay.stop()

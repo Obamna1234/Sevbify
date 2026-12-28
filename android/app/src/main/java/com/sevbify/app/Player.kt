@@ -130,6 +130,13 @@ object Player {
     private var lastResumeSave = 0L
     private var failuresInARow = 0
     private var plainHost = ""                  // host whose https failed, waiting to see if plain http plays
+    /** A link that came from outside (an episode from a feed, a chapter, a preview, a link from an imported file) is
+     *  never given to the player as it is: the player would follow whatever the site answers, also to a device on
+     *  your own network. It is played THROUGH Sevbify's core instead: this returns an address on this phone
+     *  (127.0.0.1), and the core fetches the sound with every connection and redirect checked, refusing anything
+     *  that is a list of other addresses instead of sound. Throws if the link isn't on the open internet. */
+    suspend fun checkedStream(link: String): String = Bridge.obj("checked_stream", link).getString("url")
+
     private fun hostOf(link: String): String = try { Uri.parse(link).host.orEmpty().lowercase() } catch (e: Exception) { "" }
     private var linkRetried = ""                // song/episode whose refused YouTube link was already replaced once
     private var plainHttpFor = ""               // episode whose https:// version failed              // stops skipping when nothing in the queue can play
@@ -997,10 +1004,8 @@ object Player {
             // (A host that only worked over http before, and that we've already seen fail over https, goes straight to http.)
             val url = if (link.startsWith("http://") && plainHttpFor != t.itemKey && hostOf(link) !in Library.plainHttpHosts)
                 "https://" + link.removePrefix("http://") else link
-            // A feed can be written by anyone: the link and every redirect after it are checked to be on the open
-            // internet before the player gets it (it would otherwise follow a redirect to a device at home).
-            val checked = if (t.source == "podcast") Bridge.obj("outside_link", url, link).getString("url") else url
-            return Triple(checked, null, if (t.source == "audiobook") "Audiobook" else "Podcast")
+            // (see checkedStream below)
+            return Triple(checkedStream(url), null, if (t.source == "audiobook") "Audiobook" else "Podcast")
         }
         Library.localFor(t)?.let { local ->
             val uri = if (local.localUri.startsWith("content:")) local.localUri else Uri.fromFile(File(local.localUri)).toString()
@@ -1020,7 +1025,7 @@ object Player {
                 try { (Bridge.call("preview_url", t.artist, t.title) as? String).orEmpty() }
                 catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; "" }
             }
-            if (pv.isNotEmpty()) return Triple(pv, null, "30-second preview")
+            if (pv.isNotEmpty()) return Triple(checkedStream(pv), null, "30-second preview")
             // no preview found → fall through to the full song
         }
         // Full song. (A 30-second clip plays in its place only when preview mode is on, handled just above.)

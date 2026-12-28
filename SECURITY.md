@@ -25,10 +25,14 @@ fixed, use GitHub's **Report a vulnerability** button on the Security tab.
   from another app's provider, never from Sevbify's own private files.
 - When Sevbify itself runs ffmpeg (covers, tags, loudness, Canvas loops), ffmpeg may only open the file or link
   it was given. (yt-dlp starts ffmpeg by its own rules.)
-- A podcast episode's link comes from a feed anyone can write. Before it plays, the link and every redirect
-  after it must lead to the open internet, never to a device on your own network. On a computer the player is
-  fed through Sevbify, which checks every connection; on phones the link is walked first and the player gets
-  the final address.
+- Links that come from outside (a podcast episode or picture from a feed, an audiobook chapter, a preview, a
+  link in an imported file or profile) are never given to the player as they are. The player is fed through
+  Sevbify itself, on the computer and on both phones (an address on the device, 127.0.0.1, with a random secret):
+  Sevbify fetches the sound, checks the address it really connects to and every redirect, and refuses anything
+  that leads to a device on your own network or that is a list of other addresses instead of sound. Only a
+  stream Sevbify worked out itself (YouTube, SoundCloud) and your own music server go to the player directly.
+  On Android every picture is loaded through the same connection check; on iPhone pictures must be https, but a
+  redirect from there is not re-checked yet.
 - The packages Sevbify ships are checked daily against the public list of known security problems.
 
 ## Pairing a phone with a computer

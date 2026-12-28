@@ -102,7 +102,9 @@ class PreviewDialog(QDialog):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setFixedWidth(COVER + 40)
         self.player = vlc_instance.media_player_new()
-        self.player.set_media(vlc_instance.media_new(url))
+        # a preview's link goes through Sevbify's checked relay too (see MainWindow._play_media)
+        from core import stream_relay
+        self.player.set_media(vlc_instance.media_new(stream_relay.for_player(url) or "about:blank"))
         self._dragging = False
         self._drag_from = None
         self.full_chosen = False

@@ -154,6 +154,7 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.5.1")
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")        // the one Coil already brings; named so NetGuard can check its connections
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.google.guava:guava:33.7.2-android")   // 33.7.2: CVE-2026-102554 (memory use when reading serialized data; Sevbify reads none)
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")   // the pairing QR scanner (Apache 2.0)

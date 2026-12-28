@@ -590,7 +590,7 @@ class ShowsMixin:
             def done(res, s=song):
                 if self.current_song is s:
                     self._set_now_playing_text(s.title, s.artist, kind)
-                    self._play_media(res[0], res[1])
+                    self._play_media(res[0], res[1], resolved=True)
 
             def failed(err, s=song):
                 if self.current_song is s:
@@ -608,7 +608,7 @@ class ShowsMixin:
                 alog("podcast", f"\"{s.title}\": ad-free YouTube version found")
                 if self.current_song is s:
                     self._set_now_playing_text(s.title, s.artist, "Podcast · ad-free (YouTube version)")
-                    self._play_media(res[0], res[1])
+                    self._play_media(res[0], res[1], resolved=True)
                     QTimer.singleShot(14000, lambda: stalled(s))
 
             def stalled(s):

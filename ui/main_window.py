@@ -6574,17 +6574,33 @@ class MainWindow(ShowsMixin, QMainWindow):
             self._track_handled = True
             self._handle_failed_track("its link points to a device on your own network")
             return
-        location = song.playable_url if is_remote else song.file_path
-        if is_remote and getattr(song.track, "source", "") in ("podcast", ""):
-            # A link from a feed anyone can write: the player is fed through Sevbify (which checks the address it
-            # really connects to and every redirect), never pointed at the site itself.
-            from core import stream_relay
-            location = stream_relay.checked_address(location) or location
-        self._play_media(location)
+        self._play_media(song.playable_url if is_remote else song.file_path)
         # Note: any "Skipped …" message is left visible; it clears on its own timer.
 
-    def _play_media(self, location, headers=None):
-        """Hand a file path or web link to VLC and start playing it."""
+    def _play_media(self, location, headers=None, resolved=False):
+        """Hand a file path or web link to VLC and start playing it.
+
+        A web link is never given to VLC as it is, unless Sevbify itself worked it out a moment ago (`resolved`:
+        a YouTube/SoundCloud stream found by the downloader) or it is one of Sevbify's own 127.0.0.1 relays. Any
+        other link (a podcast episode from a feed, a chapter, a preview, a link from an imported file) is played
+        THROUGH Sevbify's checked relay: the player only ever talks to this computer, and the relay refuses any
+        address or redirect that leads to a device on your own network, and anything that is a list of other
+        addresses instead of sound."""
+        if "://" in str(location) and not resolved:
+            from core import stream_relay
+            via = stream_relay.for_player(location)
+            if not via:
+                alog("player", "not opened: the link isn't on the open internet")
+                try:
+                    self.player.stop()
+                except Exception:
+                    pass
+                self._track_handled = True
+                self._handle_failed_track("its link points to a device on your own network")
+                return False
+            if via != str(location):
+                headers = None                       # the relay does the asking
+            location = via
         alog("player", f"opening {location if '://' in str(location) else '[file] ' + os.path.basename(str(location))}")
         try:
             self.player.stop()
@@ -6715,7 +6731,7 @@ class MainWindow(ShowsMixin, QMainWindow):
             via = stream_relay.local_address(res["url"], res.get("headers")) \
                 if "googlevideo.com" in res["url"] else ""
             self._streaming["relayed"] = bool(via)
-            self._play_media(via or res["url"], None if via else res.get("headers"))
+            self._play_media(via or res["url"], None if via else res.get("headers"), resolved=True)
 
         def failed(err):
             alog("stream", f"\"{song.title}\" not found: {err}")

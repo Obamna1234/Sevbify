@@ -88,6 +88,14 @@ def local_address(server, track):
     return f"http://127.0.0.1:{port}/{_secret}/{song_id}"
 
 
+def is_ours(location):
+    """True for an address this relay itself gave out."""
+    with _lock:
+        if _server is None:
+            return False
+        return str(location).startswith(f"http://127.0.0.1:{_server.server_address[1]}/{_secret}/")
+
+
 def stop():
     global _server
     with _lock:

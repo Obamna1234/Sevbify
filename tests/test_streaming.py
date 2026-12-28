@@ -226,7 +226,7 @@ def test_song_is_skipped_not_swapped_for_its_preview_when_no_full_song_is_found(
     monkeypatch.setattr(streamer, "find_full_song", nothing)
     played = []
     real = window._play_media
-    monkeypatch.setattr(window, "_play_media", lambda url, *a: played.append(url) or real(url, *a))
+    monkeypatch.setattr(window, "_play_media", lambda url, *a, **k: played.append(url) or real(url, *a, **k))
     song = remote("Rare B-side", "Nobody", preview=str(preview))
     window.play_song(song, queue=[song], source="Search")
     assert wait_until(qapp, lambda: "full song not found" in window.status_label.text())

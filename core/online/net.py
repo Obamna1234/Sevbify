@@ -38,7 +38,8 @@ def is_web_url(url):
     return p.scheme.lower() in WEB_SCHEMES and bool(p.netloc)
 
 
-LOCAL_SUFFIXES = (".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain", ".intranet", ".corp")
+LOCAL_SUFFIXES = (".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain", ".intranet", ".corp",
+                  ".localhost", ".box", ".svc", ".ip", ".router", ".gateway", ".private")
 
 
 def is_outside_link(url):
@@ -47,8 +48,14 @@ def is_outside_link(url):
     if not is_web_url(url):
         return False
     try:
-        host = (urllib.parse.urlparse(url.strip()).hostname or "").lower().rstrip(".")
+        parts = urllib.parse.urlparse(url.strip())
+        host = (parts.hostname or "").lower().rstrip(".")
     except ValueError:
+        return False
+    # Nothing that different programs read differently: a name and password in the link, a backslash (some players
+    # take it as the end of the host), or control characters anywhere; spaces in the host part.
+    if "@" in parts.netloc or "\\" in url or any(ord(c) < 32 or ord(c) == 127 for c in url.strip()) \
+            or any(c.isspace() for c in parts.netloc):
         return False
     if not host or host == "localhost" or host.endswith(LOCAL_SUFFIXES) or "." not in host and ":" not in host:
         return False
@@ -57,8 +64,9 @@ def is_outside_link(url):
         return is_public_ip(host.strip("[]"))     # written as an address
     except ValueError:
         pass
-    if host.replace(".", "").isdigit() or host.startswith("0x"):
-        return False                         # odd number forms (decimal, hex): refused, never a real site
+    last = host.rsplit(".", 1)[-1]
+    if host.replace(".", "").isdigit() or host.startswith("0x") or last.isdigit() or last.startswith("0x"):
+        return False                         # odd number forms (decimal, hex, mixed): refused, never a real site
     return True
 
 
@@ -92,9 +100,19 @@ def is_public_ip(a):
         ip = ipaddress.ip_address(str(a).split("%")[0])
     except ValueError:
         return False
-    if ip.version == 6 and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
-    return ip.is_global and not ip.is_multicast
+    if ip.version == 6:
+        inner = ip.ipv4_mapped
+        n = int(ip)
+        if inner is None and n >> 32 == 0x0064FF9B << 64:             # 64:ff9b::/96 (NAT64): judged by the IPv4 inside
+            inner = ipaddress.IPv4Address(n & 0xFFFFFFFF)
+        if inner is None and (n >> 32 == 0 or n >> 32 == 0xFFFF0000):  # ::a.b.c.d and ::ffff:0:a.b.c.d (old forms)
+            return False
+        if inner is not None:
+            ip = inner
+        elif ip.is_site_local or ip.is_link_local or ip.is_private:
+            return False
+    return ip.is_global and not ip.is_multicast and not ip.is_private and not ip.is_loopback \
+        and not ip.is_link_local and not ip.is_unspecified and not ip.is_reserved
 
 
 def _using_proxy():
@@ -191,7 +209,9 @@ def settle_link(url, hops=10, timeout=10, probe=None):
                 raise OwnNetworkError("That link points to a device on your own network, so Sevbify didn't open it.")
             raise ServiceError("Sevbify couldn't check where that link leads, so it wasn't opened.")
         if status in (301, 302, 303, 307, 308) and location:
-            url = urllib.parse.urljoin(url, location.strip())
+            import string
+            location = urllib.parse.quote(location.strip(), encoding="iso-8859-1", safe=string.punctuation)
+            url = urllib.parse.urljoin(url, location)
             continue
         return url
     raise ServiceError("That link is passed on too many times, so Sevbify didn't open it.")
