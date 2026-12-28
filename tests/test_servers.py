@@ -94,7 +94,7 @@ def test_window_adds_a_server_as_a_playlist_and_plays_with_the_sign_in(window, q
     saved = json.load(open(os.path.join(window.storage.data_dir, "servers.json")))
     assert saved[0]["token"] == "TOK"
     played = []
-    monkeypatch.setattr(window, "_play_media", lambda url, *a: played.append(url) or True)
+    monkeypatch.setattr(window, "_play_media", lambda url, *a, **k: played.append(url) or True)
     window.play_song(pl.songs[0], queue=pl.songs)
     # VLC gets a 127.0.0.1 relay address with no sign-in in it; the relay asks the server with the token
     # in a header.

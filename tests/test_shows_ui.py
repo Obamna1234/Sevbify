@@ -36,7 +36,7 @@ def win(window, tmp_path, monkeypatch):
     window.online = OnlineMusic(window.net)
     window.user_data.download_notice_accepted = True
     played = []
-    monkeypatch.setattr(window, "_play_media", lambda location, headers=None: played.append(location) or True)
+    monkeypatch.setattr(window, "_play_media", lambda location, headers=None, **k: played.append(location) or True)
     window.played = played
     return window
 
