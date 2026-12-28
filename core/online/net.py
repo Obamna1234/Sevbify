@@ -88,7 +88,11 @@ def is_public_host(host):
     except OSError:
         # Can't look it up: only allowed when a proxy does the looking up; otherwise refused (and not remembered,
         # so it is tried again next time).
-        return _using_proxy()
+        try:
+            direct = bool(urllib.request.proxy_bypass(host))
+        except Exception:
+            direct = True
+        return _using_proxy() and not direct
     ok = bool(addrs) and all(is_public_ip(a) for a in addrs)
     _HOST_OK[host] = (ok, time.time())
     return ok
@@ -125,6 +129,18 @@ def _using_proxy(scheme=None):
     return bool(found.get(scheme)) if scheme else bool(found.get("http") or found.get("https"))
 
 
+def _is_proxy(host, scheme):
+    """True when `host` (what a connection was made to) is the proxy set up for this kind of link: then the
+    address connected to is the proxy's, and the proxy reaches the site. A site that is reached directly although
+    a proxy is set up (a "no proxy for..." exception) is checked like any other."""
+    try:
+        proxy = urllib.request.getproxies().get(scheme) or ""
+        name = urllib.parse.urlsplit(proxy if "://" in proxy else "//" + proxy).hostname or ""
+    except Exception:
+        return False
+    return bool(name) and name.lower() == (host or "").lower().strip("[]")
+
+
 class _CheckedHTTPS(urllib.request.HTTPSHandler):
     """Checks the address actually connected to, so a website can't answer "public" first and "your router"
     when the connection is made (DNS rebinding)."""
@@ -142,7 +158,7 @@ def _checked(base):
     class Conn(base):
         def connect(self):
             super().connect()
-            if _using_proxy("https" if isinstance(self, http.client.HTTPSConnection) else "http") or getattr(self, "_tunnel_host", None):
+            if getattr(self, "_tunnel_host", None) or _is_proxy(self.host, "https" if isinstance(self, http.client.HTTPSConnection) else "http"):
                 return                      # connected to your proxy; it reaches the site
             try:
                 peer = self.sock.getpeername()[0]
@@ -166,6 +182,8 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         newurl = urllib.parse.urljoin(req.full_url, newurl)
+        if is_web_url(newurl):
+            newurl = plain_url(newurl)          # a space or an accent in the next address, like in the first
         if not is_web_url(newurl) or not is_public_host(urllib.parse.urlparse(newurl).hostname):
             raise urllib.error.HTTPError(newurl, code, "redirect refused", headers, fp)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
@@ -485,7 +503,7 @@ class NetClient:
                         progress(done, total)
             if sound_only:
                 from core import soundcheck
-                if not soundcheck.file_is_sound(tmp):
+                if not soundcheck.file_is_sound(tmp, whole=True):
                     os.remove(tmp)
                     raise ServiceError("That link didn't lead to a sound file, so nothing was saved.")
             os.replace(tmp, dest_path)

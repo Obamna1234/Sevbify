@@ -5,7 +5,7 @@ import XCTest
 final class PictureLogicTests: XCTestCase {
     func testOrdinaryPictureLinksAreAskedFor() {
         for s in ["https://i.scdn.co/image/abc", "https://is1-ssl.mzstatic.com/image/thumb/a.jpg", "https://megaphone.imgix.net/p/c.png?w=600",
-                  "https://e-cdns-images.dzcdn.net/images/cover/1/500x500.jpg", "https://CDN.Example.co.uk/a.jpg", "https://a-b.example.com:8443/x.jpg"] {
+                  "https://e-cdns-images.dzcdn.net/images/cover/1/500x500.jpg", "https://CDN.Example.co.uk/a.jpg", "https://a-b.example.com:8443/x.jpg", "https://my_bucket.s3.amazonaws.com/c.jpg", "https://xn--mnchen-3ya.example/c.jpg"] {
             XCTAssertTrue(PictureLogic.isOutsideLink(URL(string: s)!), s)
         }
     }

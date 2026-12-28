@@ -16,7 +16,7 @@ enum PictureLogic {
         if h == "localhost" || !h.contains(".") { return false }
         if h.contains(":") || h.contains("[") || h.contains("%") { return false }          // an IPv6 address
         if h.unicodeScalars.contains(where: { !$0.isASCII }) { return false }
-        guard h.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "." }) else { return false }
+        guard h.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" || $0 == "." }) else { return false }
         if homeEndings.contains(where: { h.hasSuffix($0) }) { return false }
         let last = h.split(separator: ".").last.map(String.init) ?? ""
         if last.isEmpty || last.allSatisfy({ $0.isNumber }) || last.hasPrefix("0x") { return false }   // 192.168.1.1, 1.0x7f...

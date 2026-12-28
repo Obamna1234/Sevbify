@@ -363,6 +363,8 @@ def test_a_listener_that_died_is_replaced(monkeypatch):
     try:
         first = stream_relay.checked_address("https://cdn.example.net/ep1.mp3")
         stream_relay._server.socket.close()                                  # "the system took it"
+        assert stream_relay.checked_address("https://cdn.example.net/ep1.mp3") == first      # asked moments ago: not again
+        stream_relay._checked_alive = 0                                      # "...and some time passed"
         again = stream_relay.checked_address("https://cdn.example.net/ep1.mp3")
         assert again and plain.open(again, timeout=10).read() == MP3
     finally:
@@ -584,3 +586,101 @@ def test_one_sound_like_header_alone_is_not_believed():
     assert soundcheck.sound_kind(b"\xff\xfb\x90\x00" + b"x" * 3000) == ""
     assert soundcheck.sound_kind(b"\xff\xf1\x50\x80\x08\x1f\xfc" + b"x" * 3000) == ""
     assert soundcheck.sound_kind(b"\xff\xfe" + bytes(3000)) == "" and soundcheck.sound_kind(b"\xff" * 3000) == ""
+
+
+# --- a sound file that says "the sound is somewhere else" ----------------------------------------------------------
+def _atom(kind, payload):
+    return (8 + len(payload)).to_bytes(4, "big") + kind + payload
+
+
+_FTYP = _atom(b"ftyp", b"qt  " + bytes(4) + b"qt  ")
+_HOME = b"http://192.168.1.1/HOME-DEVICE.mp3\x00"
+_REFERENCE_MOVIE = _FTYP + _atom(b"moov", _atom(b"mvhd", bytes(100)) + _atom(b"rmra", _atom(b"rmda", _atom(
+    b"rdrf", bytes(4) + b"url " + len(_HOME).to_bytes(4, "big") + _HOME))))
+_OUTSIDE_TRACK = _FTYP + _atom(b"moov", _atom(b"trak", _atom(b"mdia", _atom(b"minf", _atom(b"dinf", _atom(
+    b"dref", bytes(4) + (1).to_bytes(4, "big") + _atom(b"url ", bytes(4) + _HOME)))))))
+_PACKED_HEADER = _FTYP + _atom(b"moov", _atom(b"cmov", _atom(b"dcom", b"zlib") + _atom(b"cmvd", bytes(4) + b"x\x9c" + bytes(40))))
+_ORDINARY_M4A = _atom(b"ftyp", b"M4A " + bytes(4) + b"M4A mp42isom") + _atom(b"moov", _atom(b"mvhd", bytes(100)) + _atom(b"trak", _atom(
+    b"mdia", _atom(b"minf", _atom(b"dinf", _atom(b"dref", bytes(4) + (1).to_bytes(4, "big") + _atom(b"url ", b"\x00\x00\x00\x01"))))))) \
+    + _atom(b"mdat", bytes(range(256)) * 300)
+ELSEWHERE = [_REFERENCE_MOVIE, _OUTSIDE_TRACK, _PACKED_HEADER]
+
+
+def test_an_ordinary_m4a_does_not_point_elsewhere(monkeypatch, tmp_path):
+    from core import soundcheck
+    assert soundcheck.sound_kind(_ORDINARY_M4A) == "audio/mp4" and not soundcheck.points_elsewhere(_ORDINARY_M4A)
+    status, got, _, _ = _through_relay(monkeypatch, _Answer(_ORDINARY_M4A, kind="audio/mp4"))
+    assert status == 200 and got == _ORDINARY_M4A
+    p = tmp_path / "a.m4a"
+    p.write_bytes(_ORDINARY_M4A)
+    assert soundcheck.file_is_sound(str(p), whole=True)
+
+
+@pytest.mark.parametrize("body", ELSEWHERE)
+def test_a_file_that_says_its_sound_is_at_another_address_is_refused(monkeypatch, tmp_path, body):
+    """An MP4/QuickTime "reference movie", a track kept at another address, or a packed header that could hide
+    either: some players go and fetch that address themselves."""
+    from core import soundcheck
+    assert soundcheck.points_elsewhere(body)
+    status, got, _, _ = _through_relay(monkeypatch, _Answer(body, kind="audio/mp4"))
+    assert status == 415 and got == b""
+    folder = tmp_path / "Podcasts"
+    folder.mkdir()
+    with pytest.raises(net.ServiceError):
+        _client(monkeypatch, body).download("https://evil.example/ep.m4a", str(folder / "ep.m4a"))
+    assert list(folder.iterdir()) == []
+
+
+@pytest.mark.parametrize("body", ELSEWHERE)
+def test_such_a_part_at_the_END_of_a_long_file_is_cut_off_before_it_goes_out(monkeypatch, tmp_path, body):
+    """The header of an M4A can sit at the end of the file, long after the part that is judged first: everything is
+    looked at as it passes (also when the mark falls across two pieces), and a download is looked through whole."""
+    from core import soundcheck
+    front = _atom(b"ftyp", b"M4A " + bytes(4) + b"M4A mp42isom") + _atom(b"mdat", bytes(range(256)) * 1100)
+    tail = body[len(_FTYP):]
+    for shift in (0, 1, 5, 9, 13):                              # the mark at different places against the piece borders
+        whole = front + bytes(shift) + tail
+        marks = [whole.find(m) for m in (b"rdrf", b"cmov", b"dref") if m in whole]
+        status, got, _, _ = _through_relay(monkeypatch, _Answer(whole, kind="audio/mp4", length=False))
+        assert status == 200 and len(got) < len(whole) and whole.startswith(got)
+        assert b"HOME-DEVICE" not in got and b"x\x9c" not in got[min(marks):]
+        w = soundcheck.Watch()
+        assert any(w.bad(whole[i:i + 65536]) for i in range(0, len(whole), 65536))
+    p = tmp_path / "late.m4a"
+    p.write_bytes(front + tail)
+    assert soundcheck.file_is_sound(str(p)) and not soundcheck.file_is_sound(str(p), whole=True)
+
+
+def test_the_last_bytes_of_a_file_can_be_asked_for(monkeypatch):
+    """Players read the END of an M4A first when its header is there ("bytes=-N"): that answer begins far from the
+    beginning, and is handed on once the beginning was seen to be sound."""
+    tail = _ORDINARY_M4A[-500:]
+    start = len(_ORDINARY_M4A) - 500
+    got, asked = _ask_relay(monkeypatch, {"bytes=-500": _part(tail, start, len(_ORDINARY_M4A)), None: lambda: _Answer(_ORDINARY_M4A)},
+                            ["bytes=-500"])
+    assert got == [(206, tail)] and asked == ["bytes=-500", None]
+    listing = b"#EXTM3U\nhttp://192.168.1.1/a.ts\n"
+    got, _ = _ask_relay(monkeypatch, {"bytes=-10": _part(listing[-10:], len(listing) - 10, len(listing)), None: lambda: _Answer(listing)},
+                        ["bytes=-10"])
+    assert got == [(415, b"")]
+
+
+def test_a_site_reached_directly_is_checked_even_when_a_proxy_is_set_up(monkeypatch):
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {"http": "http://proxy.corp.example:3128", "https": "proxy.corp.example:3128"})
+    assert net._is_proxy("proxy.corp.example", "http") and net._is_proxy("PROXY.corp.example", "https")
+    assert not net._is_proxy("printer.local", "http") and not net._is_proxy("evil.example", "https")
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    assert not net._is_proxy("proxy.corp.example", "http") and not net._is_proxy("", "http")
+
+
+def test_being_passed_on_to_an_address_with_a_space_still_works():
+    import urllib.request
+    req = urllib.request.Request("https://example.com/ep.mp3")
+    old = net.is_public_host
+    net.is_public_host = lambda host: True
+    try:
+        nxt = net._SafeRedirect().redirect_request(req, None, 302, "Found", {}, "https://cdn.example.net/my episode \u00e9.mp3?a=b c")
+    finally:
+        net.is_public_host = old
+    assert nxt.full_url == "https://cdn.example.net/my%20episode%20%C3%A9.mp3?a=b%20c"

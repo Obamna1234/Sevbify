@@ -132,14 +132,74 @@ def sound_kind(data):
     return _frames_after_junk(b)
 
 
-def file_is_sound(path):
-    """True if the file at `path` begins like sound (see sound_kind). A missing or unreadable file: False."""
+_REF_KINDS = (b"url ", b"urn ", b"alis", b"rsrc", b"cios")
+
+
+def points_elsewhere(data):
+    """True if this stretch of an MP4/QuickTime file says "the sound is somewhere else": a reference movie
+    (rdrf), a track whose data lives at another address (a dref entry that isn't "in this file"), or a packed
+    header (cmov) that could hide either. A player could go and fetch that other address by itself. Real
+    podcast and audiobook files never have these."""
+    at = data.find(b"rdrf")
+    while at >= 0:
+        if data[at + 8:at + 12] in _REF_KINDS:
+            return True
+        at = data.find(b"rdrf", at + 1)
+    at = data.find(b"cmov")
+    while at >= 0:
+        if data[at + 8:at + 12] in (b"dcom", b"cmvd"):
+            return True
+        at = data.find(b"cmov", at + 1)
+    at = data.find(b"dref\x00\x00\x00\x00")
+    while at >= 0:
+        entry = at + 12
+        for _ in range(8):
+            if len(data) < entry + 12 or data[entry + 4:entry + 8] not in _REF_KINDS:
+                break
+            if not data[entry + 11] & 1:                         # not "the data is in this same file"
+                return True
+            size = int.from_bytes(data[entry:entry + 4], "big")
+            if size < 12:
+                break
+            entry += size
+        at = data.find(b"dref\x00\x00\x00\x00", at + 1)
+    return False
+
+
+class Watch:
+    """Looks at a stream as it passes, piece by piece, for points_elsewhere (with enough of the last piece kept
+    that a mark split over two pieces is still seen)."""
+    KEEP = 128
+
+    def __init__(self):
+        self._tail = b""
+
+    def bad(self, piece):
+        data = self._tail + piece
+        self._tail = data[-self.KEEP:]
+        return points_elsewhere(data)
+
+
+def file_is_sound(path, whole=False):
+    """True if the file at `path` begins like sound (see sound_kind) and doesn't point elsewhere (points_elsewhere;
+    `whole`: looked for through the whole file, not only its beginning). A missing or unreadable file: False."""
     try:
         with open(path, "rb") as f:
             head = f.read(64 * 1024)
             want = needed(head)
             if want > len(head):
                 head += f.read(min(want, MAX_TAG + HEAD_AFTER_TAG) - len(head))
+            if not sound_kind(head):
+                return False
+            watch = Watch()
+            if watch.bad(head):
+                return False
+            while whole:                                        # a download is looked through to its end
+                piece = f.read(1024 * 1024)
+                if not piece:
+                    break
+                if watch.bad(piece):
+                    return False
     except OSError:
         return False
-    return bool(sound_kind(head))
+    return True

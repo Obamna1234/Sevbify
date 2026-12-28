@@ -10,7 +10,7 @@ enum PreviewSample {
 
     /// A sample file in the app's caches (named energy-….pcm; the measurement deletes it), or nil.
     static func fetch(_ url: String) async -> URL? {
-        guard url.hasPrefix("https://"), let u = URL(string: url) else { return nil }
+        guard url.hasPrefix("https://"), let u = URL(string: url), PictureLogic.isOutsideLink(u) else { return nil }
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("energy")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let mp3 = dir.appendingPathComponent("preview-\(UUID().uuidString).mp3")
@@ -18,7 +18,8 @@ enum PreviewSample {
         defer { try? FileManager.default.removeItem(at: mp3) }
         var req = URLRequest(url: u, timeoutInterval: 15)
         req.setValue("bytes=0-\(bytes)", forHTTPHeaderField: "Range")
-        guard let (data, _) = try? await URLSession.shared.data(for: req), !data.isEmpty,
+        // (the guarded session: wherever the link is passed on to is checked too)
+        guard let (data, _) = try? await GuardedPictures.shared.session.data(for: req), !data.isEmpty,
               (try? data.prefix(bytes + 1).write(to: mp3)) != nil else { return nil }
         return decode(mp3, to: out) ? out : nil
     }

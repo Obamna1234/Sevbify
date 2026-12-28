@@ -15,6 +15,11 @@ object PreviewSample {
     private const val SECONDS = 15
     private const val BYTES = 250_000
 
+    private val client by lazy {
+        NetGuard.client().newBuilder().connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build()
+    }
+
     /** A sample file in the app's cache (named energy-….pcm; the measurement deletes it), or null. */
     fun fetch(url: String): File? {
         if (!url.startsWith("https://")) return null
@@ -22,14 +27,16 @@ object PreviewSample {
         val mp3 = File.createTempFile("preview-", ".mp3", dir)
         val out = File.createTempFile("energy-", ".pcm", dir)
         try {
-            val c = URL(url).openConnection() as HttpURLConnection
-            c.connectTimeout = 10_000; c.readTimeout = 15_000
-            c.setRequestProperty("Range", "bytes=0-$BYTES")
-            c.inputStream.use { input -> mp3.outputStream().use { o ->
-                val buf = ByteArray(16 * 1024); var total = 0
-                while (total <= BYTES) { val n = input.read(buf); if (n < 0) break; o.write(buf, 0, n); total += n }
-            } }
-            c.disconnect()
+            // Through the guarded client: the address really connected to (and every redirect) must be on the open internet.
+            val request = okhttp3.Request.Builder().url(url).header("Range", "bytes=0-$BYTES").build()
+            client.newCall(request).execute().use { answer ->
+                if (!answer.isSuccessful) { out.delete(); return null }
+                val input = answer.body?.byteStream() ?: run { out.delete(); return null }
+                mp3.outputStream().use { o ->
+                    val buf = ByteArray(16 * 1024); var total = 0
+                    while (total <= BYTES) { val n = input.read(buf); if (n < 0) break; o.write(buf, 0, n); total += n }
+                }
+            }
             return if (decode(mp3, out)) out else { out.delete(); null }
         } catch (e: Exception) {
             out.delete(); return null

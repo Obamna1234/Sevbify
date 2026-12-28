@@ -17,6 +17,7 @@ import http.server
 import secrets
 import shutil
 import threading
+import time
 import urllib.parse
 
 _lock = threading.Lock()
@@ -119,7 +120,8 @@ def _is_sound(url):
         kind = (getattr(resp, "headers", {}) or {}).get("Content-Type") or ""
         if any(word in kind.lower() for word in LIST_TYPES):
             return False
-        return bool(soundcheck.sound_kind(_read_head(resp)))
+        head = _read_head(resp)
+        return bool(soundcheck.sound_kind(head)) and not soundcheck.points_elsewhere(head)
     finally:
         try:
             resp.close()
@@ -182,13 +184,15 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                     self.send_error(415)
                     return
                 starts = _body_start(status, hdrs)
-                if starts is None or (starts != 0 and starts != asked_from):
+                # "the last N bytes" (asked_from -1; players read the end of an M4A that way) may begin anywhere
+                # but at the beginning; any other answer must begin where it was asked to
+                if starts is None or (starts != 0 and starts != asked_from and asked_from != -1):
                     self.send_error(502)                   # not the part that was asked for
                     return
                 if starts == 0 and not head:
                     first = _read_head(resp)
                     found = soundcheck.sound_kind(first)
-                    if not found:
+                    if not found or soundcheck.points_elsewhere(first):
                         self.send_error(415)
                         return
                     _verified.add(parts[2])
@@ -217,9 +221,20 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             if not head:
                 try:
-                    if first:
-                        self.wfile.write(first)
-                    shutil.copyfileobj(resp, self.wfile, 64 * 1024)
+                    if not checked:
+                        shutil.copyfileobj(resp, self.wfile, 64 * 1024)
+                    else:
+                        # everything handed on is looked at as it passes: a file that says "the sound is at
+                        # another address" (soundcheck.points_elsewhere) is cut off before that part goes out
+                        from core import soundcheck
+                        watch = soundcheck.Watch()
+                        piece = first or resp.read(64 * 1024)
+                        while piece:
+                            if watch.bad(piece):
+                                self.close_connection = True
+                                break
+                            self.wfile.write(piece)
+                            piece = resp.read(64 * 1024)
                 except Exception:
                     self.close_connection = True       # the player stopped or seeked, or the site cut off
         finally:
@@ -241,25 +256,37 @@ def _alive(server):
         return False
 
 
-def _start():
-    global _server
-    with _lock:
-        if _server is not None and not _alive(_server):
-            dead = _server
-            _server = None
+_checked_alive = 0.0      # when the listener was last seen answering
 
-            def bury():
-                try:
-                    dead.shutdown()
-                    dead.server_close()
-                except Exception:
-                    pass
-            threading.Thread(target=bury, daemon=True).start()
+
+def _start():
+    global _server, _checked_alive
+    with _lock:
+        server = _server
+        recent = time.time() - _checked_alive < 5
+    # (asked outside the lock, and not more often than every few seconds: nothing else waits for this question)
+    if server is not None and not recent:
+        ok = _alive(server)
+        with _lock:
+            if ok:
+                _checked_alive = time.time()
+            elif _server is server:
+                _server = None
+
+                def bury():
+                    try:
+                        server.shutdown()
+                        server.server_close()
+                    except Exception:
+                        pass
+                threading.Thread(target=bury, daemon=True).start()
+    with _lock:
         if _server is None:
             _server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
             _server.daemon_threads = True
             threading.Thread(target=_server.serve_forever, daemon=True, name="sevbify-stream-relay").start()
-    return _server.server_address[1]
+            _checked_alive = time.time()
+        return _server.server_address[1]
 
 
 def local_address(url, headers=None):
