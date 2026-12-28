@@ -6574,7 +6574,13 @@ class MainWindow(ShowsMixin, QMainWindow):
             self._track_handled = True
             self._handle_failed_track("its link points to a device on your own network")
             return
-        self._play_media(song.playable_url if is_remote else song.file_path)
+        location = song.playable_url if is_remote else song.file_path
+        if is_remote and getattr(song.track, "source", "") in ("podcast", ""):
+            # A link from a feed anyone can write: the player is fed through Sevbify (which checks the address it
+            # really connects to and every redirect), never pointed at the site itself.
+            from core import stream_relay
+            location = stream_relay.checked_address(location) or location
+        self._play_media(location)
         # Note: any "Skipped …" message is left visible; it clears on its own timer.
 
     def _play_media(self, location, headers=None):

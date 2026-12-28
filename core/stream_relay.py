@@ -7,7 +7,11 @@ the player is given a 127.0.0.1 address instead, and this relay fetches the audi
 piece as the player asks (seeking works: the player's Range requests are passed on).
 
 Only this computer can reach the relay (127.0.0.1, random port), every address carries a random secret, and
-only https links on the song sites' own servers are relayed.
+only https links on the song sites' own servers are relayed that way.
+
+Podcast episodes go through it too (checked_address), for another reason: their links come from feeds anyone can
+write, and a player follows whatever such a link answers. Through the relay, Sevbify's guarded networking does the
+fetching, so a link can never make the player contact a device on your own network.
 """
 import http.server
 import secrets
@@ -43,6 +47,14 @@ def _open(url, headers):
     return ydl.urlopen(Request(url, headers=headers))
 
 
+def _open_checked(url, headers):
+    """A link from outside (a podcast episode): fetched by Sevbify's own guarded networking, where the address
+    connected to and every redirect must be on the open internet. The player never talks to the site itself, so
+    nothing the site answers can send the player to a device at home."""
+    from core.online import net
+    return net.open_outside(url, headers)
+
+
 class _Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -60,12 +72,12 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         if target is None:
             self.send_error(404)
             return
-        url, headers = target
+        url, headers, checked = target
         extra = dict(headers)
         if self.headers.get("Range"):
             extra["Range"] = self.headers["Range"]
         try:
-            resp = _open(url, extra)
+            resp = _open_checked(url, extra) if checked else _open(url, extra)
         except Exception as e:
             code = getattr(e, "status", None) or getattr(getattr(e, "response", None), "status", None) or 502
             self.send_error(int(code) if 400 <= int(code) < 600 else 502)
@@ -112,7 +124,22 @@ def local_address(url, headers=None):
     with _lock:
         if len(_links) > 50:
             _links.clear()
-        _links[link_id] = (url, dict(headers or {}))
+        _links[link_id] = (url, dict(headers or {}), False)
+    return f"http://127.0.0.1:{port}/{_secret}/{link_id}"
+
+
+def checked_address(url):
+    """A 127.0.0.1 address the player can open for a link that came from outside (a podcast feed), or "" if the
+    link isn't a web link on the open internet. See _open_checked."""
+    from core.online import net
+    if not net.is_outside_link(url):
+        return ""
+    port = _start()
+    link_id = secrets.token_hex(8)
+    with _lock:
+        if len(_links) > 50:
+            _links.clear()
+        _links[link_id] = (url, {}, True)
     return f"http://127.0.0.1:{port}/{_secret}/{link_id}"
 
 

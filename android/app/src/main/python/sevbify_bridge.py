@@ -1007,6 +1007,23 @@ def check_updates(current, plat="android", fresh=False, include_pre=None):
 
 
 @_call
+def outside_link(url, fallback=""):
+    """Before the phone's player is given a link that came from a podcast feed: walk it (the link and every redirect
+    after it must be on the open internet, core.online.net.settle_link) and return the address to play.
+    `fallback` is the link as the feed wrote it when `url` is its https form: tried when the https form can't be
+    reached (some old shows only have http), never when the link leads into the home network."""
+    from core.online import net
+    try:
+        return {"url": net.settle_link(str(url)), "plain": False}
+    except net.OwnNetworkError:
+        raise
+    except net.ServiceError:
+        if not fallback or str(fallback) == str(url):
+            raise
+        return {"url": net.settle_link(str(fallback)), "plain": True}
+
+
+@_call
 def update_signed(url, sha256, latest="", current=""):
     """Before the phone installs a downloaded update: is that file signed with Sevbify's own release key
     (core/update_sign.py, the same check the computer app makes)? {"ok": True} or {"ok": False, "reason"}.

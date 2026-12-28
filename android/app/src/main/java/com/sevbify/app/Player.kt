@@ -997,7 +997,10 @@ object Player {
             // (A host that only worked over http before, and that we've already seen fail over https, goes straight to http.)
             val url = if (link.startsWith("http://") && plainHttpFor != t.itemKey && hostOf(link) !in Library.plainHttpHosts)
                 "https://" + link.removePrefix("http://") else link
-            return Triple(url, null, if (t.source == "audiobook") "Audiobook" else "Podcast")
+            // A feed can be written by anyone: the link and every redirect after it are checked to be on the open
+            // internet before the player gets it (it would otherwise follow a redirect to a device at home).
+            val checked = if (t.source == "podcast") Bridge.obj("outside_link", url, link).getString("url") else url
+            return Triple(checked, null, if (t.source == "audiobook") "Audiobook" else "Podcast")
         }
         Library.localFor(t)?.let { local ->
             val uri = if (local.localUri.startsWith("content:")) local.localUri else Uri.fromFile(File(local.localUri)).toString()

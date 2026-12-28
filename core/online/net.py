@@ -147,6 +147,66 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Redirects are not followed: settle_link looks at each one itself."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _probe(url, timeout):
+    """(status, where it redirects to or "") for one address, asking for a single byte. The connection itself is
+    checked (the address really connected to must be on the open internet)."""
+    opener = urllib.request.build_opener(_CheckedHTTPS(context=_ssl_context()), _CheckedHTTP, _NoRedirect)
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Range": "bytes=0-0"})
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            return resp.status, ""
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, (e.headers.get("Location") or "") if e.headers else ""
+        finally:
+            e.close()
+
+
+def settle_link(url, hops=10, timeout=10, probe=None):
+    """The address a PLAYER may be given for a link that came from outside (a podcast episode from a feed).
+
+    A link can look harmless and still lead into your home: its name can stand for 192.168.x.x, or the site can
+    answer "go to http://192.168.1.1/..." (a redirect), and a player follows that on its own. So Sevbify walks the
+    way first: the link and every redirect after it are looked up and must be on the open internet, and the
+    address actually connected to is checked too. The LAST address is returned, so the player starts where the
+    checking ended. Raises OwnNetworkError (a device on your own network) or ServiceError (couldn't be checked).
+    """
+    probe = probe or _probe
+    for _ in range(hops + 1):
+        if not is_web_url(url):
+            raise ServiceError("Only web (http/https) addresses can be opened.")
+        if not is_outside_link(url) or not is_public_host(urllib.parse.urlparse(url).hostname):
+            raise OwnNetworkError("That link points to a device on your own network, so Sevbify didn't open it.")
+        try:
+            status, location = probe(url, timeout)
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            if "own network" in str(e):
+                raise OwnNetworkError("That link points to a device on your own network, so Sevbify didn't open it.")
+            raise ServiceError("Sevbify couldn't check where that link leads, so it wasn't opened.")
+        if status in (301, 302, 303, 307, 308) and location:
+            url = urllib.parse.urljoin(url, location.strip())
+            continue
+        return url
+    raise ServiceError("That link is passed on too many times, so Sevbify didn't open it.")
+
+
+def open_outside(url, headers=None, timeout=30):
+    """Open a link from outside for reading (the computer's player is fed through this): the address connected to
+    and every redirect must be on the open internet."""
+    check_public_url(url)
+    opener = urllib.request.build_opener(_CheckedHTTPS(context=_ssl_context()), _CheckedHTTP, _SafeRedirect)
+    wanted = {"User-Agent": USER_AGENT}
+    wanted.update(headers or {})
+    return opener.open(urllib.request.Request(url, headers=wanted), timeout=timeout)
+
+
 class OfflineError(Exception):
     """No connection (or the service could not be reached) and nothing cached."""
 
@@ -157,6 +217,10 @@ class OnlineDisabled(OfflineError):
 
 class ServiceError(Exception):
     """The service answered, but with an error (bad key, not found, limit reached…)."""
+
+
+class OwnNetworkError(ServiceError):
+    """A link from outside that leads to a device on your own network: never opened."""
 
 
 def _ssl_context():

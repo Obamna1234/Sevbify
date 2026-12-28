@@ -487,8 +487,17 @@ final class Player: ObservableObject {
             return (AVURLAsset(url: url), false)
         }
         guard lib.settings.online else { throw NoSource(errorDescription: "you're offline and it isn't downloaded") }
+        if !t.streamUrl.isEmpty, t.source == "podcast" {
+            // A feed can be written by anyone: the link and every redirect after it are checked to be on the open
+            // internet before the player gets it (it would otherwise follow a redirect to a device at home).
+            let o = try await Bridge.object("outside_link", [httpsFirst(t.streamUrl), t.streamUrl])
+            guard let s = o["url"] as? String, let url = URL(string: s) else {
+                throw NoSource(errorDescription: "its link couldn't be checked")
+            }
+            return (AVURLAsset(url: url), false)                                    // podcast episode
+        }
         if !t.streamUrl.isEmpty, let url = URL(string: httpsFirst(t.streamUrl)) {
-            return (AVURLAsset(url: url), false)                                    // podcast episode / chapter
+            return (AVURLAsset(url: url), false)                                    // audiobook chapter
         }
         if t.source == "youtube", !t.pageUrl.isEmpty {
             let o = try await Bridge.object("youtube_stream", [t.pageUrl, false])
