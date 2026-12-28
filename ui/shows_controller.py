@@ -574,6 +574,14 @@ class ShowsMixin:
         path = self.user_data.offline.get(key)
         kind = {"podcast": "Podcast", "audiobook": "Audiobook", "youtube": "Video podcast"}[song.track.source]
         if path and os.path.exists(path):
+            from core import soundcheck
+            if not soundcheck.file_is_sound(path):
+                # saved by an older version from a link that didn't lead to sound (a list of other addresses, a web
+                # page): a player would go and fetch what the list names, so it is never opened
+                self.player.stop()
+                self._track_handled = True
+                self._handle_failed_track("its saved file isn't a sound file (remove the download and get it again)")
+                return
             self._set_now_playing_text(song.title, song.artist, f"{kind} · downloaded")
             self._play_media(path)
             return

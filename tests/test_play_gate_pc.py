@@ -52,3 +52,24 @@ def test_an_episode_or_chapter_started_the_usual_way_goes_through_the_relay(wind
     window.start_item(song)
     web = [x for x in opened if "://" in x and not x.startswith("level:")]
     assert web and all(x.startswith("http://127.0.0.1:") for x in web), opened
+
+
+def test_a_saved_episode_that_is_not_a_sound_file_is_never_opened(window, opened, tmp_path):
+    """A download saved by an older version from a link that led to a list of other addresses (an HLS playlist under
+    an episode's name): a player would fetch what the list names. It is not opened; a real sound file is."""
+    folder = tmp_path / "Podcasts" / "Show"
+    folder.mkdir(parents=True)
+    bad = folder / "Episode One.mp3"
+    bad.write_bytes(b"#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:5,\nhttp://192.168.1.1/seg.ts\n#EXT-X-ENDLIST\n")
+    track = OnlineTrack(title="Episode One", artist="Sevbify Test Show", album="Sevbify Test Show", source="podcast",
+                        stream_url="https://feeds.example.org/ep1.mp3", source_id="ep-1")
+    song = RemoteSong(track)
+    from ui.shows_controller import item_key
+    window.user_data.offline[item_key(song)] = str(bad)
+    window.start_item(song)
+    assert not [x for x in opened if not x.startswith("level:")], opened
+    good = folder / "Episode Two.mp3"
+    good.write_bytes((b"\xff\xfb\x90\x00" + bytes(413)) * 40)
+    window.user_data.offline[item_key(song)] = str(good)
+    window.start_item(song)
+    assert opened and opened[0] == str(good)

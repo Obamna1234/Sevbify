@@ -8,7 +8,7 @@
 - Select (phones): tick several songs and move them together or remove them from the playlist
 - Carry on where you left off: close or leave Sevbify and the song and its queue are there, paused at their place, when you come back, on every app. A song that was still being found when you left carries on once you return
 - Safer updates: on Android an update is now installed only if it carries Sevbify's own signature (as on the computer already), is the release that was offered and is newer than the app you have. The optional "fix for YouTube" is installed only with yt-dlp's own signature. An older release is never installed as an "update"
-- Podcasts, audiobooks and previews are now played through Sevbify's own checked connection, so a link from a feed or an imported file can't send the player to your router or other devices at home. On Android, pictures from such links are checked the same way
+- Podcasts, audiobooks and previews are now played through Sevbify's own checked connection, so a link from a feed or an imported file can't send the player to your router or other devices at home. Only real sound files are played or saved from such links, and pictures from them are checked too.
 - Windows: Sevbify.exe now says what it is under Properties → Details, and shortcuts are made without PowerShell
 - Android: files handed over by other apps ("Open with", "Share") are only opened from shared storage or another app, never from Sevbify's own private files
 

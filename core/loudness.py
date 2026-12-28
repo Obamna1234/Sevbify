@@ -25,6 +25,9 @@ def parse(stderr_text):
     return v if -70.0 < v < 10.0 else None           # -70 = silence / nothing measured
 
 
+PLAIN_SOUND = "mp3,mov,ogg,flac,wav,aac,matroska,webm,mpegts,asf,aiff,ac3,ape,wv,mpc,mpc8,tta,dsf,amr,caf,au"
+
+
 def measure(location, ffmpeg, headers=None, seconds=SECONDS, timeout=60):
     """LUFS of a file or http(s) stream (first `seconds`), or None if it can't be measured."""
     if not ffmpeg or not location:
@@ -38,6 +41,11 @@ def measure(location, ffmpeg, headers=None, seconds=SECONDS, timeout=60):
         if hdr:
             cmd += ["-headers", hdr]
         cmd += ["-protocol_whitelist", "https,http,tls,tcp,crypto"]
+        if str(location).startswith("http://127.0.0.1:"):
+            # Through Sevbify's own relay (an episode, a preview: a link from outside): only as plain sound, never as
+            # a list of other addresses to go and fetch (HLS, DASH, playlists). The relay refuses those already; this
+            # is the second lock.
+            cmd += ["-format_whitelist", PLAIN_SOUND]
     else:
         cmd += ["-protocol_whitelist", "file"]
         location = "file:" + str(location)          # a plain file (never "concat:", "subfile:", ...)

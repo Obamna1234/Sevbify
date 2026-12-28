@@ -38,6 +38,56 @@ def test_only_files_and_web_streams_are_measured(tmp_path):
     assert loudness.measure("", "ffmpeg") is None and loudness.measure("x.wav", "") is None
 
 
+def test_through_the_relay_only_plain_sound_formats_are_read(monkeypatch):
+    """An episode or preview (a link from outside) is measured through Sevbify's own relay, and only as plain sound:
+    never as a list of other addresses for ffmpeg to go and fetch."""
+    import subprocess
+    seen = []
+
+    class Done:
+        stderr = b""
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **k: seen.append(cmd) or Done())
+    loudness.measure("http://127.0.0.1:40123/secret/id/a.mp3", "ffmpeg")
+    loudness.measure("https://rr1---sn-x.googlevideo.com/videoplayback?id=1", "ffmpeg")
+    relay, found = seen
+    assert relay[relay.index("-format_whitelist") + 1] == loudness.PLAIN_SOUND and relay.index("-format_whitelist") < relay.index("-i")
+    assert "-format_whitelist" not in found                     # streams the app itself found are measured as before
+    for name in ("hls", "dash", "concat", "applehttp", "rtsp", "sdp", "asx", "pls", "m3u", "xspf", "smil", "tedcaptions", "image2"):
+        assert name not in loudness.PLAIN_SOUND.split(",")
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+def test_a_list_that_slipped_through_is_still_not_followed_by_ffmpeg(tmp_path):
+    """The second lock, tried for real: a "sound" address on this computer answers with an HLS list naming another
+    device; ffmpeg must not go there."""
+    import http.server
+    import threading
+    hits = []
+
+    class Site(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            hits.append(self.path)
+            body = (f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\n"
+                    f"http://127.0.0.1:{self.server.server_address[1]}/HOME-DEVICE.ts\n#EXT-X-ENDLIST\n").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/vnd.apple.mpegurl")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+    site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+    threading.Thread(target=site.serve_forever, daemon=True).start()
+    try:
+        got = loudness.measure(f"http://127.0.0.1:{site.server_address[1]}/secret/id/a.m3u8", shutil.which("ffmpeg"), timeout=30)
+        assert got is None
+        assert hits and all("HOME-DEVICE" not in h for h in hits), hits
+    finally:
+        site.shutdown()
+        site.server_close()
+
+
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
 def test_loud_and_quiet_songs_end_up_close(tmp_path):
     _tone(tmp_path / "loud.wav", 0.9)

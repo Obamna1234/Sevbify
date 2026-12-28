@@ -581,7 +581,9 @@ final class Player: ObservableObject {
         let wanted = t.art
         if !wanted.isEmpty && artwork?.0 != wanted, let url = safeImageURL(wanted) {
             Task {
-                guard let (data, _) = try? await URLSession.shared.data(from: url), let img = UIImage(data: data) else { return }
+                let found: UIImage?
+                if url.isFileURL { found = UIImage(contentsOfFile: url.path) } else { found = await GuardedPictures.image(url) }
+                guard let img = found else { return }
                 let art = MPMediaItemArtwork(boundsSize: img.size) { _ in img }
                 artwork = (wanted, art)
                 if current?.art == wanted { updateNowPlaying() }

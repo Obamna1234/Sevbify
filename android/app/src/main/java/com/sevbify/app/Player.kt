@@ -135,6 +135,12 @@ object Player {
      *  your own network. It is played THROUGH Sevbify's core instead: this returns an address on this phone
      *  (127.0.0.1), and the core fetches the sound with every connection and redirect checked, refusing anything
      *  that is a list of other addresses instead of sound. Throws if the link isn't on the open internet. */
+    /** An episode, a chapter or anything else that came through the checked relay is played as ONE plain sound file,
+     *  whatever its name ends in: the player picks "a list of other addresses" (HLS, DASH…) by the ending or the
+     *  type, and would then fetch the addresses in such a list itself, unchecked. A named type that isn't a list
+     *  type switches that off (the sound itself is still recognised from its data). Songs are left as they were. */
+    fun plainSound(t: Track, uri: String): String? = PlainSound.typeFor(t.isItem, uri)
+
     suspend fun checkedStream(link: String): String = Bridge.obj("checked_stream", link).getString("url")
 
     private fun hostOf(link: String): String = try { Uri.parse(link).host.orEmpty().lowercase() } catch (e: Exception) { "" }
@@ -806,7 +812,7 @@ object Player {
                 headers?.let { PlaybackService.headers[uri] = it }
                 val meta = MediaMetadata.Builder().setTitle(t.title).setArtist(t.artist).setAlbumTitle(t.album)
                     .setArtworkUri(t.art.takeIf { it.isNotEmpty() }?.let { Uri.parse(it) }).setExtras(Bundle()).build()
-                val item = MediaItem.Builder().setUri(uri).setMediaId(t.matchKey).setMediaMetadata(meta).build()
+                val item = MediaItem.Builder().setUri(uri).setMimeType(plainSound(t, uri)).setMediaId(t.matchKey).setMediaMetadata(meta).build()
                 diagLog("play '${t.title}' via ${uri.substringBefore(':')}://${hostOf(uri)} (controller=${controller != null})")
                 controller?.run {
                     setMediaItem(item); prepare()
@@ -892,7 +898,7 @@ object Player {
         headers?.let { PlaybackService.headers[uri] = it }
         val meta = MediaMetadata.Builder().setTitle(t.title).setArtist(t.artist).setAlbumTitle(t.album)
             .setArtworkUri(t.art.takeIf { it.isNotEmpty() }?.let { Uri.parse(it) }).setExtras(Bundle()).build()
-        c.addMediaItem(MediaItem.Builder().setUri(uri).setMediaId(t.matchKey).setMediaMetadata(meta).build())
+        c.addMediaItem(MediaItem.Builder().setUri(uri).setMimeType(plainSound(t, uri)).setMediaId(t.matchKey).setMediaMetadata(meta).build())
         queuedKey = t.matchKey
         diagLog("next ready: '${t.title}'")
     }

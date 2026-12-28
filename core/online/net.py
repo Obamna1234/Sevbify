@@ -115,8 +115,14 @@ def is_public_ip(a):
         and not ip.is_link_local and not ip.is_unspecified and not ip.is_reserved
 
 
-def _using_proxy():
-    return any(os.environ.get(k) for k in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY"))
+def _using_proxy(scheme=None):
+    """True when requests (of this kind: "http"/"https"; any kind when not said) go to a proxy, which then reaches
+    the site: the address connected to is the proxy's. Only what Python's opener really uses counts."""
+    try:
+        found = urllib.request.getproxies()
+    except Exception:
+        found = {}
+    return bool(found.get(scheme)) if scheme else bool(found.get("http") or found.get("https"))
 
 
 class _CheckedHTTPS(urllib.request.HTTPSHandler):
@@ -136,7 +142,7 @@ def _checked(base):
     class Conn(base):
         def connect(self):
             super().connect()
-            if _using_proxy() or getattr(self, "_tunnel_host", None):
+            if _using_proxy("https" if isinstance(self, http.client.HTTPSConnection) else "http") or getattr(self, "_tunnel_host", None):
                 return                      # connected to your proxy; it reaches the site
             try:
                 peer = self.sock.getpeername()[0]
@@ -217,9 +223,32 @@ def settle_link(url, hops=10, timeout=10, probe=None):
     raise ServiceError("That link is passed on too many times, so Sevbify didn't open it.")
 
 
+def plain_url(url):
+    """The same address in the plain characters a request may carry: a space or an accented letter in a link (feeds
+    are full of them) becomes its %XX form, a host in another script its ASCII form. Players do this by themselves;
+    Python's own opener refuses such links instead."""
+    import string
+    try:
+        p = urllib.parse.urlsplit((url or "").strip())
+        host = p.hostname or ""
+        try:
+            host.encode("ascii")
+        except UnicodeEncodeError:
+            host = host.encode("idna").decode("ascii")
+        if ":" in host:
+            host = f"[{host}]"
+        netloc = host + (f":{p.port}" if p.port else "")
+        safe = string.punctuation
+        return urllib.parse.urlunsplit((p.scheme, netloc, urllib.parse.quote(p.path, safe=safe),
+                                        urllib.parse.quote(p.query, safe=safe), ""))
+    except (ValueError, UnicodeError):
+        return url
+
+
 def open_outside(url, headers=None, timeout=30):
     """Open a link from outside for reading (the computer's player is fed through this): the address connected to
     and every redirect must be on the open internet."""
+    url = plain_url(url)
     check_public_url(url)
     opener = urllib.request.build_opener(_CheckedHTTPS(context=_ssl_context()), _CheckedHTTP, _SafeRedirect)
     wanted = {"User-Agent": USER_AGENT}
@@ -425,8 +454,10 @@ class NetClient:
 
     MAX_DOWNLOAD_BYTES = 3 * 1024 ** 3      # an episode or chapter is never bigger (a full day of audio is ~1 GB)
 
-    def download(self, url, dest_path, progress=None, cancelled=lambda: False, chunk=64 * 1024):
-        """Download a file (only used for sources that allow downloading)."""
+    def download(self, url, dest_path, progress=None, cancelled=lambda: False, chunk=64 * 1024, sound_only=True):
+        """Download a file (only used for sources that allow downloading: podcast episodes, audiobook chapters).
+        What arrives must be SOUND (core.soundcheck): a list of other addresses saved under an episode's name would
+        later be handed to a player, which fetches the addresses in it itself, unchecked."""
         if not self.enabled():
             raise OnlineDisabled("Online features are switched off in Settings.")
         if not is_web_url(url):
@@ -434,6 +465,7 @@ class NetClient:
         check_public_url(url)
         self._throttle(url)
         tmp = dest_path + ".part"
+        url = plain_url(url)
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         try:
             with self._web.open(req, timeout=self.timeout * 3) as r, open(tmp, "wb") as f:
@@ -451,6 +483,11 @@ class NetClient:
                         raise OSError("the file is far bigger than an episode can be")
                     if progress:
                         progress(done, total)
+            if sound_only:
+                from core import soundcheck
+                if not soundcheck.file_is_sound(tmp):
+                    os.remove(tmp)
+                    raise ServiceError("That link didn't lead to a sound file, so nothing was saved.")
             os.replace(tmp, dest_path)
             return dest_path
         except (urllib.error.URLError, OSError) as e:

@@ -60,6 +60,68 @@ func safeImageURL(_ s: String) -> URL? {
     return nil
 }
 
+/// Pictures from the web, fetched so that a link (from a podcast feed, an imported file) can only lead to the open
+/// internet: the link itself is checked, and so is every address it is passed on to (PictureLogic). A link to a device
+/// at home (a router, a printer) is not asked for, not at first and not after a redirect.
+final class GuardedPictures: NSObject, URLSessionTaskDelegate {
+    static let shared = GuardedPictures()
+    private static let memory: NSCache<NSURL, UIImage> = {
+        let c = NSCache<NSURL, UIImage>()
+        c.totalCostLimit = 64 * 1024 * 1024
+        return c
+    }()
+    /// The session every web picture goes through (with the system's own on-disk cache, as before).
+    lazy var session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.requestCachePolicy = .useProtocolCachePolicy
+        config.timeoutIntervalForRequest = 30
+        return URLSession(configuration: config, delegate: self, delegateQueue: nil)
+    }()
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        if let next = request.url, PictureLogic.isOutsideLink(next) { completionHandler(request) }
+        else { completionHandler(nil) }                       // passed on to somewhere it may not go: stop here
+    }
+
+    static func cached(_ url: URL) -> UIImage? { memory.object(forKey: url as NSURL) }
+
+    /// The picture's bytes, or nil (not an outside link, passed on somewhere it may not go, no answer, too big).
+    static func data(_ url: URL, limit: Int = 8_000_000) async -> Data? {
+        guard PictureLogic.isOutsideLink(url) else { return nil }
+        guard let (data, response) = try? await shared.session.data(from: url) else { return nil }
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), data.count <= limit else { return nil }
+        return data
+    }
+
+    static func image(_ url: URL) async -> UIImage? {
+        if let hit = cached(url) { return hit }
+        guard let data = await data(url), let img = UIImage(data: data) else { return nil }
+        memory.setObject(img, forKey: url as NSURL, cost: Int(img.size.width * img.size.height * img.scale * img.scale * 4))
+        return img
+    }
+}
+
+/// A cover from the web (through GuardedPictures), with the placeholder until it is there.
+struct RemoteCover<Placeholder: View>: View {
+    let url: URL
+    @ViewBuilder var placeholder: () -> Placeholder
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let img = image ?? GuardedPictures.cached(url) { Image(uiImage: img).resizable().scaledToFill() }
+            else { placeholder() }
+        }
+        .task(id: url) {
+            if let hit = GuardedPictures.cached(url) { image = hit; return }
+            if let img = await GuardedPictures.image(url), !Task.isCancelled {
+                withAnimation(.easeIn(duration: 0.15)) { image = img }
+            }
+        }
+    }
+}
+
 /// Only Sevbify's own release pages are opened from an update message.
 func isSevbifyPage(_ s: String) -> Bool { s.hasPrefix("https://github.com/Obamna1234/Sevbify/") }
 
@@ -74,10 +136,9 @@ struct Cover: View {
                 // these on Home's sliding rows and leave a grey note.
                 if let img = LocalCovers.image(u) { Image(uiImage: img).resizable().scaledToFill() } else { placeholder }
             } else if let u = safeImageURL(url), !url.isEmpty {
-                AsyncImage(url: u, transaction: Transaction(animation: .easeIn(duration: 0.15))) { phase in
-                    if let img = phase.image { img.resizable().scaledToFill() } else { placeholder }
-                }
-                .id(url)
+                // (Not AsyncImage: it follows wherever a link passes it on, unchecked. See GuardedPictures.)
+                RemoteCover(url: u) { placeholder }
+                    .id(url)
             } else { placeholder }
         }
         .frame(width: size, height: size)

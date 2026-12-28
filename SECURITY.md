@@ -28,11 +28,16 @@ fixed, use GitHub's **Report a vulnerability** button on the Security tab.
 - Links that come from outside (a podcast episode or picture from a feed, an audiobook chapter, a preview, a
   link in an imported file or profile) are never given to the player as they are. The player is fed through
   Sevbify itself, on the computer and on both phones (an address on the device, 127.0.0.1, with a random secret):
-  Sevbify fetches the sound, checks the address it really connects to and every redirect, and refuses anything
-  that leads to a device on your own network or that is a list of other addresses instead of sound. Only a
-  stream Sevbify worked out itself (YouTube, SoundCloud) and your own music server go to the player directly.
-  On Android every picture is loaded through the same connection check; on iPhone pictures must be https, but a
-  redirect from there is not re-checked yet.
+  Sevbify fetches the sound, checks the address it really connects to and every redirect, and hands on only
+  what begins like a sound file (MP3, AAC, M4A, Ogg, FLAC, WAV and the like). Anything else is refused: a list of
+  other addresses (HLS, DASH, M3U and so on, in any disguise) would be followed by the player on its own. The
+  same check is made on an episode before it is saved as a download and before a saved one is opened, and on
+  Android an episode is always played as one plain file whatever its name ends in. Only a stream Sevbify worked
+  out itself (YouTube, SoundCloud) and your own music server go to the player directly.
+  Pictures: on Android every picture is loaded through a check of the address really connected to. On iPhone a
+  picture link must be https with a named host on the open internet, and so must every address it is passed on
+  to; a name that secretly points at a home device can still receive the start of an encrypted connection from
+  the iPhone (never a request). The same is true of the short preview samples on both phones.
 - The packages Sevbify ships are checked daily against the public list of known security problems.
 
 ## Pairing a phone with a computer

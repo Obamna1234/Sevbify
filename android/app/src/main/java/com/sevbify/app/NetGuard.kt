@@ -56,19 +56,25 @@ object NetGuard {
         return null
     }
 
-    /** The hosts of the music servers you added yourself: the only home addresses pictures may come from. */
+    /** The music servers you added yourself ("host:port"): the only home addresses pictures may come from. */
     private fun ownServers(): Set<String> = try {
         MusicServers.list.toList().mapNotNull {
-            try { android.net.Uri.parse(it.optString("url")).host?.lowercase() } catch (e: Exception) { null }
+            try {
+                val u = android.net.Uri.parse(it.optString("url"))
+                val host = u.host?.lowercase() ?: return@mapNotNull null
+                serverKey(host, if (u.port > 0) u.port else if (u.scheme.equals("http", ignoreCase = true)) 80 else 443)
+            } catch (e: Exception) { null }
         }.toSet()
     } catch (e: Exception) { emptySet() }
+
+    fun serverKey(host: String, port: Int) = "${host.lowercase()}:$port"
 
     /** Looked at for every request and every redirect, once the phone is connected and before anything is sent. */
     val checkConnection = okhttp3.Interceptor { chain ->
         val connection = chain.connection()
         val direct = connection?.route()?.proxy?.type() == java.net.Proxy.Type.DIRECT
         val address = connection?.socket()?.inetAddress
-        if (direct && address != null && !isPublic(address.address) && chain.request().url.host.lowercase() !in ownServers())
+        if (direct && address != null && !isPublic(address.address) && serverKey(chain.request().url.host, chain.request().url.port) !in ownServers())
             throw java.io.IOException("Not opened: that link leads to a device on your own network.")
         chain.proceed(chain.request())
     }
@@ -84,8 +90,17 @@ class GuardedBitmaps(private val context: android.content.Context) : androidx.me
 
     override fun decodeBitmap(data: ByteArray): com.google.common.util.concurrent.ListenableFuture<android.graphics.Bitmap> {
         val out = com.google.common.util.concurrent.SettableFuture.create<android.graphics.Bitmap>()
-        val bitmap = try { android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size) } catch (e: Throwable) { null }
-        if (bitmap != null) out.set(bitmap) else out.setException(java.io.IOException("not a picture"))
+        Thread({                                   // off the main thread, and no bigger than a notification needs
+            val bitmap = try {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 640) sample *= 2
+                android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size,
+                    android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+            } catch (e: Throwable) { null }
+            if (bitmap != null) out.set(bitmap) else out.setException(java.io.IOException("not a picture"))
+        }, "sevbify-cover").start()
         return out
     }
 

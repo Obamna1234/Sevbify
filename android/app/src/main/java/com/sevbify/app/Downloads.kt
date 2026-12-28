@@ -169,7 +169,8 @@ object Downloads {
         } else {
             // The extension of the file in the link ("…/episode.m4a?x=1" → m4a); mp3 when there isn't a clear one.
             val last = t.downloadUrl.ifEmpty { t.streamUrl }.substringBefore("?").substringBefore("#").substringAfterLast('/')
-            val ext = last.substringAfterLast('.', "").lowercase().takeIf { it.matches(Regex("[a-z0-9]{2,4}")) } ?: "mp3"
+            // Only a sound file's ending is kept (never a playlist's, like "m3u8": a player goes by the ending).
+            val ext = last.substringAfterLast('.', "").lowercase().takeIf { it in SOUND_ENDINGS } ?: "mp3"
             Bridge.call("download_url", t.downloadUrl.ifEmpty { t.streamUrl }, File(dir, "$safe.$ext").absolutePath) as String
         }
         Library.offline[t.itemKey] = path
@@ -195,6 +196,8 @@ object Downloads {
             false
         }
     }
+
+    val SOUND_ENDINGS = setOf("mp3", "m4a", "m4b", "aac", "ogg", "oga", "opus", "wav", "flac", "mp4")
 
     /** A name that is safe as a file or folder name: no path characters, control characters or "..". */
     fun safeName(name: String, fallback: String): String =

@@ -55,20 +55,76 @@ def _open_checked(url, headers):
     return net.open_outside(url, headers)
 
 
-PLAYLIST_TYPES = ("mpegurl", "x-scpls", "pls+xml", "xspf", "dash+xml", "x-ms-asf", "x-ms-asx", "x-ms-wax", "x-ms-wvx",
-                  "smil", "x-cue", "text/", "application/xml", "application/json", "x-ms-wpl", "itunes", "ram")
-PLAYLIST_STARTS = (b"#extm3u", b"#ext-x-", b"[playlist]", b"<asx", b"<?xml", b"<smil", b"<playlist", b"<mpd", b"<!doctype",
-                   b"<html", b"<?wpl", b"<wpl", b"[reference]", b"rtsp://", b"http://", b"https://", b"mms://", b"file:", b"pnm://")
+LIST_TYPES = ("mpegurl", "x-scpls", "pls+xml", "+xml", "x-ms-asx", "x-ms-wax", "x-ms-wvx", "x-ms-wpl", "smil", "x-cue",
+              "application/sdp", "application/xml", "text/xml", "text/html", "quicktimeplayer", "realaudio-plugin")
+_verified = set()         # ids of checked links whose beginning was seen to be sound
 
 
-def is_playlist(content_type, first_bytes):
-    """True when an answer is a list of addresses (or a web page) and not sound: judged by what the site says it is
-    and by how the data itself begins."""
-    kind = (content_type or "").lower()
-    if any(word in kind for word in PLAYLIST_TYPES):
-        return True
-    start = (first_bytes or b"").lstrip(b"\xef\xbb\xbf \t\r\n").lower()
-    return start.startswith(PLAYLIST_STARTS)
+def _range_start(value):
+    """Where a "Range: bytes=N-..." asks to begin (0 if there is none, None if it can't be read)."""
+    if not value:
+        return 0
+    text = value.strip().lower()
+    if not text.startswith("bytes="):
+        return None
+    first = text[6:].split(",")[0].strip()
+    if first.startswith("-"):
+        return -1                                   # "the last N bytes": not the beginning
+    try:
+        return int(first.split("-")[0])
+    except ValueError:
+        return None
+
+
+def _body_start(status, hdrs):
+    """Where the body the site sent begins in the file (0 for a whole answer, N for "bytes N-..."), or None."""
+    if status != 206:
+        return 0
+    text = (hdrs.get("Content-Range") or "").strip().lower()
+    if not text.startswith("bytes "):
+        return None
+    try:
+        return int(text[6:].split("-")[0])
+    except ValueError:
+        return None
+
+
+def _read_head(resp):
+    """The beginning of an answer: as much as is needed to judge whether it is sound (see core.soundcheck)."""
+    from core import soundcheck
+    head = b""
+    want = 64 * 1024
+    while len(head) < want:
+        try:
+            more = resp.read(want - len(head))
+        except Exception:
+            break
+        if not more:
+            break
+        head += more
+        want = max(want, min(soundcheck.needed(head), soundcheck.MAX_TAG + soundcheck.HEAD_AFTER_TAG))
+        if len(head) >= soundcheck.needed(head):
+            break
+    return head
+
+
+def _is_sound(url):
+    """Ask the link for its beginning and judge it (used when a player's first question is about the middle)."""
+    from core import soundcheck
+    try:
+        resp = _open_checked(url, {})
+    except Exception:
+        return False
+    try:
+        kind = (getattr(resp, "headers", {}) or {}).get("Content-Type") or ""
+        if any(word in kind.lower() for word in LIST_TYPES):
+            return False
+        return bool(soundcheck.sound_kind(_read_head(resp)))
+    finally:
+        try:
+            resp.close()
+        except Exception:
+            pass
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
@@ -83,7 +139,12 @@ class _Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self, head=False):
         parts = self.path.split("/")
         target = None
-        if len(parts) == 3 and secrets.compare_digest(parts[1], _secret):
+        try:
+            known = len(parts) in (3, 4) and secrets.compare_digest(parts[1].encode("utf-8", "replace"), _secret.encode())
+        except Exception:
+            known = False
+        if known and "?" not in self.path and (len(parts) == 3 or parts[3] == "a" or (
+                parts[3].startswith("a.") and parts[3][2:].isalnum() and len(parts[3]) <= 6)):
             target = _links.get(parts[2])
         if target is None:
             self.send_error(404)
@@ -92,30 +153,57 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         extra = dict(headers)
         if self.headers.get("Range"):
             extra["Range"] = self.headers["Range"]
+        asked_from = _range_start(self.headers.get("Range"))
+        if checked and asked_from is None:
+            self.send_error(416)
+            return
         try:
             resp = _open_checked(url, extra) if checked else _open(url, extra)
         except Exception as e:
             code = getattr(e, "status", None) or getattr(getattr(e, "response", None), "status", None) or 502
+            try:
+                e.close()
+            except Exception:
+                pass
             self.send_error(int(code) if 400 <= int(code) < 600 else 502)
             return
         try:
             status = getattr(resp, "status", 200) or 200
             hdrs = getattr(resp, "headers", {}) or {}
             first = b""
+            kind = (hdrs.get("Content-Type") or "").split(";")[0].strip()
             if checked:
-                # An episode must be sound (or video), never a LIST of other addresses: a player handed a playlist
-                # (HLS, M3U, PLS, ASX, XSPF, DASH...) fetches the addresses in it on its own, past every check.
-                kind = (hdrs.get("Content-Type") or "").split(";")[0].strip().lower()
-                if not head:
-                    try:
-                        first = resp.read(512)
-                    except Exception:
-                        first = b""
-                if is_playlist(kind, first):
+                # An episode must be SOUND (or video), never a list of other addresses: a player handed a playlist
+                # or manifest fetches the addresses in it on its own, past every check. Lists come in endless
+                # disguises, so the rule is the other way round: only what begins like a known sound file passes
+                # (core.soundcheck), and the answer must be the part of the file that was asked for.
+                from core import soundcheck
+                if any(word in kind.lower() for word in LIST_TYPES):
                     self.send_error(415)
                     return
+                starts = _body_start(status, hdrs)
+                if starts is None or (starts != 0 and starts != asked_from):
+                    self.send_error(502)                   # not the part that was asked for
+                    return
+                if starts == 0 and not head:
+                    first = _read_head(resp)
+                    found = soundcheck.sound_kind(first)
+                    if not found:
+                        self.send_error(415)
+                        return
+                    _verified.add(parts[2])
+                    if kind.lower() in ("", "application/octet-stream", "binary/octet-stream", "text/plain"):
+                        kind = found                       # say what it is (a player can't go by the address here)
+                elif parts[2] not in _verified:
+                    # the middle (or only the headers) was asked for before the beginning was ever seen
+                    if not _is_sound(url):
+                        self.send_error(415)
+                        return
+                    _verified.add(parts[2])
             self.send_response(status)
-            for name in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+            if kind:
+                self.send_header("Content-Type", kind)
+            for name in ("Content-Length", "Content-Range", "Accept-Ranges"):
                 value = hdrs.get(name)
                 if value:
                     self.send_header(name, value)
@@ -132,8 +220,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                     if first:
                         self.wfile.write(first)
                     shutil.copyfileobj(resp, self.wfile, 64 * 1024)
-                except OSError:
-                    pass                   # the player stopped or seeked
+                except Exception:
+                    self.close_connection = True       # the player stopped or seeked, or the site cut off
         finally:
             try:
                 resp.close()
@@ -141,9 +229,32 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 pass
 
 
+def _alive(server):
+    """The listener still answers (a phone can take a listening socket away while the app was asleep)."""
+    import socket
+    try:
+        with socket.create_connection(("127.0.0.1", server.server_address[1]), timeout=1.5) as c:
+            c.settimeout(1.5)
+            c.sendall(b"HEAD / HTTP/1.0\r\n\r\n")          # a real question: a dead listener can still "connect"
+            return c.recv(5) == b"HTTP/"
+    except OSError:
+        return False
+
+
 def _start():
     global _server
     with _lock:
+        if _server is not None and not _alive(_server):
+            dead = _server
+            _server = None
+
+            def bury():
+                try:
+                    dead.shutdown()
+                    dead.server_close()
+                except Exception:
+                    pass
+            threading.Thread(target=bury, daemon=True).start()
         if _server is None:
             _server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
             _server.daemon_threads = True
@@ -179,7 +290,10 @@ def checked_address(url):
         while len(_links) > 200:
             _links.pop(next(iter(_links)))          # the oldest goes; the one playing was added or asked for last
         _links[link_id] = (url, {}, True)
-    return f"http://127.0.0.1:{port}/{_secret}/{link_id}"
+    # a player that goes by the end of an address still sees a sound file's ending (never a playlist's)
+    ending = urllib.parse.urlsplit(url).path.rsplit(".", 1)[-1].lower()
+    name = "a." + ending if ending in ("mp3", "m4a", "m4b", "mp4", "aac", "ogg", "oga", "opus", "flac", "wav", "webm", "mka", "mp2") else "a"
+    return f"http://127.0.0.1:{port}/{_secret}/{link_id}/{name}"
 
 
 def is_ours(location):
@@ -216,3 +330,4 @@ def stop():
             _server.server_close()
             _server = None
         _links.clear()
+        _verified.clear()

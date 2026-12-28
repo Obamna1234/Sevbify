@@ -181,17 +181,204 @@ def _through_relay(monkeypatch, answer):
         stream_relay.stop()
 
 
+MP3 = (b"\xff\xfb\x90\x00" + bytes(413)) * 40          # real MPEG frames: 128 kbit/s, 44.1 kHz, 417 bytes each
+
+
 def test_sound_comes_through_whole_and_the_players_range_is_passed_on(monkeypatch):
-    body = b"ID3" + bytes(range(256)) * 40
+    body = b"ID3\x04\x00\x00\x00\x00\x02\x00" + bytes(256) + MP3          # a tag first, as real episodes have
     status, got, headers, asked = _through_relay(monkeypatch, _Answer(body))
     assert status == 200 and got == body and headers.get("Content-Length") == str(len(body))
     assert asked == [("https://cdn.example.net/ep1.mp3", {"Range": "bytes=0-"})]
 
 
 def test_sound_without_a_stated_length_ends_when_it_ends(monkeypatch):
-    body = b"\xff\xfb\x90\x00" * 5000
-    status, got, headers, _ = _through_relay(monkeypatch, _Answer(body, length=False))
-    assert status == 200 and got == body and headers.get("Connection", "").lower() == "close"
+    status, got, headers, _ = _through_relay(monkeypatch, _Answer(MP3, length=False))
+    assert status == 200 and got == MP3 and headers.get("Connection", "").lower() == "close"
+
+
+def test_a_big_tag_with_a_cover_picture_is_read_past(monkeypatch):
+    size = 300000                                              # bigger than the first read
+    tag = b"ID3\x03\x00\x00" + bytes([(size >> 21) & 127, (size >> 14) & 127, (size >> 7) & 127, size & 127]) + b"\x89PNG" * (size // 4)
+    body = tag + MP3
+    status, got, _, _ = _through_relay(monkeypatch, _Answer(body))
+    assert status == 200 and got == body
+
+
+def test_sound_under_a_vague_name_is_named_for_the_player(monkeypatch):
+    """Many hosts send episodes as "octet-stream"; the player can't go by the end of the address through the relay,
+    so the relay says what the data was seen to be."""
+    for vague in ("application/octet-stream", "binary/octet-stream", "", "text/plain"):
+        status, got, headers, _ = _through_relay(monkeypatch, _Answer(MP3, kind=vague))
+        assert status == 200 and got == MP3 and headers.get("Content-Type") == "audio/mpeg", vague
+
+
+def test_the_address_for_the_player_ends_like_the_sound_file_and_never_like_a_list():
+    from core import stream_relay
+    try:
+        assert stream_relay.checked_address("https://cdn.example.net/a/ep 1.MP3?x=1").endswith("/a.mp3")
+        assert stream_relay.checked_address("https://cdn.example.net/ep.m4a").endswith("/a.m4a")
+        for odd in ("https://cdn.example.net/ep.m3u8", "https://cdn.example.net/ep.mpd", "https://cdn.example.net/ep",
+                    "https://cdn.example.net/ep.pls", "https://cdn.example.net/x.php?f=a.m3u8"):
+            assert stream_relay.checked_address(odd).endswith("/a"), odd
+    finally:
+        stream_relay.stop()
+
+
+DISGUISED = [
+    b"<!-- x --><MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\"><BaseURL>http://192.168.1.1/</BaseURL></MPD>",
+    b"<?x y?><MPD><BaseURL>http://192.168.1.1/</BaseURL></MPD>",
+    b"<SmoothStreamingMedia MajorVersion=\"2\"></SmoothStreamingMedia>",
+    b"ID3\x04\x00\x00\x00\x00\x00\x0a" + bytes(10) + b"#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:5,\nhttp://192.168.1.1/s.ts\n",
+    b" " * 3000 + b"#EXTM3U\n#EXT-X-VERSION:3\nhttp://192.168.1.1/s.ts\n",
+    "#EXTM3U\n#EXT-X-VERSION:3\nhttp://192.168.1.1/s.ts\n".encode("utf-16"),
+    "#EXTM3U\nhttp://192.168.1.1/s.ts\n".encode("utf-16-be"),
+    b"<rss version=\"2.0\"><channel/></rss>",
+    b"v=0\r\no=- 0 0 IN IP4 192.168.1.1\r\ns=x\r\nm=audio 5004 RTP/AVP 0\r\n",
+    b"rtsptext\rrtsp://192.168.1.1/x",
+    b"RTSPtextRTSP://192.168.1.1/x",
+    b"\xff\xfb\x90\x00#EXTM3U\nhttp://192.168.1.1/a\n" + b"#" * 600,          # one sound-like header, then a list
+    b"ID3\x04\x00\x00\x00\x00\x00\x0a" + bytes(10),                          # a tag and nothing after it
+    b"", b"\xff", b"just some text\n", b"\x00" * 2000, b"RIFF\x00\x00\x00\x00WEBPVP8 ",
+    b"#!/bin/sh\ncurl http://192.168.1.1/\n", b"{\"url\": \"http://192.168.1.1/\"}",
+]
+
+
+@pytest.mark.parametrize("body", DISGUISED)
+@pytest.mark.parametrize("kind", ["audio/mpeg", "application/octet-stream", ""])
+def test_a_list_in_disguise_is_not_sound_whatever_it_is_called(monkeypatch, kind, body):
+    """The rule is not "refuse what looks like a list" (there is always one more disguise) but "let through only
+    what begins like a sound file"."""
+    status, got, _, _ = _through_relay(monkeypatch, _Answer(body, kind=kind))
+    assert status == 415 and got == b""
+
+
+@pytest.mark.parametrize("kind", ["application/vnd.ms-sstr+xml", "application/rss+xml", "application/sdp", "application/dash+xml",
+                                  "application/x-quicktimeplayer", "audio/x-pn-realaudio-plugin", "text/xml", "application/xml"])
+def test_a_type_that_means_a_list_is_refused_even_with_sound_like_data(monkeypatch, kind):
+    status, got, _, _ = _through_relay(monkeypatch, _Answer(MP3, kind=kind))
+    assert status == 415 and got == b""
+
+
+def _ask_relay(monkeypatch, answers, ranges):
+    """Ask the relay for one link several times (`ranges`: the Range of each question, None for none); `answers`
+    maps the Range the SITE was asked with to its answer. -> ([(status, body)], [what the site was asked])."""
+    import urllib.error
+    import urllib.request
+    from core import stream_relay
+    for name in ("HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    asked = []
+
+    def site(url, headers=None, timeout=30):
+        asked.append((headers or {}).get("Range"))
+        return answers[(headers or {}).get("Range")]()
+    monkeypatch.setattr(net, "open_outside", site)
+    plain = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    out = []
+    try:
+        via = stream_relay.checked_address("https://cdn.example.net/ep1.mp3")
+        for wanted in ranges:
+            try:
+                with plain.open(urllib.request.Request(via, headers={"Range": wanted} if wanted else {}), timeout=10) as r:
+                    out.append((r.status, r.read()))
+            except urllib.error.HTTPError as e:
+                out.append((e.code, b""))
+        return out, asked
+    finally:
+        stream_relay.stop()
+
+
+def _part(body, start, total):
+    def make():
+        a = _Answer(body, status=206)
+        a.headers["Content-Range"] = f"bytes {start}-{start + len(body) - 1}/{total}"
+        return a
+    return make
+
+
+def test_asked_for_the_middle_first_the_beginning_is_looked_at_before_anything_is_handed_on(monkeypatch):
+    """A player resuming an episode asks for the middle straight away. The middle of a list looks like nothing in
+    particular, so the relay first asks the link for its beginning itself."""
+    middle = bytes(range(256)) * 4
+    got, asked = _ask_relay(monkeypatch, {"bytes=5000-": _part(middle, 5000, 9000), None: lambda: _Answer(MP3)},
+                            ["bytes=5000-", "bytes=5000-"])
+    assert got == [(206, middle), (206, middle)]
+    assert asked == ["bytes=5000-", None, "bytes=5000-"]            # the beginning was fetched once, then remembered
+
+
+def test_asked_for_the_middle_of_something_that_is_not_sound_nothing_is_handed_on(monkeypatch):
+    listing = b"#EXTM3U\nhttp://192.168.1.1/a.ts\n"
+    got, _ = _ask_relay(monkeypatch, {"bytes=5-": _part(listing[5:], 5, len(listing)), None: lambda: _Answer(listing)}, ["bytes=5-"])
+    assert got == [(415, b"")]
+
+
+def test_a_site_that_answers_with_another_part_than_asked_is_not_believed(monkeypatch):
+    """Asked for the beginning, a site may not answer "here is the part from 700" with a list in it (the beginning,
+    which is what gets judged, would never have been seen)."""
+    listing = b"#EXTM3U\nhttp://192.168.1.1/a.ts\n"
+    got, _ = _ask_relay(monkeypatch, {"bytes=0-": _part(listing, 700, 9000), None: lambda: _Answer(MP3)}, ["bytes=0-"])
+    assert got[0][0] == 502
+    got, _ = _ask_relay(monkeypatch, {"bytes=100-": _part(listing, 0, 9000), None: lambda: _Answer(MP3)}, ["bytes=100-"])
+    assert got == [(415, b"")]                                      # "from 0" is judged as a beginning: not sound
+    def no_range():
+        a = _Answer(MP3, status=206)
+        return a
+    got, _ = _ask_relay(monkeypatch, {"bytes=0-": no_range, None: lambda: _Answer(MP3)}, ["bytes=0-"])
+    assert got[0][0] == 502
+
+
+def test_an_odd_request_to_the_relay_is_answered_calmly(monkeypatch):
+    import http.client
+    from core import stream_relay
+    for name in ("HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(net, "open_outside", lambda url, headers=None, timeout=30: _Answer(MP3))
+    try:
+        via = stream_relay.checked_address("https://cdn.example.net/ep1.mp3")
+        port = int(via.split(":")[2].split("/")[0])
+        good = "/" + via.split("/", 3)[3]
+        import socket
+        for path, want in ((good, 200), ("/\u00e9\u00e9/abc", 404), (good + "/more", 404), (good.rsplit("/", 1)[0], 200),
+                           ("/", 404), (good + "?x=1", 404), ("/" + "0" * 32 + good[33:], 404)):
+            with socket.create_connection(("127.0.0.1", port), timeout=10) as c:
+                c.sendall(b"GET " + path.encode("utf-8") + b" HTTP/1.0\r\n\r\n")
+                assert c.recv(12).split()[1] == str(want).encode(), path
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        c.request("GET", good, headers={"Range": "lines=1-2"})
+        assert c.getresponse().status == 416
+        c.close()
+    finally:
+        stream_relay.stop()
+
+
+def test_a_listener_that_died_is_replaced(monkeypatch):
+    """A phone can take a listening socket away while the app was asleep: the next episode still gets an address
+    that answers."""
+    import urllib.request
+    from core import stream_relay
+    for name in ("HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(net, "open_outside", lambda url, headers=None, timeout=30: _Answer(MP3))
+    plain = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        first = stream_relay.checked_address("https://cdn.example.net/ep1.mp3")
+        stream_relay._server.socket.close()                                  # "the system took it"
+        again = stream_relay.checked_address("https://cdn.example.net/ep1.mp3")
+        assert again and plain.open(again, timeout=10).read() == MP3
+    finally:
+        stream_relay.stop()
+
+
+@pytest.mark.parametrize("link,sent", [
+    ("https://example.com/my episode.mp3", "https://example.com/my%20episode.mp3"),
+    ("https://example.com/\u00e9pisode 1.mp3?a=b c", "https://example.com/%C3%A9pisode%201.mp3?a=b%20c"),
+    ("https://ex\u00e4mple.com/a.mp3", "https://xn--exmple-cua.com/a.mp3"),
+    ("https://cdn.example.net:8443/a%20b.mp3?x=1&y=%2F&sig=a+b/c==", "https://cdn.example.net:8443/a%20b.mp3?x=1&y=%2F&sig=a+b/c=="),
+])
+def test_a_link_with_a_space_or_an_accent_is_asked_for_in_plain_characters(link, sent):
+    assert net.is_outside_link(link)
+    assert net.plain_url(link) == sent
+    assert net.plain_url(sent) == sent                       # and an already plain link is left exactly as it is
 
 
 @pytest.mark.parametrize("kind,body", [
@@ -212,17 +399,6 @@ def test_a_list_of_other_addresses_is_never_handed_to_the_player(monkeypatch, ki
     assert status == 415 and got == b""
 
 
-def test_what_counts_as_a_playlist():
-    from core.stream_relay import is_playlist
-    for kind in ("audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/ogg", "audio/aac", "video/mp4", "application/octet-stream", "", "binary/octet-stream"):
-        assert not is_playlist(kind, b"ID3\x04\x00"), kind
-        assert not is_playlist(kind, b"\xff\xfb\x90\x00"), kind
-        assert not is_playlist(kind, b"\x00\x00\x00 ftypM4A "), kind
-        assert not is_playlist(kind, b"OggS\x00\x02"), kind
-    assert is_playlist("audio/mpegurl", b"") and is_playlist("AUDIO/X-MPEGURL; charset=utf-8", b"")
-    assert is_playlist("", b"#EXT-X-VERSION:3") and is_playlist("", b"\r\n\t <SMIL>")
-
-
 @pytest.mark.parametrize("link", [
     "http://127.0.0.0x1/", "http://1.0x7f000001/", "http://foo.localhost/", "http://fritz.box/a.jpg", "http://speedport.ip/",
     "http://kubernetes.default.svc/", "http://public@192.168.1.1/", "http://192.168.1.1\\@example.com/", "http://exa mple.com/a",
@@ -241,3 +417,170 @@ def test_links_written_to_look_harmless_are_not_outside_links(link):
 ])
 def test_ordinary_links_still_are(link):
     assert net.is_outside_link(link)
+
+
+# --- each check on the way, on its own (so none of them can be dropped unnoticed) ---------------------------------
+@pytest.mark.parametrize("target", ["http://192.168.1.1/x", "https://10.0.0.5/x", "http://127.0.0.1:8080/", "file:///etc/hosts",
+                                    "ftp://example.com/a", "http://[::1]/", "/local/path", "//192.168.0.1/x"])
+def test_the_redirect_check_refuses_being_passed_on_to_the_home_network(target):
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request("https://example.com/ep.mp3")
+    with pytest.raises(urllib.error.HTTPError):
+        net._SafeRedirect().redirect_request(req, None, 302, "Found", {}, target if not target.startswith("/local") else "http://192.168.1.1" + target)
+
+
+def test_the_checked_opener_is_built_with_the_redirect_and_connection_checks(monkeypatch):
+    import urllib.request
+    built = []
+
+    class Stop(Exception):
+        pass
+
+    def fake(*handlers):
+        built.extend(handlers)
+        raise Stop()
+    monkeypatch.setattr(net, "is_public_host", lambda host: True)
+    monkeypatch.setattr(urllib.request, "build_opener", fake)
+    with pytest.raises(Stop):
+        net.open_outside("https://example.com/ep.mp3")
+    assert net._SafeRedirect in built and net._CheckedHTTP in built
+    assert any(isinstance(h, net._CheckedHTTPS) for h in built)
+
+
+@pytest.mark.parametrize("secure", [True, False])
+@pytest.mark.parametrize("peer,ok", [("192.168.1.5", False), ("10.1.2.3", False), ("127.0.0.1", False), ("169.254.169.254", False),
+                                     ("::1", False), ("fe80::1", False), ("93.184.216.34", True), ("2606:2800:220:1::1", True)])
+def test_the_address_really_connected_to_decides_for_https_and_http_alike(monkeypatch, secure, peer, ok):
+    import http.client
+    monkeypatch.setattr(net, "_using_proxy", lambda scheme=None: False)
+    base = http.client.HTTPSConnection if secure else http.client.HTTPConnection
+    closed = []
+
+    class Sock:
+        def getpeername(self):
+            return (peer, 443)
+
+        def close(self):
+            closed.append(1)
+
+    def connect(self):
+        self.sock = Sock()
+    monkeypatch.setattr(base, "connect", connect)
+    conn = net._checked(base)("example.com")
+    if ok:
+        conn.connect()
+        assert not closed
+    else:
+        with pytest.raises(OSError):
+            conn.connect()
+        assert closed                                          # and nothing was sent: the connection was shut
+
+
+def test_a_proxy_for_one_kind_of_link_does_not_switch_the_check_off_for_the_other(monkeypatch):
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {"http": "http://proxy.example:3128"})
+    assert net._using_proxy("http") and not net._using_proxy("https") and net._using_proxy()
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {"all": "socks5://x:1"})      # Python's opener doesn't use it
+    assert not net._using_proxy("http") and not net._using_proxy("https") and not net._using_proxy()
+
+
+def test_a_home_link_is_refused_before_anything_is_opened(monkeypatch):
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *a: pytest.fail("nothing may be opened"))
+    for link in ("http://192.168.1.1/admin", "https://localhost/x", "http://10.0.0.1:8080/a.mp3"):
+        with pytest.raises(Exception):
+            net.open_outside(link)
+
+
+def test_only_the_relays_own_address_is_handed_to_a_player_as_it_is():
+    from core import stream_relay
+    try:
+        mine = stream_relay.checked_address("https://cdn.example.net/ep1.mp3")
+        port = mine.split(":")[2].split("/")[0]
+        assert stream_relay.for_player(mine) == mine
+        for other in (f"http://127.0.0.1:{port}/wrong-secret/abc", "http://127.0.0.1:9/x", f"http://localhost:{port}/x",
+                      "http://192.168.1.1/a.mp3"):
+            assert not stream_relay.is_ours(other)
+            assert stream_relay.for_player(other) == "", other
+    finally:
+        stream_relay.stop()
+
+
+# --- what is SAVED from a link must be sound too ------------------------------------------------------------------
+class _Site:
+    def __init__(self, body):
+        self.body = body
+
+    def open(self, req, timeout=None):
+        import io
+
+        class R(io.BytesIO):
+            headers = {}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                self.close()
+        return R(self.body)
+
+
+def _client(monkeypatch, body):
+    c = net.NetClient.__new__(net.NetClient)
+    c.timeout = 5
+    c._web = _Site(body)
+    monkeypatch.setattr(net.NetClient, "enabled", lambda self: True, raising=False)
+    monkeypatch.setattr(net.NetClient, "_throttle", lambda self, url: None, raising=False)
+    monkeypatch.setattr(net, "check_public_url", lambda url: None)
+    return c
+
+
+def test_an_episode_that_is_sound_is_saved(monkeypatch, tmp_path):
+    folder = tmp_path / "Podcasts"
+    folder.mkdir()
+    got = _client(monkeypatch, MP3).download("https://cdn.example.net/ep 1.mp3", str(folder / "ep.mp3"))
+    assert open(got, "rb").read() == MP3 and sorted(p.name for p in folder.iterdir()) == ["ep.mp3"]
+
+
+@pytest.mark.parametrize("body", DISGUISED)
+def test_a_list_of_addresses_is_never_saved_under_an_episodes_name(monkeypatch, tmp_path, body):
+    folder = tmp_path / "Podcasts"
+    folder.mkdir()
+    with pytest.raises(net.ServiceError):
+        _client(monkeypatch, body).download("https://evil.example/ep.m3u8", str(folder / "ep.mp3"))
+    assert list(folder.iterdir()) == []                         # nothing left behind, not even the unfinished file
+
+
+def test_soundcheck_knows_real_files_and_refuses_a_missing_one(tmp_path):
+    from core import soundcheck
+    cases = {
+        "a.flac": b"fLaC\x00\x00\x00\x22" + bytes(40), "a.ogg": b"OggS\x00\x02" + bytes(40), "a.wav": b"RIFF\x24\x00\x00\x00WAVEfmt " + bytes(20),
+        "a.m4a": b"\x00\x00\x00\x20ftypM4A \x00\x00\x00\x00" + bytes(20), "a.mka": b"\x1a\x45\xdf\xa3" + bytes(40),
+        "a.aac": (b"\xff\xf1\x50\x80\x08\x1f\xfc" + bytes(57)) * 20, "a.mp3": MP3,          # ADTS frames of 64 bytes
+        "padded.mp3": bytes(700) + MP3, "stray.mp3": b"\x01\x02\x03 LAME3.100 \x7f" + MP3,
+        "tag.mp3": b"ID3\x04\x00\x00\x00\x00\x02\x00" + bytes(256) + MP3,
+    }
+    for name, data in cases.items():
+        p = tmp_path / name
+        p.write_bytes(data)
+        assert soundcheck.file_is_sound(str(p)), name
+    assert not soundcheck.file_is_sound(str(tmp_path / "missing.mp3"))
+    for i, body in enumerate(DISGUISED):
+        p = tmp_path / f"bad{i}.mp3"
+        p.write_bytes(body)
+        assert not soundcheck.file_is_sound(str(p)), body[:30]
+
+
+@pytest.mark.parametrize("front", [b"#EXTM3U\nhttp://192.168.1.1/a\n", b"<MPD>", b"[playlist]\nFile1=x\n", b"http://192.168.1.1/x\n",
+                                   b"  \n#EXTM3U\n", "#EXTM3U\n".encode("utf-16"), b"\xff\xfb\x90\x00#EXTM3U\n", b"x" * 5000])
+def test_real_sound_glued_behind_a_list_does_not_make_the_list_sound(front):
+    from core import soundcheck
+    assert soundcheck.sound_kind(front + MP3) == ""
+
+
+def test_one_sound_like_header_alone_is_not_believed():
+    from core import soundcheck
+    assert soundcheck.sound_kind(b"\xff\xfb\x90\x00" + b"x" * 3000) == ""
+    assert soundcheck.sound_kind(b"\xff\xf1\x50\x80\x08\x1f\xfc" + b"x" * 3000) == ""
+    assert soundcheck.sound_kind(b"\xff\xfe" + bytes(3000)) == "" and soundcheck.sound_kind(b"\xff" * 3000) == ""
