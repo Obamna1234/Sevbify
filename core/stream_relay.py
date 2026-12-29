@@ -59,6 +59,7 @@ def _open_checked(url, headers):
 LIST_TYPES = ("mpegurl", "x-scpls", "pls+xml", "+xml", "x-ms-asx", "x-ms-wax", "x-ms-wvx", "x-ms-wpl", "smil", "x-cue",
               "application/sdp", "application/xml", "text/xml", "text/html", "quicktimeplayer", "realaudio-plugin")
 _verified = set()         # ids of checked links whose beginning was seen to be sound
+_refused = set()          # ids of checked links that were cut off or refused for what they contain: never served again
 
 
 def _range_start(value):
@@ -152,6 +153,9 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
             return
         url, headers, checked = target
+        if checked and parts[2] in _refused:
+            self.send_error(415)                       # (a player that asks again gets no second try at the rest)
+            return
         extra = dict(headers)
         if self.headers.get("Range"):
             extra["Range"] = self.headers["Range"]
@@ -193,6 +197,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                     first = _read_head(resp)
                     found = soundcheck.sound_kind(first)
                     if not found or soundcheck.points_elsewhere(first):
+                        if found:
+                            _refused.add(parts[2])
                         self.send_error(415)
                         return
                     _verified.add(parts[2])
@@ -231,6 +237,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                         piece = first or resp.read(64 * 1024)
                         while piece:
                             if watch.bad(piece):
+                                _refused.add(parts[2])
                                 self.close_connection = True
                                 break
                             self.wfile.write(piece)
@@ -263,7 +270,7 @@ def _start():
     global _server, _checked_alive
     with _lock:
         server = _server
-        recent = time.time() - _checked_alive < 5
+        recent = 0 <= time.time() - _checked_alive < 5      # (a clock set back must not count as "just now")
     # (asked outside the lock, and not more often than every few seconds: nothing else waits for this question)
     if server is not None and not recent:
         ok = _alive(server)
@@ -358,3 +365,4 @@ def stop():
             _server = None
         _links.clear()
         _verified.clear()
+        _refused.clear()

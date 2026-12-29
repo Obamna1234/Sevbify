@@ -139,37 +139,44 @@ def points_elsewhere(data):
     """True if this stretch of an MP4/QuickTime file says "the sound is somewhere else": a reference movie
     (rdrf), a track whose data lives at another address (a dref entry that isn't "in this file"), or a packed
     header (cmov) that could hide either. A player could go and fetch that other address by itself. Real
-    podcast and audiobook files never have these."""
+    podcast and audiobook files never have these.
+    This is an EXTRA lock, not the lock: the players are also set up not to follow such references (the PC
+    player never opens a file's sub-items, the iPhone player is told to forbid references, Android's ignores
+    them). It looks for the usual spellings; it is not a full reader of the file format."""
     at = data.find(b"rdrf")
     while at >= 0:
-        if data[at + 8:at + 12] in _REF_KINDS:
+        if data[at + 8:at + 12].lower() in _REF_KINDS:
             return True
         at = data.find(b"rdrf", at + 1)
     at = data.find(b"cmov")
     while at >= 0:
-        if data[at + 8:at + 12] in (b"dcom", b"cmvd"):
+        near = data[at + 4:at + 96]
+        if b"dcom" in near or b"cmvd" in near:
             return True
         at = data.find(b"cmov", at + 1)
-    at = data.find(b"dref\x00\x00\x00\x00")
+    at = data.find(b"dref")
     while at >= 0:
-        entry = at + 12
-        for _ in range(8):
-            if len(data) < entry + 12 or data[entry + 4:entry + 8] not in _REF_KINDS:
-                break
-            if not data[entry + 11] & 1:                         # not "the data is in this same file"
-                return True
-            size = int.from_bytes(data[entry:entry + 4], "big")
-            if size < 12:
-                break
-            entry += size
-        at = data.find(b"dref\x00\x00\x00\x00", at + 1)
+        # dref: version+flags (4), number of entries (4), then entries of [size (4), kind (4), version+flags (4), ...]
+        count = int.from_bytes(data[at + 8:at + 12], "big")
+        if data[at + 4:at + 5] in (b"\x00", b"\x01") and 0 < count <= 64:
+            entry = at + 12
+            for _ in range(count):
+                if len(data) < entry + 12:
+                    break
+                size = int.from_bytes(data[entry:entry + 4], "big")
+                if size < 12 or size > 65536:
+                    break
+                if size > 12:                                    # it carries an address: the data is elsewhere
+                    return True
+                entry += size
+        at = data.find(b"dref", at + 1)
     return False
 
 
 class Watch:
     """Looks at a stream as it passes, piece by piece, for points_elsewhere (with enough of the last piece kept
     that a mark split over two pieces is still seen)."""
-    KEEP = 128
+    KEEP = 4096
 
     def __init__(self):
         self._tail = b""

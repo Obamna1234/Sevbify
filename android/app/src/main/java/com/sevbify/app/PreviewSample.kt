@@ -4,8 +4,6 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.ByteOrder
 
 /** Sort by energy: the start of a song's 30-second preview, decoded by Android's own decoder to what the shared
@@ -16,7 +14,7 @@ object PreviewSample {
     private const val BYTES = 250_000
 
     private val client by lazy {
-        NetGuard.client().newBuilder().connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+        NetGuard.client().newBuilder().followSslRedirects(false).connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build()
     }
 

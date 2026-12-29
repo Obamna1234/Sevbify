@@ -492,7 +492,7 @@ final class Player: ObservableObject {
             // the player as it is: the player would follow whatever the site answers, also to a device on your own
             // network. It is played THROUGH Sevbify's core: an address on this iPhone (127.0.0.1), where the core
             // fetches the sound with every connection and redirect checked.
-            return (AVURLAsset(url: try await Player.checkedStream(httpsFirst(t.streamUrl))), false)
+            return (Player.plainAsset(try await Player.checkedStream(httpsFirst(t.streamUrl))), false)
         }
         if t.source == "youtube", !t.pageUrl.isEmpty {
             let o = try await Bridge.object("youtube_stream", [t.pageUrl, false])
@@ -519,6 +519,12 @@ final class Player: ObservableObject {
 
     /// The address on this iPhone (served by the core's checked relay) to play an outside link from. Throws if the
     /// link isn't on the open internet.
+    /// A sound file from outside (through the checked relay), opened so that only what is IN that file is played: a
+    /// file that says "my sound is at another address" is not followed there (it fails to load instead).
+    static func plainAsset(_ url: URL) -> AVURLAsset {
+        AVURLAsset(url: url, options: [AVURLAssetReferenceRestrictionsKey: AVAssetReferenceRestrictions.forbidAll.rawValue])
+    }
+
     static func checkedStream(_ link: String) async throws -> URL {
         let o = try await Bridge.object("checked_stream", [link])
         guard let s = o["url"] as? String, let url = URL(string: s) else {

@@ -37,7 +37,11 @@ fixed, use GitHub's **Report a vulnerability** button on the Security tab.
   Pictures: on Android every picture is loaded through a check of the address really connected to. On iPhone a
   picture link must be https with a named host on the open internet, and so must every address it is passed on
   to; a name that secretly points at a home device can still receive the start of an encrypted connection from
-  the iPhone (never a request). The same is true of the short preview samples on both phones.
+  the iPhone (never a request). The same is true of the short preview samples on iPhone; on Android they go
+  through the same connection check as pictures.
+  A sound file can also say "my sound is at another address" (a QuickTime reference). The players are set up
+  not to follow that: the computer's player never opens what a file lists inside itself, the iPhone's is told to
+  forbid references, Android's ignores them. On top of that Sevbify refuses the usual forms of such files.
 - The packages Sevbify ships are checked daily against the public list of known security problems.
 
 ## Pairing a phone with a computer

@@ -4,6 +4,7 @@ import pytest
 
 from core.online import net
 
+_REAL_IS_PUBLIC_HOST = net.is_public_host          # (the fixture below replaces it for most tests)
 PUBLIC = {"feeds.example.org", "cdn.example.net", "tracker.example.com"}
 
 
@@ -684,3 +685,113 @@ def test_being_passed_on_to_an_address_with_a_space_still_works():
     finally:
         net.is_public_host = old
     assert nxt.full_url == "https://cdn.example.net/my%20episode%20%C3%A9.mp3?a=b%20c"
+
+
+def _dref(entries, head=bytes(4)):
+    return _FTYP + _atom(b"moov", _atom(b"trak", _atom(b"mdia", _atom(b"minf", _atom(b"dinf", _atom(
+        b"dref", head + len(entries).to_bytes(4, "big") + b"".join(entries)))))))
+
+
+_SELF = _atom(b"url ", b"\x00\x00\x00\x01")
+_OUT = _atom(b"url ", bytes(4) + _HOME)
+
+
+@pytest.mark.parametrize("body", [
+    _dref([_OUT], head=b"\x00\x00\x00\x01"), _dref([_OUT], head=b"\x01\x00\x00\x00"),          # other flags / version
+    _dref([_atom(b"abcd", b"\x00\x00\x00\x01"), _OUT]),                                           # an unknown kind first
+    _dref([_SELF] * 8 + [_OUT]), _dref([_SELF] * 40 + [_OUT]),                                      # far down the list
+    _dref([_atom(b"url ", b"\x00\x00\x00\x01" + _HOME)]),                                         # "in this file", yet an address
+    _dref([_atom(b"alis", bytes(4) + bytes(60))]), _dref([_atom(b"URL ", bytes(4) + _HOME)]),
+    _FTYP + _atom(b"moov", _atom(b"rmra", _atom(b"rmda", _atom(b"rdrf", bytes(4) + b"URL " + len(_HOME).to_bytes(4, "big") + _HOME)))),
+    _FTYP + _atom(b"moov", _atom(b"cmov", _atom(b"free", bytes(40)) + _atom(b"dcom", b"zlib") + _atom(b"cmvd", bytes(4) + b"x\x9c" + bytes(40)))),
+])
+def test_other_spellings_of_the_sound_is_elsewhere_are_refused_too(monkeypatch, body):
+    from core import soundcheck
+    assert soundcheck.points_elsewhere(body)
+    status, got, _, _ = _through_relay(monkeypatch, _Answer(body, kind="audio/mp4"))
+    assert status == 415 and got == b""
+
+
+def test_a_mark_that_falls_across_two_pieces_or_far_behind_its_heading_is_still_seen():
+    from core import soundcheck
+    for body in (_REFERENCE_MOVIE, _PACKED_HEADER, _OUTSIDE_TRACK, _dref([_atom(b"url ", b"\x00\x00\x00\x01" + bytes(400)), _OUT])):
+        mark = max(body.find(m) for m in (b"rdrf", b"cmov", b"dref"))
+        for cut in range(mark - 2, mark + 30):                  # the border at every place in and around the mark
+            pad = bytes(65536 - cut)
+            whole = pad + body
+            w = soundcheck.Watch()
+            assert any(w.bad(whole[i:i + 65536]) for i in range(0, len(whole), 65536)), (body[:12], cut)
+
+
+def test_a_link_that_was_cut_off_is_not_served_again(monkeypatch):
+    """A player whose stream was cut asks again for "the rest": it gets nothing more of that link."""
+    front = _atom(b"ftyp", b"M4A " + bytes(4) + b"M4A mp42isom") + _atom(b"mdat", bytes(range(256)) * 1100)
+    whole = front + _REFERENCE_MOVIE[len(_FTYP):]
+    rest_from = len(front) + 20
+    got, _ = _ask_relay(monkeypatch, {None: lambda: _Answer(whole, length=False),
+                                      f"bytes={rest_from}-": _part(whole[rest_from:], rest_from, len(whole))},
+                        [None, f"bytes={rest_from}-", None])
+    assert got[0][0] == 200 and len(got[0][1]) < len(whole) and b"HOME-DEVICE" not in got[0][1]
+    assert got[1:] == [(415, b""), (415, b"")]
+
+
+def test_asked_for_the_middle_first_of_a_file_that_points_elsewhere_nothing_is_handed_on(monkeypatch):
+    got, _ = _ask_relay(monkeypatch, {"bytes=40-": _part(_REFERENCE_MOVIE[40:], 40, len(_REFERENCE_MOVIE)),
+                                      None: lambda: _Answer(_REFERENCE_MOVIE)}, ["bytes=40-"])
+    assert got == [(415, b"")]
+
+
+def test_a_download_is_looked_through_to_its_end(monkeypatch, tmp_path):
+    folder = tmp_path / "Podcasts"
+    folder.mkdir()
+    late = _atom(b"ftyp", b"M4A " + bytes(4) + b"M4A mp42isom") + _atom(b"mdat", bytes(range(256)) * 9000) + _REFERENCE_MOVIE[len(_FTYP):]
+    with pytest.raises(net.ServiceError):
+        _client(monkeypatch, late).download("https://evil.example/ep.m4a", str(folder / "ep.m4a"))
+    assert list(folder.iterdir()) == []
+
+
+def test_a_name_that_cant_be_looked_up_is_only_trusted_to_the_proxy_that_will_be_used(monkeypatch):
+    import socket
+    import urllib.request
+
+    def no_such_name(*a, **k):
+        raise socket.gaierror("no such name")
+    monkeypatch.setattr(socket, "getaddrinfo", no_such_name)
+    monkeypatch.setattr(net, "_HOST_OK", {})
+    real = _REAL_IS_PUBLIC_HOST
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {"http": "http://proxy.corp.example:3128", "https": "http://proxy.corp.example:3128"})
+    monkeypatch.setattr(urllib.request, "proxy_bypass", lambda host: host.endswith(".corp.example"))
+    assert real("somewhere-far.example") is True          # the proxy will look it up
+    assert real("printer.corp.example") is False          # reached directly: not trusted unseen
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    monkeypatch.setattr(net, "_HOST_OK", {})
+    assert real("somewhere-else.example") is False
+
+
+def test_with_a_proxy_set_up_a_direct_connection_is_still_checked(monkeypatch):
+    import http.client
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {"http": "http://proxy.corp.example:3128"})
+
+    class Sock:
+        def getpeername(self):
+            return ("192.168.1.5", 80)
+
+        def close(self):
+            pass
+    monkeypatch.setattr(http.client.HTTPConnection, "connect", lambda self: setattr(self, "sock", Sock()))
+    with pytest.raises(OSError):
+        net._checked(http.client.HTTPConnection)("rebound.example").connect()
+    net._checked(http.client.HTTPConnection)("proxy.corp.example").connect()       # the proxy itself: its address is its own
+
+
+def test_the_pc_player_never_opens_what_a_file_lists_inside_itself():
+    """Part of the design: VLC notes a reference movie's target as a "sub-item" and Sevbify never plays sub-items.
+    If that ever changes, the checks on outside links have to be thought through again."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    for folder in ("ui", "core"):
+        for path in (root / folder).rglob("*.py"):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for word in ("subitems", "MediaListPlayer", "media_list_player", "media_list_new"):
+                assert word not in text, f"{path.name} uses {word}"
