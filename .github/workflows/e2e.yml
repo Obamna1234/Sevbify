@@ -8,7 +8,8 @@ name: End-to-end
 # Windows 10 and 11 themselves aren't available on GitHub: Windows Server 2022 and 2025 are built on them.
 
 on:
-  workflow_run:
+  # The "pick" job below checks that the build really is this repository's own.
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
     workflows: ["Build & test"]
     types: [completed]
     branches: [main]
@@ -115,7 +116,8 @@ jobs:
           path: pkg
       - name: Unpack
         if: steps.has.outputs.yes == 'true'
-        run: |
+        # Only fixed paths are written to GITHUB_ENV.
+        run: |  # zizmor: ignore[github-env]
           cd pkg
           case "${{ runner.os }}" in
             Windows) # GitHub's Windows computers no longer always have unzip; 7-Zip and PowerShell are always there
@@ -335,6 +337,8 @@ jobs:
       # The release tools (signing, AltStore source) always come from main as this workflow sees it; the build's own
       # commit (checked to be part of main in "Which build") only gives VERSION and RELEASE_NOTES.md.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: VERSION and release notes of the build being released
         env:
           SHA: ${{ needs.pick.outputs.sha }}
