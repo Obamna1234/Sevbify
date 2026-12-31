@@ -310,7 +310,8 @@ def main():
         ui.sh(f"am start -W -n {PKG}/com.sevbify.app.MainActivity")
         time.sleep(3)
         moved = after != before
-        return ("pass" if ok and moved else "fail"), f"{before!r} → {after!r}; {how}"
+        log = "" if ok and moved else " | Playback log: " + playback_log()[-900:]   # says why the next song did not start
+        return ("pass" if ok and moved else "fail"), f"{before!r} → {after!r}; {how}{log}"
     run("Next song from another app (car / Bluetooth)", skip_from_another_app, needs=["Pause and resume"])
 
     def comes_back_after_closing():
