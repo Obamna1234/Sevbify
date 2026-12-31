@@ -404,6 +404,7 @@ jobs:
           if [ $code -ne 0 ]; then
             grep -E "Error:|^e: |errors?, [0-9]+ warnings|What went wrong" -A3 lint.log | head -150
             tail -n 40 lint.log
+            grep -h -A6 ": Error:" android/app/build/reports/lint-results-release.txt android/app/build/intermediates/lint_intermediate_text_report/*/*/lint-results-release.txt 2>/dev/null | head -60
           fi
           exit $code
       - name: Build the APK (shares the repository's core/ with Windows)

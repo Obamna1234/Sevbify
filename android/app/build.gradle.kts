@@ -114,6 +114,7 @@ android {
     lint {
         // Errors fail the build's lint step (warnings don't); assembling the APK doesn't run it again.
         abortOnError = true
+        textReport = true
         checkReleaseBuilds = false
     }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
