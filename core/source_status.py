@@ -23,7 +23,7 @@ _SOURCES = (
 )
 # Failures that are about your connection, not the source: never counted.
 _NOT_THE_SOURCE = ("offline", "no internet", "network is unreachable", "timed out", "name or service not known",
-                   "getaddrinfo", "temporary failure in name resolution", "connection reset", "turned off")
+                   "getaddrinfo", "no address associated with hostname", "temporary failure in name resolution", "connection reset", "turned off")
 
 
 def source_of(text):

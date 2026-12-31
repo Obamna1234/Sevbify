@@ -73,10 +73,19 @@ def is_outside_link(url):
 _HOST_OK = {}             # host -> (public?, when checked)
 
 
+NO_LOOKUP = "no internet connection right now (check Wi-Fi or mobile data and try again)"
+
+
 def is_public_host(host):
     """False for an address on your own network or computer (192.168.x.x, 10.x, 127.0.0.1, 169.254.x.x, ...).
     Links from outside (podcast feeds, imported files, web answers) must never make Sevbify reach your router,
     printer or other devices at home."""
+    return _judge_host(host) is True
+
+
+def _judge_host(host):
+    """True: on the open internet. False: your own network or computer. None: the name couldn't be looked up
+    (no connection), so it isn't opened, but it isn't a device of yours either."""
     host = (host or "").strip("[]").lower()
     if not host or host == "localhost" or host.endswith((".local", ".lan", ".home.arpa", ".internal")):
         return False
@@ -92,7 +101,7 @@ def is_public_host(host):
             direct = bool(urllib.request.proxy_bypass(host))
         except Exception:
             direct = True
-        return _using_proxy() and not direct
+        return True if _using_proxy() and not direct else None
     ok = bool(addrs) and all(is_public_ip(a) for a in addrs)
     _HOST_OK[host] = (ok, time.time())
     return ok
@@ -173,7 +182,10 @@ def _checked(base):
 def check_public_url(url):
     if not is_web_url(url):
         raise ServiceError("Only web (http/https) addresses can be opened.")
-    if not is_public_host(urllib.parse.urlparse(url).hostname):
+    public = _judge_host(urllib.parse.urlparse(url).hostname)
+    if public is None:
+        raise OfflineError(NO_LOOKUP)     # offline: pages already read are still shown from the cache
+    if not public:
         raise ServiceError("That link points to a device on your own network, so Sevbify didn't open it.")
 
 
@@ -362,6 +374,10 @@ class NetClient:
         except urllib.error.HTTPError as e:
             self.online = True            # we reached the server
             raise ServiceError(f"HTTP {e.code} from {urllib.parse.urlparse(url).hostname}") from e
+        except OfflineError as e:         # the name couldn't be looked up
+            self.online = False
+            self.last_error = str(e)
+            raise
         except (urllib.error.URLError, OSError, TimeoutError) as e:
             self.online = False
             self.last_error = str(getattr(e, "reason", e))

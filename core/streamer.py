@@ -860,9 +860,8 @@ def download_original_audio(page, out_without_ext, progress=None, quality="best"
             # m4a first: every phone plays it and it carries cover art; then whatever audio there is
             "format": __import__("core.quality", fromlist=["x"]).audio_format(quality), "socket_timeout": 20,
             "outtmpl": out_without_ext.replace("%", "%%") + ".%(ext)s", "progress_hooks": hooks, "postprocessors": [],
-            "allowed_extractors": e.SONG_EXTRACTORS, "extractor_args": e.yt_extractor_args()}
-    with e.yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(page, download=True)
+            "allowed_extractors": e.SONG_EXTRACTORS}
+    info = _download_trying_clients(e, page, opts, out_without_ext)
     path = (info or {}).get("requested_downloads", [{}])[0].get("filepath") or ""
     if not path:
         folder = os.path.dirname(out_without_ext) or "."
@@ -872,6 +871,41 @@ def download_original_audio(page, out_without_ext, progress=None, quality="best"
     if not path or not os.path.exists(path):
         raise NoFullSong("the download didn't produce a file")
     return path
+
+
+# Failures another YouTube client can't help with: there's no connection, or the download was cancelled.
+_NO_POINT_RETRYING = ("no address associated with hostname", "name or service not known", "getaddrinfo",
+                      "temporary failure in name resolution", "network is unreachable", "timed out", "cancel",
+                      "no space left", "unable to rename")
+
+
+def _download_trying_clients(e, page, opts, out_without_ext):
+    """yt-dlp's download, asking YouTube's next client when one is refused. Streaming always did this; a download
+    asked once, so a song that played fine could fail to download with "HTTP Error 403: Forbidden"."""
+    global _preferred_attempt
+    youtube_page = not ("bandcamp.com" in page or "soundcloud.com" in page)
+    attempts = _attempts(e)
+    total, start = len(attempts), 0
+    if youtube_page:
+        _load_preferred(e)
+        start = _preferred_attempt % total
+        attempts = attempts[start:] + attempts[:start]      # the client that worked last comes first
+    else:
+        attempts = attempts[:1]
+    for n, client in enumerate(attempts):
+        try:
+            with e.yt_dlp.YoutubeDL({**opts, "extractor_args": client}) as ydl:
+                info = ydl.extract_info(page, download=True)
+            if youtube_page and n:                  # remembered, so the next song doesn't ask the refused one first
+                _preferred_attempt = (start + n) % total
+                _save_preferred(_client_name(client))
+            return info
+        except Exception as exc:
+            hopeless = any(w in str(exc).lower() for w in _NO_POINT_RETRYING)
+            if not youtube_page or hopeless or n == len(attempts) - 1:
+                raise
+            _note(f"YouTube download {_client_name(client)}: {str(exc)[:160]}")
+            cleanup_leftovers(out_without_ext)          # a half file must not be continued with another format
 
 
 def download_full_song(artist, title, duration_ms, out_without_ext, source=downloader.SOURCE_BOTH, progress=None,

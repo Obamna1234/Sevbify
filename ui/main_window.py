@@ -6933,7 +6933,8 @@ class MainWindow(ShowsMixin, QMainWindow):
             def failed(_err):
                 if getattr(self, "_stream_token", None) is token and self.current_song is song:
                     self._handle_failed_track("could not be played (the website refused the song)")
-            self.online_call(streamer.download_original_audio, st["page"], os.path.join(folder, "now"),
+            # A name of its own: a skipped song's download may still be running and must not share the file.
+            self.online_call(streamer.download_original_audio, st["page"], os.path.join(folder, f"now{time.monotonic_ns()}"),
                              on_done=ready, on_error=failed)
             return True
         return False

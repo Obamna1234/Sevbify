@@ -71,7 +71,7 @@ object Downloads {
     fun cancel(key: String) {
         val wasActive = states[key] == State.DOWNLOADING
         val counted = states[key] == State.QUEUED || wasActive
-        states.remove(key); notes.remove(key); jobs.remove(key)
+        states.remove(key); notes.remove(key); jobs.remove(key); lookups.remove(key)
         if (counted && batchSize > 0) batchSize--
         if (wasActive) { worker?.cancel(); worker = null; kick() }
     }
@@ -86,6 +86,8 @@ object Downloads {
     fun currentTrack(): Track? = states.entries.firstOrNull { it.value == State.DOWNLOADING }?.key?.let { jobs[it] }
     fun upcoming(n: Int): List<Track> =
         states.entries.filter { it.value == State.QUEUED }.take(n).mapNotNull { jobs[it.key] }
+
+    private val lookups = HashMap<String, Int>()     // failed address look-ups per queued episode
 
     private fun kick() {
         if (worker?.isActive == true) return
@@ -111,7 +113,7 @@ object Downloads {
                 }
                 try {
                     if (t.isItem) downloadItem(app, t) else downloadSong(app, t)
-                    states.remove(key); jobs.remove(key)
+                    states.remove(key); jobs.remove(key); lookups.remove(key)
                     doneCount++
                     DownloadService.update(app)
                     Library.changed()
@@ -120,12 +122,16 @@ object Downloads {
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e   // replaced by a newer request: not an error
                     val msg = e.message ?: "couldn't be downloaded"
-                    if (Regex("timed out|unreachable|resolve|connection|offline", RegexOption.IGNORE_CASE).containsMatchIn(msg)) {
+                    // A podcast or book link can name a site that no longer exists, which looks just like being
+                    // offline: after 10 tries it fails, so it can't hold up everything queued behind it.
+                    val deadLink = t.isItem && t.source != "youtube" && msg.startsWith("no internet") && lookups.merge(key, 1, Int::plus)!! > 10
+                    if (!deadLink && Regex("timed out|unreachable|resolve|connection|offline", RegexOption.IGNORE_CASE).containsMatchIn(msg)) {
                         // Not the song's fault: wait for the internet and try again (like the Windows app).
                         states[key] = State.QUEUED; notes[key] = "waiting for the internet"
                         delay(60_000)
                     } else {
                         states[key] = State.FAILED; notes[key] = msg
+                        lookups.remove(key)                   // "Try again" starts counting afresh
                         DownloadService.update(app)
                     }
                 }
