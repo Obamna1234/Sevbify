@@ -38,7 +38,8 @@ def tag_song(net, path, artist, title, album="", cover_url=""):
         return False                                   # .webm has no tags to write
     # Without an album name, phones group songs by folder and show one song's cover on all of them.
     album = (album or "").strip() or title
-    tmp = f"{path}.tagging{ext}"
+    # A leading dot: if the app is closed half-way, the iPhone's song scan must not list the copy as a song.
+    tmp = os.path.join(os.path.dirname(path), f".{os.path.basename(path)}.tagging{ext}")
     try:
         cover, mime = fetch_cover(net, cover_url)
         shutil.copyfile(path, tmp)

@@ -407,7 +407,15 @@ def download_song(artist, title, duration_ms, folder, quality="best", soundcloud
     path, source = streamer.download_full_song(artist, title, int(duration_ms or 0), os.path.join(out_dir, base),
                                                _state["source"], quality=quality,
                                                page_hint=str(soundcloud_page or ""))
-    tagging.tag_song(_net(), path, artist, title, str(album or ""), str(cover_url or ""))
+    album, cover_url = str(album or ""), str(cover_url or "")
+    if not cover_url:                       # a typed or pasted song: look its cover up, like opening a playlist does
+        try:
+            from core.online.models import OnlineTrack
+            found = _state["music"].enrich(OnlineTrack(title=title, artist=artist, album=album))
+            album, cover_url = album or found.album, found.cover_url
+        except Exception:
+            pass                            # no cover found: the song is still saved
+    tagging.tag_song(_net(), path, artist, title, album, cover_url)
     return {"path": path, "source": source}
 
 

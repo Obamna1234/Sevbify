@@ -127,6 +127,10 @@ def cover_art(path, out_path):
                 data = bytes(tags["covr"][0])
             if data is None and hasattr(audio, "pictures") and audio.pictures:
                 data = audio.pictures[0].data
+            if data is None and "metadata_block_picture" in tags:       # .opus and .ogg keep the cover here
+                import base64
+                from mutagen.flac import Picture
+                data = Picture(base64.b64decode(tags["metadata_block_picture"][0])).data
         if data:
             os.makedirs(os.path.dirname(out_path), exist_ok=True)
             with open(out_path, "wb") as f:

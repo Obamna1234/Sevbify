@@ -82,6 +82,39 @@ def test_the_phones_download_writes_the_tags(monkeypatch, tmp_path):
     assert bytes(File(out["value"]["path"])["covr"][0]) == COVER
 
 
+def test_a_typed_song_with_no_cover_yet_has_one_looked_up(monkeypatch, tmp_path):
+    from mutagen import File
+    spec = importlib.util.spec_from_file_location("sevbify_bridge", BRIDGE)
+    bridge = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bridge)
+
+    class Music:
+        def enrich(self, track):
+            track.cover_url, track.album = "https://img.example.com/found.jpg", "Found Album"
+            return track
+
+    monkeypatch.setitem(bridge._state, "net", _Net(tmp_path))
+    monkeypatch.setitem(bridge._state, "music", Music())
+    made = _sound(tmp_path, "m4a", "aac")
+    monkeypatch.setattr(streamer, "download_full_song", lambda *a, **k: (made, "YouTube"))
+    out = json.loads(bridge.download_song("man is five", "Cold View", 0, str(tmp_path / "out")))
+    assert out["ok"], out
+    song = File(out["value"]["path"])
+    assert bytes(song["covr"][0]) == COVER and song["\xa9alb"] == ["Found Album"]
+
+
+@pytest.mark.parametrize("ext,codec", [("m4a", "aac"), ("opus", "libopus"), ("ogg", "libvorbis")])
+def test_the_iphone_reads_the_cover_back(tmp_path, ext, codec):
+    entry = os.path.join(os.path.dirname(__file__), "..", "ios", "python", "ios_entry.py")
+    spec = importlib.util.spec_from_file_location("ios_entry_art", entry)
+    ios = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ios)
+    path = _sound(tmp_path, ext, codec)
+    assert tagging.tag_song(_Net(tmp_path), path, "A", "B", cover_url="https://img.example.com/c.jpg")
+    art = ios.cover_art(path, str(tmp_path / "art" / "a.jpg"))
+    assert art and open(art, "rb").read() == COVER
+
+
 def test_both_phones_send_the_album_and_cover():
     root = os.path.join(os.path.dirname(__file__), "..")
     for name in ("android/app/src/main/java/com/sevbify/app/Downloads.kt", "ios/Sevbify/Downloads.swift"):
