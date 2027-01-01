@@ -50,7 +50,8 @@ final class Downloads: ObservableObject {
             do {
                 let o = try await Bridge.object("download_song", [t.artist, t.title, t.durationMs,
                                                                    Library.musicFolder.path, quality,
-                                                                   t.source == "soundcloud" ? t.pageUrl : ""])
+                                                                   t.source == "soundcloud" ? t.pageUrl : "",
+                                                                   t.album, t.coverUrl])    // written into the file
                 if o["path"] is String {
                     await Library.shared.scan()                                 // shows up in Your Songs
                     await MainActor.run { CanvasLoop.shared.keep(t) }           // its Canvas loop stays for offline

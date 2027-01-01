@@ -398,14 +398,16 @@ def link_failed(url):
 
 
 @_call
-def download_song(artist, title, duration_ms, folder, quality="best", soundcloud_page=""):
-    from core import streamer, downloader
+def download_song(artist, title, duration_ms, folder, quality="best", soundcloud_page="", album="",
+                  cover_url=""):
+    from core import streamer, downloader, tagging
     out_dir = os.path.join(folder, downloader.artist_folder(artist))
     os.makedirs(out_dir, exist_ok=True)
     base = downloader.song_line(artist, title).replace("/", "-").replace("\\", "-")
     path, source = streamer.download_full_song(artist, title, int(duration_ms or 0), os.path.join(out_dir, base),
                                                _state["source"], quality=quality,
                                                page_hint=str(soundcloud_page or ""))
+    tagging.tag_song(_net(), path, artist, title, str(album or ""), str(cover_url or ""))
     return {"path": path, "source": source}
 
 

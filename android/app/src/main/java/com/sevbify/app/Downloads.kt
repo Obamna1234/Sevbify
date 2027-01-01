@@ -157,7 +157,7 @@ object Downloads {
             val srv = MusicServers.byId(t.pageUrl) ?: throw CoreError("its server was removed in Settings")
             Bridge.obj("server_download", srv.toString(), t.toJson().toString(), work.absolutePath)   // from your server
         } else Bridge.obj("download_song", t.artist, t.title, t.durationMs, work.absolutePath, Library.settings.songQuality,
-                           if (t.source == "soundcloud") t.pageUrl else "")
+                           if (t.source == "soundcloud") t.pageUrl else "", t.album, t.coverUrl)   // written into the file
         val file = File(res.getString("path"))
         val saved = publish(context, file, t)
         Library.offline[t.matchKey] = saved
