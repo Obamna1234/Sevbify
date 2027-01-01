@@ -146,10 +146,11 @@ object Downloads {
     private fun cleanIncoming(context: Context) {
         val work = File(context.getExternalFilesDir(Environment.DIRECTORY_MUSIC), "incoming")
         val old = System.currentTimeMillis() - 60 * 60 * 1000
-        val saved = Library.offline.values.toHashSet()   // Android 8 and 9 keep finished songs in here: never those
         work.walkBottomUp().forEach { f ->
-            // folders only go when they're empty
-            if (f != work && DownloadLogic.isLeftover(f.absolutePath, f.lastModified(), old, saved)) f.delete()
+            if (f == work) return@forEach
+            // Folders only go when they're empty; files only when they're half-finished (never a song).
+            if (if (f.isDirectory) f.lastModified() < old else DownloadLogic.isLeftover(f.name, f.lastModified(), old))
+                f.delete()
         }
     }
 
