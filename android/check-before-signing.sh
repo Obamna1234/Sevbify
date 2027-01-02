@@ -21,6 +21,6 @@ for apk in "$dir/Sevbify-Android.apk" "$dir/Sevbify-CarStereo-32bit.apk"; do
     "package: name='com.obamna1234.sevbify' "*"versionName='$version'"*) ;;
     *) fail "$apk is not Sevbify $version: $line" ;;
   esac
-  if printf '%s\n' "$badging" | grep -q "^application-debuggable"; then fail "$apk is a debuggable build"; fi
+  if grep -q "^application-debuggable" <<<"$badging"; then fail "$apk is a debuggable build"; fi
   echo "$(basename "$apk"): Sevbify $version, $size bytes, sha256 $(sha256sum "$apk" | cut -d' ' -f1)"
 done
