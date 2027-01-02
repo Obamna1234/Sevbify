@@ -60,3 +60,17 @@ def test_an_oversized_or_wrong_picture_is_not_kept(monkeypatch, tmp_path, data):
     with pytest.raises((net.OfflineError, net.ServiceError)):
         client.get_image("https://example.com/a.jpg")
     assert not list(tmp_path.rglob("*.img"))
+
+
+def test_a_program_saved_as_a_song_on_the_computer_is_thrown_away(tmp_path):
+    from core import downloader
+
+    def process(song, out_dir, *a):
+        path = os.path.join(out_dir, "Artist - Song.mp3")
+        with open(path, "wb") as f:
+            f.write(PROGRAM)
+        return {"status": "ok", "path": path}
+
+    res = downloader.run_download(["Artist - Song"], str(tmp_path / "music"), process=process)
+    assert res["ok"] == 0 and res["fail"] == 1 and not res["paths"]
+    assert not (tmp_path / "music" / "Artist - Song.mp3").exists()

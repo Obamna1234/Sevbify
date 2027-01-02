@@ -256,6 +256,15 @@ def run_download(
         if e.STOP_EVENT.is_set() and res.get("status") == "fail" and res.get("note") == "stopped":
             result["stopped"] = True
             break
+        path = res.get("path")
+        if res.get("status") == "ok" and path and os.path.isfile(path):
+            from core import soundcheck
+            if not soundcheck.file_is_sound(path, whole=True):     # kept only if it really is a sound file
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+                res = {"status": "fail", "note": "the download wasn't a sound file, so it wasn't kept"}
         st = res.get("status")
         if st == "ok":
             result["ok"] += 1
