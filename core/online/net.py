@@ -29,6 +29,12 @@ WEB_SCHEMES = ("http", "https")
 MAX_RESPONSE_BYTES = 40 * 1024 * 1024     # pages, feeds, JSON and pictures; anything bigger isn't one of them
 
 
+def looks_like_picture(data):
+    """True if the bytes begin like a JPEG, PNG, WebP, GIF or BMP."""
+    return (data[:3] == b"\xff\xd8\xff" or data[:4] == b"\x89PNG" or data[:6] in (b"GIF87a", b"GIF89a")
+            or (data[:4] == b"RIFF" and data[8:12] == b"WEBP") or data[:2] == b"BM")
+
+
 def is_web_url(url):
     """True for an http(s) address with a host (what Sevbify may open or fetch)."""
     try:
@@ -461,6 +467,8 @@ class NetClient:
             return path
         try:
             data = self._fetch(url)
+            if not looks_like_picture(data):       # never keep something else under a picture's name
+                raise OfflineError("That link didn't answer with a picture.")
         except OnlineDisabled:
             raise
         except OfflineError:

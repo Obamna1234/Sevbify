@@ -1,0 +1,15 @@
+# Weekly update suggestions. The cooldown waits a week after a release, so a bad one has time to be noticed.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+  - package-ecosystem: pip
+    directory: /
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}

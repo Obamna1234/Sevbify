@@ -19,7 +19,7 @@ enum PreviewSample {
         var req = URLRequest(url: u, timeoutInterval: 15)
         req.setValue("bytes=0-\(bytes)", forHTTPHeaderField: "Range")
         // (the guarded session: wherever the link is passed on to is checked too)
-        guard let (data, _) = try? await GuardedPictures.shared.session.data(for: req), !data.isEmpty,
+        guard let (data, _) = await GuardedPictures.fetch(req, limit: 8_000_000), !data.isEmpty,
               (try? data.prefix(bytes + 1).write(to: mp3)) != nil else { return nil }
         return decode(mp3, to: out) ? out : nil
     }

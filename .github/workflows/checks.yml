@@ -1,0 +1,46 @@
+name: Safety checks
+
+# zizmor reads the workflow files for security mistakes, gitleaks looks for keys or passwords left in the files.
+# Neither runs any code from the repository or gets a secret.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workflows:
+    name: Check the workflow files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Install zizmor (exact, checked version)
+        run: |
+          echo "zizmor==1.34.0 --hash=sha256:e571bfa5d8d97da8c5979bd03a8748a3abb9a3aab029bb9e7411572e49537e10" > "$RUNNER_TEMP/zizmor.txt"
+          python -m pip install --require-hashes --no-deps --only-binary=:all: -r "$RUNNER_TEMP/zizmor.txt"
+      - name: Scan
+        run: zizmor --offline --min-severity medium .github/
+
+  leaks:
+    name: Look for secrets in the files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install gitleaks (exact, checked version)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz
+          echo "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  gitleaks_8.30.0_linux_x64.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks_8.30.0_linux_x64.tar.gz gitleaks
+      - name: Scan
+        run: '"$RUNNER_TEMP/gitleaks" dir . --redact --no-banner'

@@ -30,11 +30,17 @@ def check_ytdlp(latest_tag=None):
     return {"current": current, "latest": latest, "newer": newer}
 
 
+MAX_YTDLP_BYTES = 40 * 1024 * 1024          # yt-dlp is a few MB; anything far bigger is not it
+
+
 def _get(url, timeout=60):
     import urllib.request
     req = urllib.request.Request(url, headers={"User-Agent": "Sevbify"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read(200 * 1024 * 1024)       # never more than a program can be
+        data = r.read(MAX_YTDLP_BYTES + 1)
+    if len(data) > MAX_YTDLP_BYTES:
+        raise ValueError("the download is far bigger than yt-dlp")
+    return data
 
 
 def ytdlp_version_inside(data):

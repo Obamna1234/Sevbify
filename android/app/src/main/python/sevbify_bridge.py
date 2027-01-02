@@ -407,6 +407,10 @@ def download_song(artist, title, duration_ms, folder, quality="best", soundcloud
     path, source = streamer.download_full_song(artist, title, int(duration_ms or 0), os.path.join(out_dir, base),
                                                _state["source"], quality=quality,
                                                page_hint=str(soundcloud_page or ""))
+    from core import soundcheck
+    if not soundcheck.file_is_sound(path, whole=True):     # kept only if it really is a sound file
+        os.remove(path)
+        raise ValueError("The download wasn't a sound file, so it wasn't kept. Try again.")
     album, cover_url = str(album or ""), str(cover_url or "")
     if not cover_url:                       # a typed or pasted song: look its cover up, like opening a playlist does
         try:

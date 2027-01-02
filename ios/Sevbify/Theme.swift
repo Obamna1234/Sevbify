@@ -89,9 +89,25 @@ final class GuardedPictures: NSObject, URLSessionTaskDelegate {
     /// The picture's bytes, or nil (not an outside link, passed on somewhere it may not go, no answer, too big).
     static func data(_ url: URL, limit: Int = 8_000_000) async -> Data? {
         guard PictureLogic.isOutsideLink(url) else { return nil }
-        guard let (data, response) = try? await shared.session.data(from: url) else { return nil }
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), data.count <= limit else { return nil }
+        guard let (data, response) = await fetch(URLRequest(url: url), limit: limit) else { return nil }
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
         return data
+    }
+
+    /// A request through the guarded session that stops as soon as the answer is bigger than `limit`.
+    static func fetch(_ request: URLRequest, limit: Int) async -> (Data, URLResponse)? {
+        guard let (stream, response) = try? await shared.session.bytes(for: request) else { return nil }
+        let expected = response.expectedContentLength
+        if expected > Int64(limit) { stream.task.cancel(); return nil }
+        var data = Data()
+        data.reserveCapacity(Int(max(0, expected)))
+        do {
+            for try await byte in stream {
+                data.append(byte)
+                if data.count > limit { stream.task.cancel(); return nil }
+            }
+        } catch { return nil }
+        return (data, response)
     }
 
     static func image(_ url: URL) async -> UIImage? {
