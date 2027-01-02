@@ -30,9 +30,11 @@ MAX_RESPONSE_BYTES = 40 * 1024 * 1024     # pages, feeds, JSON and pictures; any
 
 
 def looks_like_picture(data):
-    """True if the bytes begin like a JPEG, PNG, WebP, GIF or BMP."""
+    """True if the bytes begin like a JPEG, PNG, WebP, GIF, BMP, ICO, TIFF or AVIF/HEIC."""
     return (data[:3] == b"\xff\xd8\xff" or data[:4] == b"\x89PNG" or data[:6] in (b"GIF87a", b"GIF89a")
-            or (data[:4] == b"RIFF" and data[8:12] == b"WEBP") or data[:2] == b"BM")
+            or (data[:4] == b"RIFF" and data[8:12] == b"WEBP") or data[:2] == b"BM"
+            or data[:4] in (b"\x00\x00\x01\x00", b"II*\x00", b"MM\x00*")
+            or data[4:12] in (b"ftypavif", b"ftypavis", b"ftypheic", b"ftypmif1"))
 
 
 def is_web_url(url):

@@ -4,6 +4,7 @@ name: Safety checks
 # Neither runs any code from the repository or gets a secret.
 on:
   push:
+  pull_request:
   workflow_dispatch:
 
 permissions:

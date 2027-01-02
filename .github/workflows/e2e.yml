@@ -453,6 +453,7 @@ jobs:
       - name: Update the AltStore / SideStore source (iPhone updates)
         if: (steps.version.outputs.release == 'true') && hashFiles('artifacts/Sevbify-iOS.ipa') != ''
         env:
+          TOKEN: ${{ github.token }}
           V: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p /tmp/alt
@@ -461,6 +462,6 @@ jobs:
           git init -q -b altstore
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "AltStore source for $V"
-          AUTH=$(git -C "$GITHUB_WORKSPACE" config --get http.https://github.com/.extraheader || true)
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           git -c http.https://github.com/.extraheader="$AUTH" push -qf "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:altstore \
             || echo "::warning title=AltStore source::push failed"
