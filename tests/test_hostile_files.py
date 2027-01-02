@@ -53,10 +53,10 @@ def test_an_update_zip_cannot_write_outside_its_folder(tmp_path):
 
 @pytest.mark.parametrize("data", [b"\xff\xd8\xff" + b"x" * 100, PROGRAM])
 def test_an_oversized_or_wrong_picture_is_not_kept(monkeypatch, tmp_path, data):
-    import urllib.request
     monkeypatch.setattr(net, "MAX_RESPONSE_BYTES", 50)
-    monkeypatch.setattr(net, "is_public_host", lambda h: True)
-    client = net.NetClient(str(tmp_path), enabled=lambda: True, opener=lambda *a, **k: io.BytesIO(data))
+    monkeypatch.setattr(net, "check_public_url", lambda url: None)        # no name lookup: tests stay offline
+    client = net.NetClient(str(tmp_path), enabled=lambda: True)
+    monkeypatch.setattr(client._web, "open", lambda *a, **k: io.BytesIO(data))
     with pytest.raises((net.OfflineError, net.ServiceError)):
         client.get_image("https://example.com/a.jpg")
     assert not list(tmp_path.rglob("*.img"))
